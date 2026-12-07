@@ -63,6 +63,21 @@ Crie a conta pelo site e rode no **SQL Editor** do Supabase:
 select private.bootstrap_admin('seu@email.com');
 ```
 
+### Esqueci minha senha (produção)
+
+1. Configure um SMTP próprio em **Authentication > Emails > SMTP Settings** (o envio padrão do
+   Supabase só entrega para a equipe do projeto).
+2. Em **Authentication > Emails > Reset Password**, cole o HTML de `supabase/templates/recovery.html`.
+   O link aponta para `/redefinir-senha?token_hash=...`; o token só é consumido quando a nova senha
+   é enviada (scanners de e-mail não queimam o link).
+3. Opcional: em **Password changed** (notificações), cole `supabase/templates/password_changed.html`.
+
+## Fluxo de Git e CI
+
+- `main` = produção (Vercel). `develop` = integração. Features em `feature/*` saindo da `develop`.
+- GitHub Actions (`.github/workflows/ci.yml`) roda em PRs e pushes para `main`/`develop`:
+  lint, tipos, build, pgTAP e E2E contra um Supabase local no runner (sem segredos).
+
 ## Estrutura
 
 ```

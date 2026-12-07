@@ -1,7 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_ROUTES = ["/login", "/cadastro"];
+// Só para quem NÃO está logado (logado é mandado para "/").
+const PUBLIC_ROUTES = ["/login", "/cadastro", "/esqueci-senha"];
+// Abertas para os dois casos (o link do e-mail pode ser aberto já logado).
+const OPEN_ROUTES = ["/redefinir-senha"];
+
+const matches = (pathname: string, routes: string[]) =>
+  routes.some((r) => pathname === r || pathname.startsWith(`${r}/`));
 
 function buildCsp(nonce: string) {
   const isDev = process.env.NODE_ENV === "development";
@@ -65,10 +71,11 @@ export async function proxy(request: NextRequest) {
   // 3) Redirecionamento otimista. A autorização REAL acontece no servidor
   //    (requireUser/requireAdmin) e no banco (RLS).
   const { pathname } = request.nextUrl;
-  const isPublic = PUBLIC_ROUTES.some((r) => pathname === r || pathname.startsWith(`${r}/`));
+  const isPublic = matches(pathname, PUBLIC_ROUTES);
+  const isOpen = matches(pathname, OPEN_ROUTES);
 
   let redirectTo: string | null = null;
-  if (!isLoggedIn && !isPublic) redirectTo = "/login";
+  if (!isLoggedIn && !isPublic && !isOpen) redirectTo = "/login";
   if (isLoggedIn && isPublic) redirectTo = "/";
 
   if (redirectTo) {

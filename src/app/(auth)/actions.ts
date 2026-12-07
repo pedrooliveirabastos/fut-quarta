@@ -2,7 +2,12 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { signInSchema, signUpSchema } from "@/lib/validation/schemas";
+import {
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  signInSchema,
+  signUpSchema,
+} from "@/lib/validation/schemas";
 import { fromZodError, pickValues, type ActionState } from "@/lib/action-state";
 
 export async function signUpAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -76,6 +81,71 @@ async function signIn(formData: FormData): Promise<ActionState> {
     // Mensagem genérica: não revela se o e-mail existe.
     return { ok: false, message: "E-mail ou senha inválidos." };
   }
+  redirect("/");
+}
+
+// ------------------------------------------------------- esqueci a senha ----
+
+export async function requestPasswordResetAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const parsed = forgotPasswordSchema.safeParse({
+    email: formData.get("email"),
+    captchaToken: formData.get("cf-turnstile-response") || undefined,
+  });
+  if (!parsed.success) {
+    return { ...fromZodError(parsed.error), values: pickValues(formData, ["email"]) };
+  }
+
+  const supabase = await createClient();
+  // O link do e-mail é montado pelo template (Site URL + token_hash).
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    captchaToken: parsed.data.captchaToken,
+  });
+
+  if (error?.status === 429) {
+    return { ok: false, message: "Muitos pedidos. Aguarde alguns minutos e tente de novo." };
+  }
+  // Mesma resposta exista ou não a conta: não revela quais e-mails estão cadastrados.
+  return {
+    ok: true,
+    message: "Se existir uma conta com esse e-mail, enviamos um link para criar uma nova senha. Confira também o spam.",
+  };
+}
+
+export async function resetPasswordAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const parsed = resetPasswordSchema.safeParse({
+    tokenHash: formData.get("tokenHash"),
+    newPassword: formData.get("newPassword"),
+    confirmPassword: formData.get("confirmPassword"),
+  });
+  // Valida a senha ANTES de consumir o token (ele só pode ser usado uma vez).
+  if (!parsed.success) return fromZodError(parsed.error);
+
+  const supabase = await createClient();
+  const { error: otpError } = await supabase.auth.verifyOtp({
+    type: "recovery",
+    token_hash: parsed.data.tokenHash,
+  });
+  if (otpError) {
+    return { ok: false, message: "Link inválido ou expirado. Peça um novo em “Esqueci minha senha”." };
+  }
+
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.newPassword });
+  if (error) {
+    await supabase.auth.signOut();
+    return {
+      ok: false,
+      message:
+        error.code === "weak_password"
+          ? "Senha fraca. Peça um novo link e use letras e números, mín. 8."
+          : "Não foi possível redefinir a senha. Peça um novo link.",
+    };
+  }
+
+  // Derruba sessões antigas (ex.: de quem pudesse estar usando a conta).
+  await supabase.auth.signOut({ scope: "others" });
   redirect("/");
 }
 

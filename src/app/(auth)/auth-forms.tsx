@@ -33,6 +33,11 @@ export function LoginForm({ nonce }: { nonce?: string }) {
       <Captcha nonce={nonce} resetKey={state} />
       <FormMessage ok={state.ok} message={state.message} />
       <SubmitButton pendingText="Entrando…">Entrar</SubmitButton>
+      <p className="text-center text-sm">
+        <Link href="/esqueci-senha" className="text-muted-foreground underline-offset-4 hover:underline">
+          Esqueci minha senha
+        </Link>
+      </p>
       <p className="text-center text-sm text-muted-foreground">
         Ainda não tem conta?{" "}
         <Link href="/cadastro" className="font-semibold text-brand underline-offset-4 hover:underline">
