@@ -11,12 +11,13 @@ export default async function MatchesPage() {
   const session = await requireUser();
   const supabase = await createClient();
 
-  const { data: matches } = await supabase
+  const { data: matches, error } = await supabase
     .from("matches")
     .select("id, played_at, location, status, match_players(count)")
     .eq("group_id", session.groupId)
     .order("played_at", { ascending: false })
     .limit(30);
+  if (error) throw new Error("Falha ao carregar as partidas", { cause: error });
 
   // Destaque do topo: a próxima partida aberta; se nenhuma estiver por vir, a aberta mais recente.
   const open = (matches ?? []).filter((m) => m.status === "open"); // mais recente primeiro

@@ -1,12 +1,13 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
+import { Captcha } from "@/components/captcha";
 import { Field, FormMessage } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { initialActionState } from "@/lib/action-state";
 import { changePasswordAction } from "../actions";
 
-export function ChangePasswordForm() {
+export function ChangePasswordForm({ nonce }: { nonce?: string }) {
   const [state, action] = useActionState(changePasswordAction, initialActionState);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -43,6 +44,7 @@ export function ChangePasswordForm() {
         required
         errors={state.fieldErrors?.confirmPassword}
       />
+      <Captcha nonce={nonce} resetKey={state} />
       <FormMessage ok={state.ok} message={state.message} />
       <SubmitButton variant="ghost" pendingText="Trocando…">Trocar senha</SubmitButton>
     </form>

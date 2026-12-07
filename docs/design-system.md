@@ -52,6 +52,8 @@ A confirmar com o designer. Até lá, repita o mesmo desenho.
 - **Botão compacto** (dentro de linha de lista): 44px, Archivo 600 de 15px, borda musgo.
 - **Barra de navegação:** branca, ícones musgo; aba atual com traço musgo de 3px e nome em musgo 600.
 - **Círculo do número:** centralizado (no SVG do pacote ele fica à direita), com as mesmas medidas.
+- **Confirmar algo que apaga dados:** na própria seção, sem janela: aviso em peso 600 dizendo o que será apagado, botão com o verbo ("Apagar e salvar") e "Cancelar" secundário. Ver `lineup-form.tsx`.
+- **Falha ao carregar ou sem acesso:** `<TelaEntrada>` com uma frase do que fazer e um botão ([error.tsx](../src/app/error.tsx)).
 - **Ícone `perfil`:** criado em `src/identidade/icones/`.
 
 ## Funções futuras

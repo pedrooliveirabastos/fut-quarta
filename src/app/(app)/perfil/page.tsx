@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { requireUser } from "@/lib/auth/session";
 import { Secao } from "@/components/ui";
 import { Conteudo, Topo } from "@/components/topo-campo";
@@ -11,6 +12,7 @@ export const metadata: Metadata = { title: "Perfil" };
 
 export default async function ProfilePage() {
   const session = await requireUser();
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <>
       <Topo titulo="Perfil">
@@ -21,7 +23,7 @@ export default async function ProfilePage() {
           <ProfileForm displayName={session.displayName} />
         </Secao>
         <Secao titulo="Trocar senha">
-          <ChangePasswordForm />
+          <ChangePasswordForm nonce={nonce} />
         </Secao>
         <form action={signOutAction}>
           <SubmitButton variant="ghost" className="w-full" pendingText="Saindo…">

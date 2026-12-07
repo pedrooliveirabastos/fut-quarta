@@ -78,6 +78,9 @@ async function signIn(formData: FormData): Promise<ActionState> {
     if (error.status === 429) {
       return { ok: false, message: "Muitas tentativas. Aguarde alguns minutos." };
     }
+    if (error.code === "captcha_failed") {
+      return { ok: false, message: "A verificação anti-robô falhou. Tente de novo." };
+    }
     // Mensagem genérica: não revela se o e-mail existe.
     return { ok: false, message: "E-mail ou senha inválidos. Confira e tente de novo." };
   }
