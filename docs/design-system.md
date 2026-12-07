@@ -44,6 +44,16 @@ Em fundo musgo, marque o bloco com `sobre-musgo` para o foco de teclado ficar br
 - **Conteúdo:** coluna de até 480px, centralizada, com `px-tela`.
 - **Abertura** (login): Q branco gigante cortado pela borda, texto curto fora dele.
 
+## Escolhas nossas (a identidade não define)
+
+A confirmar com o designer. Até lá, repita o mesmo desenho.
+
+- **Campo de formulário:** borda de 1px em texto de apoio, cantos de 12px, 44px de altura. Com erro, borda quase preta de 2px.
+- **Botão compacto** (dentro de linha de lista): 44px, Archivo 600 de 15px, borda musgo.
+- **Barra de navegação:** branca, ícones musgo; aba atual com traço musgo de 3px e nome em musgo 600.
+- **Círculo do número:** centralizado (no SVG do pacote ele fica à direita), com as mesmas medidas.
+- **Ícone `perfil`:** criado em `src/identidade/icones/`.
+
 ## Funções futuras
 
 Nada disto existe ainda. Não implemente sem pedido; quando for implementar, siga o desenho abaixo.

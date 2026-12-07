@@ -44,7 +44,7 @@ export default async function PlayersPage() {
         <section>
           <h2 className="tipo-texto flex items-center gap-2 font-semibold">
             <span className="text-musgo">
-              <Icone nome="gol" />
+              <Icone nome="gol" tamanho={32} />
             </span>
             Ranking por gols
           </h2>
@@ -55,7 +55,13 @@ export default async function PlayersPage() {
                 <div className="min-w-0 flex-1">
                   <LinhaLista
                     titulo={r.name}
-                    apoio={`${r.goals} gols · ${r.assists} assist.${r.role === "admin" ? " · admin" : ""}`}
+                    apoio={
+                      <>
+                        <span className="tipo-botao text-quase-preto">{r.goals}</span> gols ·{" "}
+                        <span className="tipo-botao text-quase-preto">{r.assists}</span> assist.
+                        {r.role === "admin" && " · admin"}
+                      </>
+                    }
                     estado={
                       session.isAdmin && r.userId !== session.userId ? (
                         <RoleToggle userId={r.userId} role={r.role} />

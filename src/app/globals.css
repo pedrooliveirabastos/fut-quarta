@@ -104,6 +104,12 @@ body {
   overscroll-behavior-y: none;
 }
 
+/* sem isto o placeholder usa transparência, que a identidade não permite */
+::placeholder {
+  color: var(--texto-apoio);
+  opacity: 1;
+}
+
 /* Foco de teclado: quase preto em fundo claro, branco em fundo musgo */
 :focus-visible {
   outline: 3px solid var(--quase-preto);

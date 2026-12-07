@@ -94,7 +94,7 @@ export default async function MatchPage({ params }: PageProps<"/partidas/[id]">)
                   <th className="w-16 py-2 text-center font-medium">
                     <span className="flex flex-col items-center gap-1">
                       <span className="text-musgo">
-                        <Icone nome="gol" tamanho={20} />
+                        <Icone nome="gol" tamanho={32} />
                       </span>
                       Gols
                     </span>
@@ -102,7 +102,7 @@ export default async function MatchPage({ params }: PageProps<"/partidas/[id]">)
                   <th className="w-16 py-2 text-center font-medium">
                     <span className="flex flex-col items-center gap-1">
                       <span className="text-musgo">
-                        <Icone nome="assistencia" tamanho={20} />
+                        <Icone nome="assistencia" tamanho={32} />
                       </span>
                       Assist.
                     </span>

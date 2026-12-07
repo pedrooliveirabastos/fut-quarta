@@ -14,8 +14,8 @@ export function Abertura({ titulo, children }: { titulo: string; children: React
       {/* o Q é cortado abaixo da área segura: a barra do iPhone tem texto branco */}
       <div className="bg-musgo pt-safe">
         <div className="overflow-hidden">
-          <div className="relative mx-auto h-64 w-full max-w-[390px]">
-            <svg viewBox="0 0 120 120" className="absolute -top-36 -left-16 size-[649px] max-w-none text-branco" aria-hidden>
+          <div className="relative mx-auto aspect-[390/256] w-full max-w-[480px]">
+            <svg viewBox="0 0 120 120" className="absolute top-[-56.25%] left-[-16.4%] h-auto w-[166.4%] max-w-none text-branco" aria-hidden>
               <g fill="none" stroke="currentColor" strokeWidth="17">
                 <circle cx="55" cy="55" r="32" />
                 <path d="M55 55L97 97" />

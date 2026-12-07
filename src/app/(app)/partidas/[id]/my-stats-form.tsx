@@ -11,7 +11,7 @@ function StatLabel({ icon, text }: { icon: "gol" | "assistencia"; text: string }
   return (
     <>
       <span className="text-musgo">
-        <Icone nome={icon} tamanho={20} />
+        <Icone nome={icon} tamanho={32} />
       </span>
       {text}
     </>

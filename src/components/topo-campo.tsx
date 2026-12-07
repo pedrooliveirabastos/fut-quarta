@@ -53,7 +53,7 @@ export function MeioCampo({ numero, legenda }: { numero?: ReactNode; legenda?: s
         </g>
       </svg>
       {/* o número fica dentro do círculo, a mais de 8px da linha */}
-      <p className="absolute inset-x-0 bottom-[19%] flex flex-col items-center text-branco">
+      <p className="absolute inset-x-0 bottom-[17%] flex flex-col items-center text-branco">
         <span className="tipo-destaque">{numero}</span>
         {legenda && <span className="tipo-apoio">{legenda}</span>}
       </p>

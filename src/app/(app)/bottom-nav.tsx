@@ -29,7 +29,9 @@ export function BottomNav({ isAdmin }: { isAdmin: boolean }) {
                   active ? "border-musgo font-semibold text-musgo" : "border-transparent text-texto-apoio"
                 }`}
               >
-                <Icone nome={item.icon} />
+                <span className="text-musgo">
+                  <Icone nome={item.icon} />
+                </span>
                 {item.label}
               </Link>
             </li>

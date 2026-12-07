@@ -29,7 +29,7 @@ export default async function MatchesPage() {
   return (
     <>
       {featured ? (
-        <Link href={`/partidas/${featured.id}`} className="block">
+        <Link href={`/partidas/${featured.id}`} className="group block focus-visible:outline-none">
           <Topo
             titulo={upcoming ? "Próxima partida" : "Partida aberta"}
             numero={players}
@@ -39,7 +39,14 @@ export default async function MatchesPage() {
             <p className="tipo-apoio truncate">{featured.location ?? "Local a definir"}</p>
           </Topo>
           <div className="mx-auto w-full max-w-[480px] px-tela pt-5">
-            <span className={cx(buttonClass("primary"), "w-full")}>Ver partida</span>
+            <span
+              className={cx(
+                buttonClass("primary"),
+                "w-full group-focus-visible:outline-3 group-focus-visible:outline-offset-3 group-focus-visible:outline-quase-preto",
+              )}
+            >
+              Ver partida
+            </span>
           </div>
         </Link>
       ) : (

@@ -21,7 +21,7 @@ export function buttonClass(variant: ButtonVariant = "primary") {
     "inline-flex items-center justify-center text-center",
     "disabled:cursor-not-allowed disabled:border-divisoria disabled:bg-divisoria disabled:text-texto-apoio",
     variant === "compact"
-      ? "min-h-toque rounded-botao px-4 text-sm font-semibold"
+      ? "min-h-toque tipo-apoio rounded-botao px-4 font-semibold"
       : "tipo-botao min-h-botao rounded-botao px-6",
     variant === "primary" && "bg-folha text-quase-preto",
     variant !== "primary" && "border-2 border-musgo bg-branco text-quase-preto",

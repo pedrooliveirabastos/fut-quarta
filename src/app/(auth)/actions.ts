@@ -79,7 +79,7 @@ async function signIn(formData: FormData): Promise<ActionState> {
       return { ok: false, message: "Muitas tentativas. Aguarde alguns minutos." };
     }
     // Mensagem genérica: não revela se o e-mail existe.
-    return { ok: false, message: "E-mail ou senha inválidos." };
+    return { ok: false, message: "E-mail ou senha inválidos. Confira e tente de novo." };
   }
   redirect("/");
 }
