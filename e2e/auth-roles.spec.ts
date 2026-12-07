@@ -175,7 +175,9 @@ test("jogador: não acessa admin e só lança a própria estatística", async ({
 
   // ranking em Jogadores
   await player.goto("/jogadores");
-  await expect(player.getByText("3 gols · 0 assist.")).toBeVisible();
+  await expect(
+    player.getByRole("listitem").filter({ hasText: playerName }).getByText("3 gols · 0 assist."),
+  ).toBeVisible();
 
   await playerCtx.close();
   await adminCtx.close();

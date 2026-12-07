@@ -45,6 +45,22 @@ export const changePasswordSchema = z
     error: "A nova senha precisa ser diferente da atual",
   });
 
+export const forgotPasswordSchema = z.object({
+  email,
+  captchaToken,
+});
+
+export const resetPasswordSchema = z
+  .object({
+    tokenHash: z.string().regex(/^[A-Za-z0-9_-]{10,200}$/, "Link inválido"),
+    newPassword: password,
+    confirmPassword: z.string(),
+  })
+  .refine((d) => d.newPassword === d.confirmPassword, {
+    path: ["confirmPassword"],
+    error: "As senhas não conferem",
+  });
+
 export const signInSchema = z.object({
   email,
   password: z.string().min(1, "Informe a senha").max(72),
