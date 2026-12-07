@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { emailForName, isNameTaken } from "@/lib/supabase/admin";
 import {
   forgotPasswordSchema,
   resetPasswordSchema,
@@ -9,6 +10,8 @@ import {
   signUpSchema,
 } from "@/lib/validation/schemas";
 import { fromZodError, pickValues, type ActionState } from "@/lib/action-state";
+
+const NAME_TAKEN: ActionState = { ok: false, fieldErrors: { displayName: ["Esse nome já existe. Escolha outro."] } };
 
 export async function signUpAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const result = await signUp(formData);
@@ -26,6 +29,8 @@ async function signUp(formData: FormData): Promise<ActionState> {
   if (!parsed.success) return fromZodError(parsed.error);
 
   const { displayName, email, password, captchaToken } = parsed.data;
+  if (await isNameTaken(displayName)) return NAME_TAKEN;
+
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -43,6 +48,8 @@ async function signUp(formData: FormData): Promise<ActionState> {
     if (error.code === "over_request_rate_limit" || error.status === 429) {
       return { ok: false, message: "Muitas tentativas. Aguarde alguns minutos." };
     }
+    // outra pessoa pode ter pego o nome entre a conferência e o cadastro
+    if (await isNameTaken(displayName)) return NAME_TAKEN;
     return { ok: false, message: "Não foi possível criar a conta. Tente novamente." };
   }
 
@@ -55,18 +62,28 @@ async function signUp(formData: FormData): Promise<ActionState> {
 
 export async function signInAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const result = await signIn(formData);
-  return { ...result, values: pickValues(formData, ["email"]) };
+  return { ...result, values: pickValues(formData, ["identifier"]) };
 }
 
 async function signIn(formData: FormData): Promise<ActionState> {
   const parsed = signInSchema.safeParse({
-    email: formData.get("email"),
+    identifier: formData.get("identifier"),
     password: formData.get("password"),
     captchaToken: formData.get("cf-turnstile-response") || undefined,
   });
   if (!parsed.success) return fromZodError(parsed.error);
 
-  const { email, password, captchaToken } = parsed.data;
+  const { identifier, password, captchaToken } = parsed.data;
+  let email = identifier.toLowerCase();
+  if (!identifier.includes("@")) {
+    const found = await emailForName(identifier);
+    if (found === undefined) {
+      return { ok: false, message: "Não deu para entrar pelo nome agora. Use seu e-mail." };
+    }
+    // Nome inexistente segue para o Auth mesmo assim: mesma resposta e mesmo limite de tentativas.
+    email = found ?? "sem-conta@invalid.invalid";
+  }
+
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({
     email,
@@ -81,8 +98,8 @@ async function signIn(formData: FormData): Promise<ActionState> {
     if (error.code === "captcha_failed") {
       return { ok: false, message: "A verificação anti-robô falhou. Tente de novo." };
     }
-    // Mensagem genérica: não revela se o e-mail existe.
-    return { ok: false, message: "E-mail ou senha inválidos. Confira e tente de novo." };
+    // Mensagem genérica: não revela se o nome ou o e-mail existem.
+    return { ok: false, message: "Usuário ou senha inválidos. Confira e tente de novo." };
   }
   redirect("/");
 }

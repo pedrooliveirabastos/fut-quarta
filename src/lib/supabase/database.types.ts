@@ -151,7 +151,12 @@ isOneToOne: false
                 }
           }
           Functions: {
-            [_ in never]: never
+            "display_name_taken":
+{ Args: { "p_name": string }; Returns: boolean
+                           },
+"login_email":
+{ Args: { "p_name": string }; Returns: string
+                           }
           }
           Enums: {
             "group_role": "admin"|"player","match_status": "open"|"closed"

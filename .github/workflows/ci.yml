@@ -69,6 +69,8 @@ jobs:
           npx supabase status -o json > /tmp/sb.json
           echo "NEXT_PUBLIC_SUPABASE_URL=$(jq -r .API_URL /tmp/sb.json)" >> "$GITHUB_ENV"
           echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$(jq -r .PUBLISHABLE_KEY /tmp/sb.json)" >> "$GITHUB_ENV"
+          # chave do Supabase descartável do runner, não é segredo de produção
+          echo "SUPABASE_SECRET_KEY=$(jq -r .SECRET_KEY /tmp/sb.json)" >> "$GITHUB_ENV"
       - run: npm run build
       - name: Inicia o app
         run: |
