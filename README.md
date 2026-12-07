@@ -65,6 +65,10 @@ select private.bootstrap_admin('seu@email.com');
 
 ### Esqueci minha senha (produção)
 
+**Oculto por enquanto:** falta um SMTP em produção, então a tela de login não mostra o link. As
+telas e o fluxo continuam no código. Para reativar, faça os passos abaixo e devolva o link para
+`/esqueci-senha` no `LoginForm` (`src/app/(auth)/auth-forms.tsx`).
+
 1. Configure um SMTP próprio em **Authentication > Emails > SMTP Settings** (o envio padrão do
    Supabase só entrega para a equipe do projeto).
 2. Em **Authentication > Emails > Reset Password**, cole o HTML de `supabase/templates/recovery.html`.
