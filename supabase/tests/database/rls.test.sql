@@ -3,7 +3,11 @@
 -- Tudo roda numa transação com ROLLBACK e num grupo isolado, então funciona
 -- mesmo com dados reais no banco e não deixa rastros.
 begin;
+-- No remoto o CLI conecta com um papel temporário (cli_login_postgres):
+-- assume o papel postgres, como no banco local.
+set local role postgres;
 create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
 select plan(24);
 
 -- ---------------------------------------------------------------------------
