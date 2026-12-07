@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Admin" };
 export default async function AdminPage() {
   await requireAdmin();
   return (
-    <div className="flex flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-[480px] flex-col gap-5 px-tela pt-5">
       <h1 className="text-xl font-bold">Admin</h1>
       <Card>
         <h2 className="mb-3 font-semibold">Cadastrar dia de futebol</h2>

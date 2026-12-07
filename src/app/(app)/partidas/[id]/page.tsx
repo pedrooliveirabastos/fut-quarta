@@ -57,7 +57,7 @@ export default async function MatchPage({ params }: PageProps<"/partidas/[id]">)
   const playingIds = new Set(rows.map((r) => r.userId));
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-[480px] flex-col gap-5 px-tela pt-5">
       <Card>
         <div className="flex items-start justify-between gap-3">
           <div>

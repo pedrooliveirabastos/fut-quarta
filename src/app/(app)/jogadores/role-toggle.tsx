@@ -14,7 +14,7 @@ export function RoleToggle({ userId, role }: { userId: string; role: "admin" | "
       <button
         type="button"
         disabled={pending}
-        className={`${buttonClass("ghost")} min-h-9 px-3 text-xs`}
+        className={buttonClass("compact")}
         onClick={() => {
           const msg =
             next === "admin" ? "Tornar este jogador admin?" : "Remover o papel de admin deste jogador?";
@@ -27,7 +27,7 @@ export function RoleToggle({ userId, role }: { userId: string; role: "admin" | "
       >
         {pending ? "…" : next === "admin" ? "Tornar admin" : "Tirar admin"}
       </button>
-      {error && <span className="text-xs text-red-500">{error}</span>}
+      {error && <span className="text-xs font-semibold">{error}</span>}
     </div>
   );
 }

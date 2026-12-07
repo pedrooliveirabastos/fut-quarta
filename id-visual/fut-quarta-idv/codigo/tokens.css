@@ -1,0 +1,21 @@
+:root {
+  --musgo: #3F5B3A;
+  --musgo-claro: #527149;
+  --folha: #BDD08A;
+  --branco: #FFFFFF;
+  --quase-preto: #161A16;
+  --texto-apoio: #566054;
+  --divisoria: #DDE2DA;
+
+  --fonte-titulo: "Dela Gothic One", sans-serif;
+  --fonte-texto: "Archivo", sans-serif;
+
+  --linha-abertura: 92px;
+  --linha-ampliada: 22px;
+  --linha-campo: 14px;
+
+  --margem-tela: 24px;
+  --altura-botao: 58px;
+  --raio-botao: 29px;
+  --toque-minimo: 44px;
+}

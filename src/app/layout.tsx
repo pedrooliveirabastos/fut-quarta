@@ -1,14 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Geist } from "next/font/google";
+import { Archivo, Dela_Gothic_One } from "next/font/google";
 import { headers } from "next/headers";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], weight: ["500", "600"] });
+const dela = Dela_Gothic_One({ variable: "--font-dela", subsets: ["latin"], weight: "400" });
 
 export const metadata: Metadata = {
-  title: { default: "Fut de Quarta", template: "%s · Fut de Quarta" },
-  description: "Partidas e estatísticas do fut de quarta.",
-  applicationName: "Fut de Quarta",
+  title: { default: "Fut Quarta", template: "%s · Fut Quarta" },
+  description: "Partidas e estatísticas do Fut Quarta.",
+  applicationName: "Fut Quarta",
   robots: { index: false, follow: false },
   appleWebApp: { capable: true, title: "Fut Quarta", statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false },
@@ -18,10 +19,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f4f6f3" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b110c" },
-  ],
+  themeColor: "#3F5B3A", // musgo; não há tema escuro nesta versão
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
@@ -30,7 +28,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   await headers();
 
   return (
-    <html lang="pt-BR" className={`${geistSans.variable} h-full antialiased`}>
+    <html lang="pt-BR" className={`${archivo.variable} ${dela.variable} h-full antialiased`}>
       <body className="min-h-full font-sans">{children}</body>
     </html>
   );

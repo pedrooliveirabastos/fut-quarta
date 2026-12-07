@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Perfil" };
 export default async function ProfilePage() {
   const session = await requireUser();
   return (
-    <div className="flex flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-[480px] flex-col gap-5 px-tela pt-5">
       <h1 className="text-xl font-bold">Perfil</h1>
       <Card>
         <p className="mb-4 text-sm text-muted-foreground">{session.email}</p>

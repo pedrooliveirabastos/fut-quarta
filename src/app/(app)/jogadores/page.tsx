@@ -36,7 +36,7 @@ export default async function PlayersPage() {
     .sort((a, b) => b.goals - a.goals || b.assists - a.assists || a.name.localeCompare(b.name));
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-[480px] flex-col gap-5 px-tela pt-5">
       <h1 className="text-xl font-bold">Jogadores ({rows.length})</h1>
       <ul className="flex flex-col gap-2">
         {rows.map((r) => (

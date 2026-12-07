@@ -1,27 +1,24 @@
 import { requireUser } from "@/lib/auth/session";
+import { Logo } from "@/components/logo";
 import { BottomNav } from "./bottom-nav";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const session = await requireUser();
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col">
-      <header className="sticky top-0 z-10 border-b border-border bg-background/90 pt-safe backdrop-blur">
-        <div className="flex h-14 items-center justify-between px-4">
-          <span className="font-bold tracking-tight">⚽ {session.groupName}</span>
-          <span className="flex items-center gap-2 text-sm text-muted-foreground">
+    <div className="flex min-h-dvh w-full flex-col">
+      <header className="sobre-musgo bg-musgo pt-safe text-branco">
+        <div className="mx-auto flex w-full max-w-[480px] items-center justify-between gap-4 px-tela py-4">
+          <Logo className="w-24" />
+          <span className="tipo-apoio min-w-0 truncate">
             {session.displayName}
-            {session.isAdmin && (
-              <span className="rounded-full bg-brand/15 px-2 py-0.5 text-xs font-semibold text-brand">
-                admin
-              </span>
-            )}
+            {session.isAdmin && " · admin"}
           </span>
         </div>
       </header>
 
       {/* espaço extra embaixo para a barra de navegação fixa */}
-      <main className="flex-1 px-4 pt-4 pb-28">{children}</main>
+      <main className="flex-1 pb-28">{children}</main>
 
       <BottomNav isAdmin={session.isAdmin} />
     </div>
