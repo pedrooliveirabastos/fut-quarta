@@ -8,7 +8,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(24);
+select plan(28);
 
 -- ---------------------------------------------------------------------------
 -- Cenário: admin, jogador A, jogador B num grupo próprio dos testes.
@@ -181,6 +181,30 @@ select pg_temp.logout();
 select is(
   (select count(*)::int from pg_tables where schemaname = 'public' and not rowsecurity),
   0, 'todas as tabelas do schema public têm RLS');
+
+-- Totais do ranking (view): somam certo e respeitam o RLS
+select pg_temp.login('00000000-0000-0000-0000-0000000000b1');
+select results_eq(
+  $$ select user_id, goals, assists from public.group_player_totals where group_id = pg_temp.gid() order by user_id $$,
+  $$ values ('00000000-0000-0000-0000-0000000000a1'::uuid, 2, 0),
+            ('00000000-0000-0000-0000-0000000000b1'::uuid, 4, 1) $$,
+  'ranking soma as estatísticas por jogador');
+select pg_temp.logout();
+select ok(
+  (select coalesce(reloptions, '{}') @> array['security_invoker=true'] from pg_class
+   where oid = 'public.group_player_totals'::regclass),
+  'a view do ranking aplica o RLS de quem consulta');
+set local role anon;
+select throws_ok($$ select * from public.group_player_totals $$, '42501', null, 'anon não lê o ranking');
+reset role;
+-- sai do grupo => não enxerga mais os totais dele
+delete from public.group_members where user_id = '00000000-0000-0000-0000-0000000000b1' and group_id = pg_temp.gid();
+create temp table pgtap_gid as select pg_temp.gid() as id;
+grant select on pgtap_gid to authenticated;
+select pg_temp.login('00000000-0000-0000-0000-0000000000b1');
+select is((select count(*)::int from public.group_player_totals where group_id = (select id from pgtap_gid)), 0,
+  'quem está fora do grupo NÃO vê o ranking dele');
+select pg_temp.logout();
 
 select * from finish();
 rollback;

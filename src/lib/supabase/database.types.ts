@@ -134,7 +134,21 @@ isOneToOne: true
                 }
           }
           Views: {
-            [_ in never]: never
+            "group_player_totals": {
+                  Row: {
+                    "assists": number | null,"goals": number | null,"group_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "matches_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
           }
           Functions: {
             [_ in never]: never

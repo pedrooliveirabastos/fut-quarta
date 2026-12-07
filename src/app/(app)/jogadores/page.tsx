@@ -12,23 +12,21 @@ export default async function PlayersPage() {
   const session = await requireUser();
   const supabase = await createClient();
 
-  const [{ data: members }, { data: stats }] = await Promise.all([
+  const [{ data: members, error: membersError }, { data: totalRows, error: totalsError }] = await Promise.all([
     supabase
       .from("group_members")
       .select("user_id, role, profile:profiles!inner(display_name)")
       .eq("group_id", session.groupId),
-    supabase.from("player_stats").select("user_id, goals, assists"),
+    // A soma é feita no banco (uma linha por jogador): não esbarra no limite de linhas da API.
+    supabase.from("group_player_totals").select("user_id, goals, assists").eq("group_id", session.groupId),
   ]);
-
-  const totals = new Map<string, { goals: number; assists: number }>();
-  for (const s of stats ?? []) {
-    const t = totals.get(s.user_id) ?? { goals: 0, assists: 0 };
-    t.goals += s.goals;
-    t.assists += s.assists;
-    totals.set(s.user_id, t);
+  if (membersError || totalsError) {
+    throw new Error("Falha ao carregar o ranking", { cause: membersError ?? totalsError });
   }
 
-  const rows = (members ?? [])
+  const totals = new Map(totalRows.map((t) => [t.user_id, { goals: t.goals ?? 0, assists: t.assists ?? 0 }]));
+
+  const rows = members
     .map((m) => ({
       userId: m.user_id,
       role: m.role,

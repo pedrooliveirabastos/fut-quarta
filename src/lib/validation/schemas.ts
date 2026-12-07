@@ -35,6 +35,7 @@ export const changePasswordSchema = z
     currentPassword: z.string().min(1, "Informe a senha atual").max(72),
     newPassword: password,
     confirmPassword: z.string(),
+    captchaToken: z.string().max(4096).optional(),
   })
   .refine((d) => d.newPassword === d.confirmPassword, {
     path: ["confirmPassword"],
