@@ -1,0 +1,80 @@
+# Fut de Quarta
+
+App (web + PWA) para organizar o futebol dos amigos: partidas, jogadores e estatísticas.
+
+## Stack
+
+- **Next.js 16** (App Router, Server Actions, `proxy.ts`) + **React 19** + **TypeScript** strict
+- **Tailwind CSS v4**, mobile-first; instalável no iPhone/Android (manifest + ícones)
+- **Supabase**: Postgres + Auth (e-mail/senha) + **RLS em todas as tabelas**
+- **Zod** para validação, **pgTAP** (testes de RLS), **Playwright** (E2E mobile)
+- Deploy: **Vercel**
+
+## Papéis
+
+O papel é **por grupo** (`group_members.role`), já preparado para vários grupos:
+
+| Ação | Jogador | Admin |
+|---|---|---|
+| Ver partidas, jogadores e estatísticas do grupo | ✅ | ✅ |
+| Lançar/editar **a própria** estatística (partida aberta) | ✅ | ✅ |
+| Criar/encerrar partida, escalar jogadores | ❌ | ✅ |
+| Corrigir estatística de qualquer um (mesmo encerrada) | ❌ | ✅ |
+| Promover/rebaixar admin | ❌ | ✅ (o grupo nunca fica sem admin) |
+
+Todo cadastro novo entra no grupo padrão como **jogador**. O admin também joga.
+
+## Segurança (camadas)
+
+1. **Banco (RLS)**: a regra de verdade. Funções auxiliares em schema `private` (fora da API),
+   `SECURITY DEFINER` com `search_path` vazio, privilégios por coluna, `anon` sem acesso,
+   triggers que impedem forjar `created_by`, trocar o próprio papel ou deixar o grupo sem admin.
+2. **Servidor**: toda página/Server Action chama `requireUser()`/`requireAdmin()`;
+   `user_id` sempre vem da sessão, nunca do formulário; entrada validada com Zod.
+3. **Sessão**: cookies httpOnly via `@supabase/ssr`, renovada no `proxy.ts`, JWT validado com `getClaims()`.
+4. **HTTP**: CSP com nonce por requisição, HSTS, `X-Frame-Options: DENY`, `nosniff`, Referrer/Permissions-Policy.
+5. **Auth**: senha mín. 8 com letras e números, e-mail único, rate limit do Supabase,
+   captcha Turnstile opcional (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`).
+6. **Segredos**: o app usa só a *publishable key*. Nenhuma secret/service_role no código ou na Vercel.
+
+## Rodando
+
+```bash
+cp .env.example .env.local   # preencha URL e publishable key
+npm install
+npm run dev                  # http://localhost:3100
+```
+
+### Banco
+
+```bash
+npx supabase link --project-ref <ref>
+npx supabase db push --remote          # aplica supabase/migrations
+npx supabase test db --remote          # testes de RLS (rodam em transação, com rollback)
+```
+
+Local (Docker): `npx supabase start`, `npx supabase db reset`, `npx supabase test db`.
+
+### Primeiro admin
+
+Crie a conta pelo site e rode no **SQL Editor** do Supabase:
+
+```sql
+select private.bootstrap_admin('seu@email.com');
+```
+
+## Estrutura
+
+```
+src/
+  proxy.ts                 CSP + renovação de sessão + redirecionamento
+  app/(auth)/              login, cadastro, actions de auth
+  app/(app)/               área logada: partidas, jogadores, perfil, admin
+  lib/supabase/            client do servidor + tipos gerados
+  lib/auth/session.ts      getSession / requireUser / requireAdmin
+  lib/validation/          schemas Zod
+supabase/
+  migrations/              schema + RLS + triggers
+  tests/database/          testes pgTAP de segurança
+e2e/                       testes Playwright (viewport mobile)
+```

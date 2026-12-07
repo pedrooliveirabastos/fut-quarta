@@ -1,0 +1,37 @@
+import type { Metadata, Viewport } from "next";
+import { Geist } from "next/font/google";
+import { headers } from "next/headers";
+import "./globals.css";
+
+const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+
+export const metadata: Metadata = {
+  title: { default: "Fut de Quarta", template: "%s · Fut de Quarta" },
+  description: "Partidas e estatísticas do fut de quarta.",
+  applicationName: "Fut de Quarta",
+  robots: { index: false, follow: false },
+  appleWebApp: { capable: true, title: "Fut Quarta", statusBarStyle: "black-translucent" },
+  formatDetection: { telephone: false },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f4f6f3" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b110c" },
+  ],
+};
+
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // Ler os headers força renderização dinâmica em todas as páginas,
+  // necessária para a CSP com nonce funcionar.
+  await headers();
+
+  return (
+    <html lang="pt-BR" className={`${geistSans.variable} h-full antialiased`}>
+      <body className="min-h-full font-sans">{children}</body>
+    </html>
+  );
+}
