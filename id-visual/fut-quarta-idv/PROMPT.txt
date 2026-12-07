@@ -1,0 +1,13 @@
+Aplique a identidade visual do Fut Quarta neste app.
+
+Leia IDENTIDADE.md antes de começar. Use só as cores, fontes e medidas de codigo/tokens.css. Use logo, ícone do app, ícones de apoio e linhas em SVG do pacote, sem redesenhar. Se faltar um ícone, crie seguindo a seção "Ícones de apoio".
+
+Mude só a aparência. Não altere as funções nem os dados do app.
+
+Regras que não podem ser quebradas:
+1. Linha branca só em logo, ícone e abertura. Onde houver informação, a linha é musgo claro e fica atrás.
+2. Texto nunca passa por cima de uma linha.
+3. Folha só no botão principal, no que está ao vivo e no MVP da rodada.
+4. Sem degradê, sombra, transparência, neon, emoji, escudo ou card de jogador.
+
+Comece pela tela principal e mostre o resultado antes de seguir para as outras.

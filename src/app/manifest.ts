@@ -1,21 +1,22 @@
 import type { MetadataRoute } from "next";
 
+// Cores: musgo (id-visual/fut-quarta-idv/codigo/tokens.json).
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Fut de Quarta",
+    name: "Fut Quarta",
     short_name: "Fut Quarta",
-    description: "Partidas e estatísticas do fut de quarta.",
+    description: "Partidas e estatísticas do Fut Quarta.",
     start_url: "/",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#0b110c",
-    theme_color: "#0b110c",
+    background_color: "#3F5B3A",
+    theme_color: "#3F5B3A",
     lang: "pt-BR",
     icons: [
-      { src: "/icon-192", sizes: "192x192", type: "image/png" },
-      { src: "/icon-512", sizes: "512x512", type: "image/png" },
-      { src: "/icon-512", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/identidade/icone.svg", sizes: "any", type: "image/svg+xml" },
+      { src: "/identidade/icone-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/identidade/icone-android-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

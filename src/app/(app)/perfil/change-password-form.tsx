@@ -44,7 +44,7 @@ export function ChangePasswordForm() {
         errors={state.fieldErrors?.confirmPassword}
       />
       <FormMessage ok={state.ok} message={state.message} />
-      <SubmitButton pendingText="Trocando…">Trocar senha</SubmitButton>
+      <SubmitButton variant="ghost" pendingText="Trocando…">Trocar senha</SubmitButton>
     </form>
   );
 }

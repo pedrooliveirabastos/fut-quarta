@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { Card } from "@/components/ui";
+import { Icone } from "@/components/icone";
+import { LinhaLista, Lista } from "@/components/lista";
+import { Conteudo, Topo } from "@/components/topo-campo";
 import { RoleToggle } from "./role-toggle";
 
 export const metadata: Metadata = { title: "Jogadores" };
@@ -36,30 +38,42 @@ export default async function PlayersPage() {
     .sort((a, b) => b.goals - a.goals || b.assists - a.assists || a.name.localeCompare(b.name));
 
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-bold">Jogadores ({rows.length})</h1>
-      <ul className="flex flex-col gap-2">
-        {rows.map((r) => (
-          <li key={r.userId}>
-            <Card className="flex items-center justify-between gap-3 py-3">
-              <div className="min-w-0">
-                <p className="truncate font-semibold">
-                  {r.name}
-                  {r.role === "admin" && (
-                    <span className="ml-2 rounded-full bg-brand/15 px-2 py-0.5 text-xs font-semibold text-brand">
-                      admin
-                    </span>
-                  )}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  {r.goals} gols · {r.assists} assist.
-                </p>
-              </div>
-              {session.isAdmin && r.userId !== session.userId && <RoleToggle userId={r.userId} role={r.role} />}
-            </Card>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <>
+      <Topo titulo="Jogadores" numero={rows.length} legenda="no grupo" />
+      <Conteudo>
+        <section>
+          <h2 className="tipo-texto flex items-center gap-2 font-semibold">
+            <span className="text-musgo">
+              <Icone nome="gol" tamanho={32} />
+            </span>
+            Ranking por gols
+          </h2>
+          <Lista className="mt-2">
+            {rows.map((r, i) => (
+              <li key={r.userId} className="flex items-center gap-3">
+                <span className="tipo-botao w-8 shrink-0">{i + 1}</span>
+                <div className="min-w-0 flex-1">
+                  <LinhaLista
+                    titulo={r.name}
+                    apoio={
+                      <>
+                        <span className="tipo-botao text-quase-preto">{r.goals}</span> gols ·{" "}
+                        <span className="tipo-botao text-quase-preto">{r.assists}</span> assist.
+                        {r.role === "admin" && " · admin"}
+                      </>
+                    }
+                    estado={
+                      session.isAdmin && r.userId !== session.userId ? (
+                        <RoleToggle userId={r.userId} role={r.role} />
+                      ) : undefined
+                    }
+                  />
+                </div>
+              </li>
+            ))}
+          </Lista>
+        </section>
+      </Conteudo>
+    </>
   );
 }

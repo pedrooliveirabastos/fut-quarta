@@ -1,4 +1,4 @@
-# Fut de Quarta
+# Fut Quarta
 
 App (web + PWA) para organizar o futebol dos amigos: partidas, jogadores e estatísticas.
 
@@ -9,6 +9,11 @@ App (web + PWA) para organizar o futebol dos amigos: partidas, jogadores e estat
 - **Supabase**: Postgres + Auth (e-mail/senha) + **RLS em todas as tabelas**
 - **Zod** para validação, **pgTAP** (testes de RLS), **Playwright** (E2E mobile)
 - Deploy: **Vercel**
+
+## Identidade visual
+
+Toda tela segue o [design system](docs/design-system.md), baseado no pacote em `id-visual/`.
+`npm run identidade` regenera logo e ícones a partir do pacote.
 
 ## Papéis
 

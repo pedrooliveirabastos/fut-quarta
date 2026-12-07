@@ -15,3 +15,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Identidade visual (obrigatória)
+
+Todo frontend, novo ou alterado, segue a identidade do Fut Quarta. Antes de mexer em qualquer tela,
+leia `docs/design-system.md` e `id-visual/fut-quarta-idv/IDENTIDADE.md`. Não crie cores, fontes ou
+ícones fora do padrão e não redesenhe o logo.

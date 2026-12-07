@@ -47,7 +47,7 @@ async function createMatch(formData: FormData): Promise<ActionState> {
     .select("id")
     .single();
 
-  if (error || !data) return { ok: false, message: "Não foi possível criar a partida." };
+  if (error || !data) return { ok: false, message: "Não foi possível criar a partida. Tente de novo." };
 
   revalidatePath("/");
   redirect(`/partidas/${data.id}`);
@@ -102,7 +102,7 @@ export async function setMemberRoleAction(userId: string, role: string): Promise
       message:
         error.code === "23514"
           ? "O grupo precisa ter pelo menos um admin."
-          : "Não foi possível alterar o papel.",
+          : "Não foi possível alterar o papel. Tente de novo.",
     };
   }
   revalidatePath("/jogadores");
@@ -145,8 +145,8 @@ export async function saveMyStatsAction(_prev: ActionState, formData: FormData):
       ok: false,
       message:
         error.code === "42501"
-          ? "Partida fechada ou você não está escalado nela."
-          : "Não foi possível salvar.",
+          ? "Partida fechada ou você não está escalado nela. Fale com um admin."
+          : "Não foi possível salvar. Tente de novo.",
     };
   }
   revalidatePath(`/partidas/${matchId}`);
@@ -161,7 +161,7 @@ export async function changePasswordAction(_prev: ActionState, formData: FormDat
     confirmPassword: formData.get("confirmPassword"),
   });
   if (!parsed.success) return fromZodError(parsed.error);
-  if (!session.email) return { ok: false, message: "Conta sem e-mail cadastrado." };
+  if (!session.email) return { ok: false, message: "Conta sem e-mail cadastrado. Fale com um admin." };
 
   const supabase = await createClient();
 
@@ -183,7 +183,7 @@ export async function changePasswordAction(_prev: ActionState, formData: FormDat
     if (error.code === "same_password") {
       return { ok: false, fieldErrors: { newPassword: ["A nova senha precisa ser diferente da atual"] } };
     }
-    return { ok: false, message: "Não foi possível trocar a senha." };
+    return { ok: false, message: "Não foi possível trocar a senha. Tente de novo." };
   }
 
   // Encerra as sessões nos outros aparelhos; esta continua ativa.
@@ -204,7 +204,7 @@ export async function updateProfileAction(_prev: ActionState, formData: FormData
     .update({ display_name: parsed.data.displayName })
     .eq("id", session.userId);
 
-  if (error) return { ok: false, message: "Não foi possível salvar." };
+  if (error) return { ok: false, message: "Não foi possível salvar. Tente de novo." };
   revalidatePath("/", "layout");
   return { ok: true, message: "Perfil atualizado!" };
 }

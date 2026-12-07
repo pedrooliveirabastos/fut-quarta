@@ -1,39 +1,86 @@
 @import "tailwindcss";
+/* Fonte da verdade da identidade: o arquivo do designer. */
+@import "../../id-visual/fut-quarta-idv/codigo/tokens.css";
 
-:root {
-  --background: #f4f6f3;
-  --foreground: #10170f;
-  --surface: #ffffff;
-  --muted: #e8ece6;
-  --muted-foreground: #5b6658;
-  --border: #d7ddd3;
-  --brand: #15803d;
-  --brand-foreground: #ffffff;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0b110c;
-    --foreground: #e9efe7;
-    --surface: #131b14;
-    --muted: #1c261d;
-    --muted-foreground: #97a394;
-    --border: #253026;
-    --brand: #22c55e;
-    --brand-foreground: #052e14;
-  }
-}
-
+/* Só existe o que está na identidade. Guia: docs/design-system.md */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-surface: var(--surface);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-border: var(--border);
-  --color-brand: var(--brand);
-  --color-brand-foreground: var(--brand-foreground);
-  --font-sans: var(--font-geist-sans);
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-musgo: var(--musgo);
+  --color-musgo-claro: var(--musgo-claro);
+  --color-folha: var(--folha);
+  --color-branco: var(--branco);
+  --color-quase-preto: var(--quase-preto);
+  --color-texto-apoio: var(--texto-apoio);
+  --color-divisoria: var(--divisoria);
+
+  --font-*: initial;
+  --font-sans: var(--font-archivo), var(--fonte-texto);
+  --font-titulo: var(--font-dela), var(--fonte-titulo);
+
+  --font-weight-*: initial;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 600;
+
+  --text-xs: 13px; /* mínimo da identidade */
+  --text-xs--line-height: 18px;
+
+  --shadow-*: initial;
+
+  --spacing-tela: var(--margem-tela);
+  --spacing-botao: var(--altura-botao);
+  --spacing-toque: var(--toque-minimo);
+  --radius-botao: var(--raio-botao);
+
+}
+
+/* Escala tipográfica da identidade */
+@utility tipo-placar {
+  font-family: var(--font-dela), var(--fonte-titulo);
+  font-size: 150px;
+  line-height: 1;
+  font-kerning: none;
+}
+@utility tipo-destaque {
+  font-family: var(--font-dela), var(--fonte-titulo);
+  font-size: 84px;
+  line-height: 76px;
+  font-kerning: none;
+}
+@utility tipo-abertura {
+  font-family: var(--font-dela), var(--fonte-titulo);
+  font-size: 40px;
+  line-height: 46px;
+}
+@utility tipo-time {
+  font-family: var(--font-dela), var(--fonte-titulo);
+  font-size: 32px;
+  line-height: 36px;
+}
+@utility tipo-tela {
+  font-family: var(--font-dela), var(--fonte-titulo);
+  font-size: 22px;
+  line-height: 32px;
+}
+@utility tipo-botao {
+  font-family: var(--font-dela), var(--fonte-titulo);
+  font-size: 18px;
+  line-height: 22px;
+}
+@utility tipo-sorteio {
+  font-size: 18px;
+  line-height: 32px;
+  font-weight: 500;
+}
+@utility tipo-texto {
+  font-size: 16px;
+  line-height: 22px;
+}
+@utility tipo-apoio {
+  font-size: 15px;
+  line-height: 22px;
 }
 
 /* Áreas seguras do iPhone (notch / barra inferior) quando instalado na tela inicial */
@@ -47,10 +94,28 @@
 html {
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
+  color-scheme: light;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--branco);
+  color: var(--quase-preto);
+  font-weight: 500;
   overscroll-behavior-y: none;
+}
+
+/* sem isto o placeholder usa transparência, que a identidade não permite */
+::placeholder {
+  color: var(--texto-apoio);
+  opacity: 1;
+}
+
+/* Foco de teclado: quase preto em fundo claro, branco em fundo musgo */
+:focus-visible {
+  outline: 3px solid var(--quase-preto);
+  outline-offset: 3px;
+}
+.sobre-musgo :focus-visible,
+.sobre-musgo:focus-visible {
+  outline-color: var(--branco);
 }
