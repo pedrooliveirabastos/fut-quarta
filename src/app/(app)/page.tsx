@@ -72,7 +72,7 @@ export default async function MatchesPage() {
                   <li key={m.id}>
                     <Link href={`/partidas/${m.id}`} className="block">
                       <LinhaLista
-                        titulo={formatMatchDate(m.played_at)}
+                        titulo={<span className="block first-letter:uppercase">{formatMatchDate(m.played_at)}</span>}
                         apoio={`${m.location ?? "Local a definir"} · ${m.match_players[0]?.count ?? 0} jogadores`}
                         estado={<StatusBadge status={m.status} />}
                       />
