@@ -241,6 +241,11 @@ export async function changePasswordAction(_prev: ActionState, formData: FormDat
 }
 
 export async function updateProfileAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const result = await updateProfile(formData);
+  return result.ok ? result : { ...result, values: pickValues(formData, ["displayName"]) };
+}
+
+async function updateProfile(formData: FormData): Promise<ActionState> {
   const session = await requireUser();
   const parsed = z
     .object({ displayName: displayNameSchema })
@@ -253,6 +258,9 @@ export async function updateProfileAction(_prev: ActionState, formData: FormData
     .update({ display_name: parsed.data.displayName })
     .eq("id", session.userId);
 
+  if (error?.code === "23505") {
+    return { ok: false, fieldErrors: { displayName: ["Esse nome já existe. Escolha outro."] } };
+  }
   if (error) return { ok: false, message: "Não foi possível salvar. Tente de novo." };
   revalidatePath("/", "layout");
   return { ok: true, message: "Perfil atualizado!" };

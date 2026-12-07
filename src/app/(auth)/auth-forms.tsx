@@ -13,14 +13,15 @@ export function LoginForm({ nonce }: { nonce?: string }) {
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
       <Field
-        label="E-mail"
-        name="email"
-        type="email"
-        autoComplete="email"
-        inputMode="email"
+        label="Nome ou e-mail"
+        name="identifier"
+        autoComplete="username"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
         required
-        defaultValue={state.values?.email}
-        errors={state.fieldErrors?.email}
+        defaultValue={state.values?.identifier}
+        errors={state.fieldErrors?.identifier}
       />
       <Field
         label="Senha"
@@ -53,6 +54,7 @@ export function SignUpForm({ nonce }: { nonce?: string }) {
         autoComplete="nickname"
         maxLength={40}
         required
+        hint="Serve também para entrar. Não pode repetir."
         defaultValue={state.values?.displayName}
         errors={state.fieldErrors?.displayName}
       />
