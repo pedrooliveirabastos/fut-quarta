@@ -34,14 +34,14 @@ export function Field({
   errors,
   hint,
   ...props
-}: ComponentProps<"input"> & { label: string; name: string; errors?: string[]; hint?: ReactNode }) {
+}: ComponentProps<"input"> & { label: ReactNode; name: string; errors?: string[]; hint?: ReactNode }) {
   const id = props.id ?? `field-${name}`;
   const errorId = `${id}-error`;
   const hintId = `${id}-hint`;
   const describedBy = errors?.length ? errorId : hint ? hintId : undefined;
   return (
-    <div className="flex flex-col gap-1.5 text-sm">
-      <label htmlFor={id} className="font-medium">
+    <div className="tipo-apoio flex flex-col gap-1.5">
+      <label htmlFor={id} className="flex items-center gap-2 font-medium">
         {label}
       </label>
       <input
@@ -53,7 +53,7 @@ export function Field({
         {...props}
       />
       {hint && !errors?.length && (
-        <span id={hintId} className="text-xs text-muted-foreground">
+        <span id={hintId} className="text-xs text-texto-apoio">
           {hint}
         </span>
       )}
@@ -80,7 +80,12 @@ export function FormMessage({ ok, message }: { ok?: boolean; message?: string })
   );
 }
 
-/** Seção sobre branco, separada por divisória (a identidade não usa cartões). */
-export function Card({ className, ...props }: ComponentProps<"section">) {
-  return <section className={cx("border-b border-divisoria pb-5", className)} {...props} />;
+/** Bloco de uma tela: título opcional; blocos seguidos são separados por divisória. */
+export function Secao({ titulo, className, children, ...props }: ComponentProps<"section"> & { titulo?: string }) {
+  return (
+    <section className={cx("border-b border-divisoria pb-6 last:border-b-0", className)} {...props}>
+      {titulo && <h2 className="tipo-tela mb-3">{titulo}</h2>}
+      {children}
+    </section>
+  );
 }

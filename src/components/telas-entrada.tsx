@@ -1,0 +1,50 @@
+import type { ReactNode } from "react";
+import { Logo } from "./logo";
+import { MeioCampo } from "./topo-campo";
+
+const coluna = "mx-auto w-full max-w-[480px] px-tela";
+
+/**
+ * Abertura: Q branco gigante (icone/q-branco.svg, traço de 92px) cortado pelas
+ * bordas, com o texto fora dele. Único lugar, além de logo e ícone, com linha branca.
+ */
+export function Abertura({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <>
+      {/* o Q é cortado abaixo da área segura: a barra do iPhone tem texto branco */}
+      <div className="bg-musgo pt-safe">
+        <div className="overflow-hidden">
+          <div className="relative mx-auto h-64 w-full max-w-[390px]">
+            <svg viewBox="0 0 120 120" className="absolute -top-36 -left-16 size-[649px] max-w-none text-branco" aria-hidden>
+              <g fill="none" stroke="currentColor" strokeWidth="17">
+                <circle cx="55" cy="55" r="32" />
+                <path d="M55 55L97 97" />
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div className={`${coluna} flex flex-col gap-6 py-8`}>
+        <Logo cor="musgo" className="w-40" />
+        <h1 className="tipo-tela">{titulo}</h1>
+        {children}
+      </div>
+    </>
+  );
+}
+
+/** Demais telas de entrada (cadastro e senha): logo, título e meio-campo. */
+export function TelaEntrada({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <>
+      <div className="overflow-hidden bg-musgo pt-safe text-branco">
+        <div className={`${coluna} flex flex-col gap-6 pt-6 pb-5`}>
+          <Logo className="w-28" />
+          <h1 className="tipo-tela">{titulo}</h1>
+        </div>
+        <MeioCampo />
+      </div>
+      <div className={`${coluna} py-8`}>{children}</div>
+    </>
+  );
+}

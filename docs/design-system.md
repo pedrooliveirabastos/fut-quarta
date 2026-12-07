@@ -23,6 +23,8 @@ código. Se houver conflito, vale a identidade. Nomes e números do PDF são exe
 | Medidas | `px-tela` (24px), `min-h-botao` (58px), `rounded-botao`, `min-h-toque` (44px) |
 | Botão | `buttonClass("primary" \| "ghost" \| "compact")` ou `<SubmitButton>` |
 | Campo e aviso | `<Field>`, `<FormMessage>` ([ui.tsx](../src/components/ui.tsx)) |
+| Tela logada | `<Topo titulo numero legenda>` seguido de `<Conteudo>` e `<Secao titulo>` |
+| Tela de entrada | `<Abertura>` (só o login) ou `<TelaEntrada>` ([telas-entrada.tsx](../src/components/telas-entrada.tsx)) |
 | Lista | `<Lista>` e `<LinhaLista>` ([lista.tsx](../src/components/lista.tsx)) |
 | Topo com meio-campo | `<MeioCampo>` dentro de um bloco `bg-musgo overflow-hidden` ([topo-campo.tsx](../src/components/topo-campo.tsx)) |
 | Ícone | `<Icone nome="gol" tamanho={32} />` ([icone.tsx](../src/components/icone.tsx)) |

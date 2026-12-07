@@ -2,9 +2,21 @@
 
 import { useActionState } from "react";
 import { Field, FormMessage } from "@/components/ui";
+import { Icone } from "@/components/icone";
 import { SubmitButton } from "@/components/submit-button";
 import { initialActionState } from "@/lib/action-state";
 import { saveMyStatsAction } from "../../actions";
+
+function StatLabel({ icon, text }: { icon: "gol" | "assistencia"; text: string }) {
+  return (
+    <>
+      <span className="text-musgo">
+        <Icone nome={icon} tamanho={20} />
+      </span>
+      {text}
+    </>
+  );
+}
 
 export function MyStatsForm({ matchId, goals, assists }: { matchId: string; goals: number; assists: number }) {
   const [state, action] = useActionState(saveMyStatsAction, initialActionState);
@@ -13,7 +25,7 @@ export function MyStatsForm({ matchId, goals, assists }: { matchId: string; goal
       <input type="hidden" name="matchId" value={matchId} />
       <div className="grid grid-cols-2 gap-3">
         <Field
-          label="Gols"
+          label={<StatLabel icon="gol" text="Gols" />}
           name="goals"
           type="number"
           inputMode="numeric"
@@ -23,7 +35,7 @@ export function MyStatsForm({ matchId, goals, assists }: { matchId: string; goal
           errors={state.fieldErrors?.goals}
         />
         <Field
-          label="Assistências"
+          label={<StatLabel icon="assistencia" text="Assistências" />}
           name="assists"
           type="number"
           inputMode="numeric"

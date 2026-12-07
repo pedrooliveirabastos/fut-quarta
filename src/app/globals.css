@@ -34,15 +34,6 @@
   --spacing-toque: var(--toque-minimo);
   --radius-botao: var(--raio-botao);
 
-  /* TEMPORÁRIO: nomes antigos usados pelas telas ainda não refeitas. */
-  --color-background: var(--branco);
-  --color-foreground: var(--quase-preto);
-  --color-surface: var(--branco);
-  --color-muted: var(--divisoria);
-  --color-muted-foreground: var(--texto-apoio);
-  --color-border: var(--divisoria);
-  --color-brand: var(--musgo);
-  --color-brand-foreground: var(--branco);
 }
 
 /* Escala tipográfica da identidade */

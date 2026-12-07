@@ -12,7 +12,7 @@ export function LinhaLista({ titulo, apoio, estado }: { titulo: ReactNode; apoio
     <div className="flex min-h-16 items-center justify-between gap-3 py-3">
       <div className="min-w-0">
         <p className="tipo-texto font-semibold first-letter:uppercase">{titulo}</p>
-        {apoio && <p className="tipo-apoio truncate text-texto-apoio">{apoio}</p>}
+        {apoio && <p className="tipo-apoio text-texto-apoio">{apoio}</p>}
       </div>
       {estado}
     </div>

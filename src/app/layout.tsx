@@ -29,7 +29,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
 
   return (
     <html lang="pt-BR" className={`${archivo.variable} ${dela.variable} h-full antialiased`}>
-      <body className="min-h-full font-sans">{children}</body>
+      <body className="min-h-full font-sans">
+        {/* App instalado no iPhone: faixa musgo sob a barra de status, que tem texto branco */}
+        <div aria-hidden className="fixed inset-x-0 top-0 z-20 h-[env(safe-area-inset-top)] bg-musgo" />
+        {children}
+      </body>
     </html>
   );
 }

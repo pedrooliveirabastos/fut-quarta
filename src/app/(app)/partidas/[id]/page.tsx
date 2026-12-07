@@ -3,9 +3,10 @@ import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { formatMatchDate } from "@/lib/datetime";
 import { uuidSchema } from "@/lib/validation/schemas";
-import { Card } from "@/components/ui";
+import { Secao } from "@/components/ui";
+import { Icone } from "@/components/icone";
+import { Conteudo, Topo } from "@/components/topo-campo";
 import { SubmitButton } from "@/components/submit-button";
-import { StatusBadge } from "@/components/status-badge";
 import { setMatchPlayersAction, setMatchStatusAction } from "../../actions";
 import { MyStatsForm } from "./my-stats-form";
 
@@ -56,90 +57,111 @@ export default async function MatchPage({ params }: PageProps<"/partidas/[id]">)
     : [];
   const playingIds = new Set(rows.map((r) => r.userId));
 
+  const canEditMine = amIPlaying && (match.status === "open" || session.isAdmin);
+
   return (
-    <div className="mx-auto flex w-full max-w-[480px] flex-col gap-5 px-tela pt-5">
-      <Card>
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h1 className="text-lg font-bold capitalize">{formatMatchDate(match.played_at)}</h1>
-            <p className="text-sm text-muted-foreground">{match.location ?? "Local a definir"}</p>
-          </div>
-          <StatusBadge status={match.status} />
-        </div>
-        {match.notes && <p className="mt-3 whitespace-pre-line text-sm">{match.notes}</p>}
-      </Card>
+    <>
+      <Topo
+        titulo={formatMatchDate(match.played_at)}
+        numero={rows.length}
+        legenda={rows.length === 1 ? "jogador" : "jogadores"}
+      >
+        <p className="tipo-texto mt-1">{match.location ?? "Local a definir"}</p>
+        <p className="tipo-apoio font-semibold">{match.status === "open" ? "Aberta" : "Encerrada"}</p>
+      </Topo>
 
-      {amIPlaying && (
-        <Card>
-          <h2 className="mb-3 font-semibold">Minhas estatísticas</h2>
-          {match.status === "open" || session.isAdmin ? (
-            <MyStatsForm matchId={match.id} goals={myStats?.goals ?? 0} assists={myStats?.assists ?? 0} />
-          ) : (
-            <p className="text-sm text-muted-foreground">Partida encerrada — estatísticas travadas.</p>
-          )}
-        </Card>
-      )}
+      <Conteudo>
+        {match.notes && <p className="tipo-texto whitespace-pre-line">{match.notes}</p>}
 
-      <Card>
-        <h2 className="mb-3 font-semibold">Jogadores ({rows.length})</h2>
-        {rows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Ninguém escalado ainda.</p>
-        ) : (
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs text-muted-foreground">
-              <tr>
-                <th className="py-1 font-medium">Jogador</th>
-                <th className="w-14 py-1 text-center font-medium">Gols</th>
-                <th className="w-14 py-1 text-center font-medium">Assist.</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.userId} className="border-t border-border">
-                  <td className={`py-2.5 ${r.userId === session.userId ? "font-semibold" : ""}`}>{r.name}</td>
-                  <td className="py-2.5 text-center tabular-nums">{r.goals}</td>
-                  <td className="py-2.5 text-center tabular-nums">{r.assists}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        {amIPlaying && (
+          <Secao titulo="Minhas estatísticas">
+            {canEditMine ? (
+              <MyStatsForm matchId={match.id} goals={myStats?.goals ?? 0} assists={myStats?.assists ?? 0} />
+            ) : (
+              <p className="tipo-apoio text-texto-apoio">Partida encerrada — estatísticas travadas.</p>
+            )}
+          </Secao>
         )}
-      </Card>
 
-      {session.isAdmin && (
-        <>
-          <Card>
-            <h2 className="mb-3 font-semibold">Escalar jogadores</h2>
-            <form action={setMatchPlayersAction.bind(null, match.id)} className="flex flex-col gap-3">
-              <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-                {members
-                  .sort((a, b) => a.profile.display_name.localeCompare(b.profile.display_name))
-                  .map((m) => (
-                    <li key={m.user_id}>
-                      <label className="flex min-h-11 items-center gap-3 rounded-xl px-2 hover:bg-muted">
-                        <input
-                          type="checkbox"
-                          name="players"
-                          value={m.user_id}
-                          defaultChecked={playingIds.has(m.user_id)}
-                          className="size-5 accent-brand"
-                        />
-                        {m.profile.display_name}
-                      </label>
-                    </li>
-                  ))}
-              </ul>
-              <SubmitButton pendingText="Salvando…">Salvar escalação</SubmitButton>
+        <Secao titulo="Jogadores">
+          {rows.length === 0 ? (
+            <p className="tipo-apoio text-texto-apoio">Ninguém escalado ainda.</p>
+          ) : (
+            <table className="tipo-texto w-full">
+              <thead className="text-left text-xs text-texto-apoio">
+                <tr>
+                  <th className="py-2 font-medium">Jogador</th>
+                  <th className="w-16 py-2 text-center font-medium">
+                    <span className="flex flex-col items-center gap-1">
+                      <span className="text-musgo">
+                        <Icone nome="gol" tamanho={20} />
+                      </span>
+                      Gols
+                    </span>
+                  </th>
+                  <th className="w-16 py-2 text-center font-medium">
+                    <span className="flex flex-col items-center gap-1">
+                      <span className="text-musgo">
+                        <Icone nome="assistencia" tamanho={20} />
+                      </span>
+                      Assist.
+                    </span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.userId} className="border-t border-divisoria">
+                    <td className={`py-3 ${r.userId === session.userId ? "font-semibold" : ""}`}>{r.name}</td>
+                    <td className="tipo-botao py-3 text-center">{r.goals}</td>
+                    <td className="tipo-botao py-3 text-center">{r.assists}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </Secao>
+
+        {session.isAdmin && (
+          <>
+            <Secao titulo="Escalar jogadores">
+              <form action={setMatchPlayersAction.bind(null, match.id)} className="flex flex-col gap-4">
+                <ul className="divide-y divide-divisoria">
+                  {members
+                    .sort((a, b) => a.profile.display_name.localeCompare(b.profile.display_name))
+                    .map((m) => (
+                      <li key={m.user_id}>
+                        <label className="tipo-texto flex min-h-toque items-center gap-3 py-2">
+                          <input
+                            type="checkbox"
+                            name="players"
+                            value={m.user_id}
+                            defaultChecked={playingIds.has(m.user_id)}
+                            className="size-5 accent-musgo"
+                          />
+                          {m.profile.display_name}
+                        </label>
+                      </li>
+                    ))}
+                </ul>
+                {/* um botão principal por tela: se há estatística para salvar, este é secundário */}
+                <SubmitButton variant={canEditMine ? "ghost" : "primary"} pendingText="Salvando…">
+                  Salvar escalação
+                </SubmitButton>
+              </form>
+            </Secao>
+
+            <form action={setMatchStatusAction.bind(null, match.id, match.status === "open" ? "closed" : "open")}>
+              <SubmitButton variant="ghost" className="w-full" pendingText="Atualizando…">
+                {match.status === "open" ? "Encerrar partida" : "Reabrir partida"}
+              </SubmitButton>
+              {match.status === "open" && (
+                <p className="tipo-apoio mt-2 text-center text-texto-apoio">Encerrar trava as estatísticas.</p>
+              )}
             </form>
-          </Card>
-
-          <form action={setMatchStatusAction.bind(null, match.id, match.status === "open" ? "closed" : "open")}>
-            <SubmitButton variant="ghost" className="w-full" pendingText="Atualizando…">
-              {match.status === "open" ? "Encerrar partida (trava estatísticas)" : "Reabrir partida"}
-            </SubmitButton>
-          </form>
-        </>
-      )}
-    </div>
+          </>
+        )}
+      </Conteudo>
+    </>
   );
 }

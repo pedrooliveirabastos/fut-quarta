@@ -12,7 +12,7 @@ export function ForgotPasswordForm({ nonce }: { nonce?: string }) {
   const [state, action] = useActionState(requestPasswordResetAction, initialActionState);
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
-      <p className="text-sm text-muted-foreground">
+      <p className="tipo-apoio text-texto-apoio">
         Informe o e-mail da sua conta. Vamos enviar um link para você criar uma nova senha.
       </p>
       <Field
@@ -28,8 +28,8 @@ export function ForgotPasswordForm({ nonce }: { nonce?: string }) {
       <Captcha nonce={nonce} resetKey={state} />
       <FormMessage ok={state.ok} message={state.message} />
       <SubmitButton pendingText="Enviando…">Enviar link</SubmitButton>
-      <p className="text-center text-sm">
-        <Link href="/login" className="font-semibold text-brand underline-offset-4 hover:underline">
+      <p className="tipo-apoio text-center">
+        <Link href="/login" className="inline-flex min-h-toque items-center font-semibold text-musgo underline underline-offset-4">
           Voltar para o login
         </Link>
       </p>
@@ -63,8 +63,8 @@ export function ResetPasswordForm({ tokenHash }: { tokenHash: string }) {
       <FormMessage ok={state.ok} message={state.message ?? state.fieldErrors?.tokenHash?.[0]} />
       <SubmitButton pendingText="Salvando…">Salvar nova senha</SubmitButton>
       {state.ok === false && state.message && (
-        <p className="text-center text-sm">
-          <Link href="/esqueci-senha" className="font-semibold text-brand underline-offset-4 hover:underline">
+        <p className="tipo-apoio text-center">
+          <Link href="/esqueci-senha" className="inline-flex min-h-toque items-center font-semibold text-musgo underline underline-offset-4">
             Pedir um novo link
           </Link>
         </p>

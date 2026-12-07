@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatMatchDate } from "@/lib/datetime";
 import { buttonClass, cx } from "@/components/ui";
 import { LinhaLista, Lista } from "@/components/lista";
-import { MeioCampo } from "@/components/topo-campo";
+import { Topo } from "@/components/topo-campo";
 import { StatusBadge } from "@/components/status-badge";
 
 export default async function MatchesPage() {
@@ -30,25 +30,20 @@ export default async function MatchesPage() {
     <>
       {featured ? (
         <Link href={`/partidas/${featured.id}`} className="block">
-          <div className="overflow-hidden bg-musgo text-branco">
-            <div className="mx-auto w-full max-w-[480px] px-tela pt-2 pb-4 text-center">
-              <h1 className="tipo-tela">{upcoming ? "Próxima partida" : "Partida aberta"}</h1>
-              <p className="tipo-texto mt-1 font-semibold first-letter:uppercase">{formatMatchDate(featured.played_at)}</p>
-              <p className="tipo-apoio truncate">{featured.location ?? "Local a definir"}</p>
-            </div>
-            <MeioCampo numero={players} legenda={players === 1 ? "jogador" : "jogadores"} />
-          </div>
+          <Topo
+            titulo={upcoming ? "Próxima partida" : "Partida aberta"}
+            numero={players}
+            legenda={players === 1 ? "jogador" : "jogadores"}
+          >
+            <p className="tipo-texto mt-1 font-semibold first-letter:uppercase">{formatMatchDate(featured.played_at)}</p>
+            <p className="tipo-apoio truncate">{featured.location ?? "Local a definir"}</p>
+          </Topo>
           <div className="mx-auto w-full max-w-[480px] px-tela pt-5">
             <span className={cx(buttonClass("primary"), "w-full")}>Ver partida</span>
           </div>
         </Link>
       ) : (
-        <div className="overflow-hidden bg-musgo text-branco">
-          <div className="mx-auto w-full max-w-[480px] px-tela pt-2 pb-6">
-            <h1 className="tipo-tela">Partidas</h1>
-          </div>
-          <MeioCampo />
-        </div>
+        <Topo titulo="Partidas" />
       )}
 
       <div className="mx-auto flex w-full max-w-[480px] flex-col gap-3 px-tela pt-3">

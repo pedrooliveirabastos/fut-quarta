@@ -19,7 +19,7 @@ export function CreateMatchForm() {
         errors={state.fieldErrors?.playedAt}
       />
       <Field label="Local" name="location" maxLength={120} placeholder="Ex.: Quadra do clube" defaultValue={state.values?.location} errors={state.fieldErrors?.location} />
-      <label className="flex flex-col gap-1.5 text-sm">
+      <label className="tipo-apoio flex flex-col gap-1.5">
         <span className="font-medium">Observações</span>
         <textarea
           name="notes"
