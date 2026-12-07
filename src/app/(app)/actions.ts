@@ -6,8 +6,9 @@ import { z } from "zod";
 import { requireAdmin, requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { localInputToIso } from "@/lib/datetime";
-import { fromZodError, type ActionState } from "@/lib/action-state";
+import { fromZodError, pickValues, type ActionState } from "@/lib/action-state";
 import {
+  changePasswordSchema,
   createMatchSchema,
   displayNameSchema,
   playerStatsSchema,
@@ -21,6 +22,11 @@ import {
 // ---------------------------------------------------------------- admin ----
 
 export async function createMatchAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const result = await createMatch(formData);
+  return { ...result, values: pickValues(formData, ["playedAt", "location", "notes"]) };
+}
+
+async function createMatch(formData: FormData): Promise<ActionState> {
   const session = await requireAdmin();
   const parsed = createMatchSchema.safeParse({
     playedAt: formData.get("playedAt"),
@@ -145,6 +151,44 @@ export async function saveMyStatsAction(_prev: ActionState, formData: FormData):
   }
   revalidatePath(`/partidas/${matchId}`);
   return { ok: true, message: "Estatísticas salvas!" };
+}
+
+export async function changePasswordAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const session = await requireUser();
+  const parsed = changePasswordSchema.safeParse({
+    currentPassword: formData.get("currentPassword"),
+    newPassword: formData.get("newPassword"),
+    confirmPassword: formData.get("confirmPassword"),
+  });
+  if (!parsed.success) return fromZodError(parsed.error);
+  if (!session.email) return { ok: false, message: "Conta sem e-mail cadastrado." };
+
+  const supabase = await createClient();
+
+  // Reautentica com a senha atual: quem pegar uma sessão aberta não troca a senha.
+  const { error: reauthError } = await supabase.auth.signInWithPassword({
+    email: session.email,
+    password: parsed.data.currentPassword,
+  });
+  if (reauthError) {
+    if (reauthError.status === 429) return { ok: false, message: "Muitas tentativas. Aguarde alguns minutos." };
+    return { ok: false, fieldErrors: { currentPassword: ["Senha atual incorreta"] } };
+  }
+
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.newPassword });
+  if (error) {
+    if (error.code === "weak_password") {
+      return { ok: false, fieldErrors: { newPassword: ["Senha fraca — use letras e números, mín. 8"] } };
+    }
+    if (error.code === "same_password") {
+      return { ok: false, fieldErrors: { newPassword: ["A nova senha precisa ser diferente da atual"] } };
+    }
+    return { ok: false, message: "Não foi possível trocar a senha." };
+  }
+
+  // Encerra as sessões nos outros aparelhos; esta continua ativa.
+  await supabase.auth.signOut({ scope: "others" });
+  return { ok: true, message: "Senha alterada! Outros aparelhos foram desconectados." };
 }
 
 export async function updateProfileAction(_prev: ActionState, formData: FormData): Promise<ActionState> {

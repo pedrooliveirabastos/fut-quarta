@@ -1,42 +1,59 @@
--- Testes de segurança (RLS) — rode com:  npx supabase test db
+-- Testes de segurança (RLS) — rode com:  npx supabase test db  (local)
+--                                  ou:  npx supabase test db --remote
+-- Tudo roda numa transação com ROLLBACK e num grupo isolado, então funciona
+-- mesmo com dados reais no banco e não deixa rastros.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(24);
 
 -- ---------------------------------------------------------------------------
--- Cenário: admin, jogador A, jogador B (todos no grupo padrão).
+-- Cenário: admin, jogador A, jogador B num grupo próprio dos testes.
 -- ---------------------------------------------------------------------------
 insert into auth.users (id, email, raw_user_meta_data, aud, role)
 values
-  ('00000000-0000-0000-0000-0000000000a1', 'admin@test.com', '{"display_name":"Admin"}', 'authenticated', 'authenticated'),
-  ('00000000-0000-0000-0000-0000000000b1', 'a@test.com',     '{"display_name":"Jogador A"}', 'authenticated', 'authenticated'),
-  ('00000000-0000-0000-0000-0000000000b2', 'b@test.com',     '{"display_name":"Jogador B"}', 'authenticated', 'authenticated');
+  ('00000000-0000-0000-0000-0000000000a1', 'pgtap.admin@test.invalid', '{"display_name":"Admin"}', 'authenticated', 'authenticated'),
+  ('00000000-0000-0000-0000-0000000000b1', 'pgtap.a@test.invalid',     '{"display_name":"Jogador A"}', 'authenticated', 'authenticated'),
+  ('00000000-0000-0000-0000-0000000000b2', 'pgtap.b@test.invalid',     '{"display_name":"Jogador B"}', 'authenticated', 'authenticated');
 
-select private.bootstrap_admin('admin@test.com');
+insert into public.groups (name, slug) values ('Grupo pgTAP', 'pgtap-grupo');
+insert into public.group_members (group_id, user_id, role)
+select g.id, u.id, case when u.id = '00000000-0000-0000-0000-0000000000a1'::uuid then 'admin' else 'player' end::public.group_role
+from public.groups g
+cross join (values
+  ('00000000-0000-0000-0000-0000000000a1'::uuid),
+  ('00000000-0000-0000-0000-0000000000b1'::uuid),
+  ('00000000-0000-0000-0000-0000000000b2'::uuid)) as u(id)
+where g.slug = 'pgtap-grupo';
 
--- 1-3: trigger de cadastro
-select is((select count(*)::int from public.profiles), 3, 'cadastro cria perfil');
-select is((select display_name from public.profiles where id = '00000000-0000-0000-0000-0000000000b1'), 'Jogador A', 'perfil usa o nome informado');
-select is(
-  (select role::text from public.group_members where user_id = '00000000-0000-0000-0000-0000000000b1'),
-  'player', 'novo usuário entra como jogador');
-
--- e-mail único (garantido pelo Auth)
-select throws_ok(
-  $$ insert into auth.users (id, email, aud, role) values (gen_random_uuid(), 'a@test.com', 'authenticated', 'authenticated') $$,
-  '23505', null, 'não permite dois usuários com o mesmo e-mail');
-
--- helpers para trocar de usuário
+-- helpers
 create function pg_temp.login(p_uid uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
   select set_config('role', 'authenticated', true);
 $$;
-create function pg_temp.mid() returns uuid language sql stable as $$
-  select id from public.matches order by created_at limit 1;
-$$;
 create function pg_temp.logout() returns void language sql as $$
   select set_config('role', 'postgres', true);
 $$;
+create function pg_temp.gid() returns uuid language sql stable as $$
+  select id from public.groups where slug = 'pgtap-grupo';
+$$;
+create function pg_temp.mid() returns uuid language sql stable as $$
+  select id from public.matches where location = 'Quadra pgTAP';
+$$;
+create function pg_temp.test_ids() returns uuid[] language sql immutable as $$
+  select array['00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1',
+               '00000000-0000-0000-0000-0000000000b2']::uuid[];
+$$;
+
+-- 1-4: trigger de cadastro
+select is((select count(*)::int from public.profiles where id = any (pg_temp.test_ids())), 3, 'cadastro cria perfil');
+select is((select display_name from public.profiles where id = '00000000-0000-0000-0000-0000000000b1'), 'Jogador A', 'perfil usa o nome informado');
+select is(
+  (select gm.role::text from public.group_members gm join public.groups g on g.id = gm.group_id
+   where g.is_default and gm.user_id = '00000000-0000-0000-0000-0000000000b1'),
+  'player', 'novo usuário entra no grupo padrão como jogador');
+select throws_ok(
+  $$ insert into auth.users (id, email, aud, role) values (gen_random_uuid(), 'pgtap.a@test.invalid', 'authenticated', 'authenticated') $$,
+  '23505', null, 'não permite dois usuários com o mesmo e-mail');
 
 -- ---------------------------------------------------------------------------
 -- Anônimo não vê nada
@@ -51,17 +68,19 @@ reset role;
 -- ---------------------------------------------------------------------------
 select pg_temp.login('00000000-0000-0000-0000-0000000000b1');
 
-select is((select count(*)::int from public.profiles), 3, 'jogador vê colegas do grupo');
+select is((select count(*)::int from public.profiles where id = any (pg_temp.test_ids())), 3,
+  'jogador vê colegas do grupo');
 
 select throws_ok(
-  $$ insert into public.matches (group_id, played_at) select id, now() from public.groups $$,
+  $$ insert into public.matches (group_id, played_at) values (pg_temp.gid(), now()) $$,
   '42501', null, 'jogador NÃO cria partida');
 
 -- tentar se promover: o update não afeta linha nenhuma (RLS) => continua player
-update public.group_members set role = 'admin' where user_id = '00000000-0000-0000-0000-0000000000b1';
+update public.group_members set role = 'admin'
+ where user_id = '00000000-0000-0000-0000-0000000000b1' and group_id = pg_temp.gid();
 select pg_temp.logout();
 select is(
-  (select role::text from public.group_members where user_id = '00000000-0000-0000-0000-0000000000b1'),
+  (select role::text from public.group_members where user_id = '00000000-0000-0000-0000-0000000000b1' and group_id = pg_temp.gid()),
   'player', 'jogador NÃO consegue virar admin');
 
 -- não pode editar perfil de outro
@@ -72,12 +91,11 @@ select is((select display_name from public.profiles where id = '00000000-0000-00
   'Jogador B', 'jogador NÃO edita perfil de outro');
 
 -- ---------------------------------------------------------------------------
--- Admin cria partida e escala A e B
+-- Admin cria partida e escala todos
 -- ---------------------------------------------------------------------------
 select pg_temp.login('00000000-0000-0000-0000-0000000000a1');
 select lives_ok(
-  $$ insert into public.matches (group_id, played_at, location)
-     select id, now(), 'Quadra' from public.groups $$,
+  $$ insert into public.matches (group_id, played_at, location) values (pg_temp.gid(), now(), 'Quadra pgTAP') $$,
   'admin cria partida');
 select is((select created_by from public.matches where id = pg_temp.mid()),
   '00000000-0000-0000-0000-0000000000a1'::uuid, 'created_by é o admin (não forjável)');
@@ -109,7 +127,8 @@ select throws_ok(
      values (pg_temp.mid(), '00000000-0000-0000-0000-0000000000b1') $$,
   '42501', null, 'jogador NÃO escala ninguém');
 select throws_ok(
-  $$ update public.player_stats set goals = 99 where user_id = '00000000-0000-0000-0000-0000000000b1' $$,
+  $$ update public.player_stats set goals = 99
+     where user_id = '00000000-0000-0000-0000-0000000000b1' and match_id = pg_temp.mid() $$,
   '23514', null, 'limite de gols validado no banco');
 
 -- ---------------------------------------------------------------------------
@@ -119,15 +138,19 @@ select pg_temp.login('00000000-0000-0000-0000-0000000000a1');
 update public.matches set status = 'closed' where id = pg_temp.mid();
 
 select pg_temp.login('00000000-0000-0000-0000-0000000000b1');
-update public.player_stats set goals = 7 where user_id = '00000000-0000-0000-0000-0000000000b1';
+update public.player_stats set goals = 7
+ where user_id = '00000000-0000-0000-0000-0000000000b1' and match_id = pg_temp.mid();
 select pg_temp.logout();
-select is((select goals::int from public.player_stats where user_id = '00000000-0000-0000-0000-0000000000b1'),
+select is((select goals::int from public.player_stats
+           where user_id = '00000000-0000-0000-0000-0000000000b1' and match_id = pg_temp.mid()),
   3, 'jogador NÃO edita estatística com partida fechada');
 
 select pg_temp.login('00000000-0000-0000-0000-0000000000a1');
-update public.player_stats set goals = 4 where user_id = '00000000-0000-0000-0000-0000000000b1';
+update public.player_stats set goals = 4
+ where user_id = '00000000-0000-0000-0000-0000000000b1' and match_id = pg_temp.mid();
 select pg_temp.logout();
-select is((select goals::int from public.player_stats where user_id = '00000000-0000-0000-0000-0000000000b1'),
+select is((select goals::int from public.player_stats
+           where user_id = '00000000-0000-0000-0000-0000000000b1' and match_id = pg_temp.mid()),
   4, 'admin corrige estatística mesmo com partida fechada');
 
 -- ---------------------------------------------------------------------------
@@ -135,16 +158,18 @@ select is((select goals::int from public.player_stats where user_id = '00000000-
 -- ---------------------------------------------------------------------------
 select pg_temp.login('00000000-0000-0000-0000-0000000000a1');
 select throws_ok(
-  $$ update public.group_members set role = 'player' where user_id = '00000000-0000-0000-0000-0000000000a1' $$,
+  $$ update public.group_members set role = 'player'
+     where user_id = '00000000-0000-0000-0000-0000000000a1' and group_id = pg_temp.gid() $$,
   '23514', null, 'último admin não pode se rebaixar');
 select lives_ok(
-  $$ update public.group_members set role = 'admin' where user_id = '00000000-0000-0000-0000-0000000000b2' $$,
+  $$ update public.group_members set role = 'admin'
+     where user_id = '00000000-0000-0000-0000-0000000000b2' and group_id = pg_temp.gid() $$,
   'admin promove outro jogador');
 select pg_temp.logout();
 
 -- Funções privadas não são chamáveis por usuários
 select pg_temp.login('00000000-0000-0000-0000-0000000000b1');
-select throws_ok($$ select private.bootstrap_admin('a@test.com') $$, '42501', null,
+select throws_ok($$ select private.bootstrap_admin('pgtap.a@test.invalid') $$, '42501', null,
   'jogador NÃO executa bootstrap_admin');
 select pg_temp.logout();
 

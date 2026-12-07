@@ -3,9 +3,15 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signInSchema, signUpSchema } from "@/lib/validation/schemas";
-import { fromZodError, type ActionState } from "@/lib/action-state";
+import { fromZodError, pickValues, type ActionState } from "@/lib/action-state";
 
 export async function signUpAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const result = await signUp(formData);
+  // devolve nome/e-mail para o form não perder o que foi digitado (senha nunca)
+  return { ...result, values: pickValues(formData, ["displayName", "email"]) };
+}
+
+async function signUp(formData: FormData): Promise<ActionState> {
   const parsed = signUpSchema.safeParse({
     displayName: formData.get("displayName"),
     email: formData.get("email"),
@@ -43,6 +49,11 @@ export async function signUpAction(_prev: ActionState, formData: FormData): Prom
 }
 
 export async function signInAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const result = await signIn(formData);
+  return { ...result, values: pickValues(formData, ["email"]) };
+}
+
+async function signIn(formData: FormData): Promise<ActionState> {
   const parsed = signInSchema.safeParse({
     email: formData.get("email"),
     password: formData.get("password"),

@@ -30,6 +30,21 @@ export const signUpSchema = z.object({
   captchaToken,
 });
 
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Informe a senha atual").max(72),
+    newPassword: password,
+    confirmPassword: z.string(),
+  })
+  .refine((d) => d.newPassword === d.confirmPassword, {
+    path: ["confirmPassword"],
+    error: "As senhas não conferem",
+  })
+  .refine((d) => d.newPassword !== d.currentPassword, {
+    path: ["newPassword"],
+    error: "A nova senha precisa ser diferente da atual",
+  });
+
 export const signInSchema = z.object({
   email,
   password: z.string().min(1, "Informe a senha").max(72),

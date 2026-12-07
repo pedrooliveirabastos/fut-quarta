@@ -19,6 +19,7 @@ export function LoginForm({ nonce }: { nonce?: string }) {
         autoComplete="email"
         inputMode="email"
         required
+        defaultValue={state.values?.email}
         errors={state.fieldErrors?.email}
       />
       <Field
@@ -52,6 +53,7 @@ export function SignUpForm({ nonce }: { nonce?: string }) {
         autoComplete="nickname"
         maxLength={40}
         required
+        defaultValue={state.values?.displayName}
         errors={state.fieldErrors?.displayName}
       />
       <Field
@@ -61,6 +63,7 @@ export function SignUpForm({ nonce }: { nonce?: string }) {
         autoComplete="email"
         inputMode="email"
         required
+        defaultValue={state.values?.email}
         errors={state.fieldErrors?.email}
       />
       <Field

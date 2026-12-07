@@ -88,6 +88,47 @@ test("admin: cadastra, vira admin, cria partida e lança a própria estatística
   await expect(page.getByText("Estatísticas salvas!")).toBeVisible();
 });
 
+test("trocar senha exige a senha atual e passa a valer no próximo login", async ({ page }) => {
+  const email = `senha.${run}@teste.com`;
+  await signUp(page, `Troca Senha ${tag}`, email);
+  await expect(page).toHaveURL(/\/$/);
+
+  await page.goto("/perfil");
+  const newPassword = "novaSenha456";
+
+  // senha atual errada
+  await page.getByLabel("Senha atual").fill("erradaErrada1");
+  await page.getByLabel("Nova senha", { exact: true }).fill(newPassword);
+  await page.getByLabel("Confirmar nova senha").fill(newPassword);
+  await page.getByRole("button", { name: "Trocar senha" }).click();
+  await expect(page.getByText("Senha atual incorreta")).toBeVisible();
+
+  // confirmação diferente
+  await page.getByLabel("Senha atual").fill(password);
+  await page.getByLabel("Nova senha", { exact: true }).fill(newPassword);
+  await page.getByLabel("Confirmar nova senha").fill("outraSenha789");
+  await page.getByRole("button", { name: "Trocar senha" }).click();
+  await expect(page.getByText("As senhas não conferem")).toBeVisible();
+
+  // certo
+  await page.getByLabel("Senha atual").fill(password);
+  await page.getByLabel("Nova senha", { exact: true }).fill(newPassword);
+  await page.getByLabel("Confirmar nova senha").fill(newPassword);
+  await page.getByRole("button", { name: "Trocar senha" }).click();
+  await expect(page.getByText(/Senha alterada!/)).toBeVisible();
+
+  // sai e entra com a nova; a antiga não funciona mais
+  await page.getByRole("button", { name: "Sair" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.getByLabel("E-mail").fill(email);
+  await page.getByLabel("Senha").fill(password);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.getByText("E-mail ou senha inválidos.")).toBeVisible();
+  await page.getByLabel("Senha").fill(newPassword);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page).toHaveURL(/\/$/);
+});
+
 test("e-mail duplicado é recusado", async ({ page }) => {
   await signUp(page, "Outro Nome", adminEmail);
   await expect(page.getByText("Este e-mail já está cadastrado")).toBeVisible();

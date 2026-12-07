@@ -27,14 +27,20 @@ export function Field({
   hint,
   ...props
 }: ComponentProps<"input"> & { label: string; name: string; errors?: string[]; hint?: ReactNode }) {
-  const errorId = `${name}-error`;
+  const id = props.id ?? `field-${name}`;
+  const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
+  const describedBy = errors?.length ? errorId : hint ? hintId : undefined;
   return (
-    <label className="flex flex-col gap-1.5 text-sm">
-      <span className="font-medium">{label}</span>
+    <div className="flex flex-col gap-1.5 text-sm">
+      <label htmlFor={id} className="font-medium">
+        {label}
+      </label>
       <input
+        id={id}
         name={name}
         aria-invalid={errors?.length ? true : undefined}
-        aria-describedby={errors?.length ? errorId : undefined}
+        aria-describedby={describedBy}
         className={cx(
           "min-h-11 rounded-xl border bg-surface px-3 text-base outline-none transition",
           "focus:border-brand focus:ring-2 focus:ring-brand/30",
@@ -42,13 +48,17 @@ export function Field({
         )}
         {...props}
       />
-      {hint && !errors?.length && <span className="text-xs text-muted-foreground">{hint}</span>}
+      {hint && !errors?.length && (
+        <span id={hintId} className="text-xs text-muted-foreground">
+          {hint}
+        </span>
+      )}
       {errors?.length ? (
         <span id={errorId} className="text-xs text-red-500">
           {errors[0]}
         </span>
       ) : null}
-    </label>
+    </div>
   );
 }
 
