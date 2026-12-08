@@ -1,4 +1,4 @@
-# Fut de Quarta
+# Fut Quarta
 
 App (web + PWA) para organizar o futebol dos amigos: partidas, jogadores e estatísticas.
 
@@ -9,6 +9,11 @@ App (web + PWA) para organizar o futebol dos amigos: partidas, jogadores e estat
 - **Supabase**: Postgres + Auth (e-mail/senha) + **RLS em todas as tabelas**
 - **Zod** para validação, **pgTAP** (testes de RLS), **Playwright** (E2E mobile)
 - Deploy: **Vercel**
+
+## Identidade visual
+
+Toda tela segue o [design system](docs/design-system.md), baseado no pacote em `id-visual/`.
+`npm run identidade` regenera logo e ícones a partir do pacote.
 
 ## Papéis
 
@@ -35,7 +40,13 @@ Todo cadastro novo entra no grupo padrão como **jogador**. O admin também joga
 4. **HTTP**: CSP com nonce por requisição, HSTS, `X-Frame-Options: DENY`, `nosniff`, Referrer/Permissions-Policy.
 5. **Auth**: senha mín. 8 com letras e números, e-mail único, rate limit do Supabase,
    captcha Turnstile opcional (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`).
-6. **Segredos**: o app usa só a *publishable key*. Nenhuma secret/service_role no código ou na Vercel.
+6. **Segredos**: nada de chaves no código. A *secret key* (`SUPABASE_SECRET_KEY`) fica só no servidor
+   e tem um único uso, em `src/lib/supabase/admin.ts`: achar o e-mail no login por nome e conferir
+   se o nome está livre. As funções do banco que ela chama não são executáveis por usuários.
+
+## Login
+
+Por **nome ou e-mail**. O nome é único, ignorando maiúsculas, acentos e espaços repetidos.
 
 ## Rodando
 

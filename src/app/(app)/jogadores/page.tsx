@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { Card } from "@/components/ui";
+import { Icone } from "@/components/icone";
+import { LinhaLista, Lista } from "@/components/lista";
+import { Conteudo, Topo } from "@/components/topo-campo";
 import { RoleToggle } from "./role-toggle";
 
 export const metadata: Metadata = { title: "Jogadores" };
@@ -10,23 +12,21 @@ export default async function PlayersPage() {
   const session = await requireUser();
   const supabase = await createClient();
 
-  const [{ data: members }, { data: stats }] = await Promise.all([
+  const [{ data: members, error: membersError }, { data: totalRows, error: totalsError }] = await Promise.all([
     supabase
       .from("group_members")
       .select("user_id, role, profile:profiles!inner(display_name)")
       .eq("group_id", session.groupId),
-    supabase.from("player_stats").select("user_id, goals, assists"),
+    // A soma é feita no banco (uma linha por jogador): não esbarra no limite de linhas da API.
+    supabase.from("group_player_totals").select("user_id, goals, assists").eq("group_id", session.groupId),
   ]);
-
-  const totals = new Map<string, { goals: number; assists: number }>();
-  for (const s of stats ?? []) {
-    const t = totals.get(s.user_id) ?? { goals: 0, assists: 0 };
-    t.goals += s.goals;
-    t.assists += s.assists;
-    totals.set(s.user_id, t);
+  if (membersError || totalsError) {
+    throw new Error("Falha ao carregar o ranking", { cause: membersError ?? totalsError });
   }
 
-  const rows = (members ?? [])
+  const totals = new Map(totalRows.map((t) => [t.user_id, { goals: t.goals ?? 0, assists: t.assists ?? 0 }]));
+
+  const rows = members
     .map((m) => ({
       userId: m.user_id,
       role: m.role,
@@ -36,30 +36,42 @@ export default async function PlayersPage() {
     .sort((a, b) => b.goals - a.goals || b.assists - a.assists || a.name.localeCompare(b.name));
 
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-bold">Jogadores ({rows.length})</h1>
-      <ul className="flex flex-col gap-2">
-        {rows.map((r) => (
-          <li key={r.userId}>
-            <Card className="flex items-center justify-between gap-3 py-3">
-              <div className="min-w-0">
-                <p className="truncate font-semibold">
-                  {r.name}
-                  {r.role === "admin" && (
-                    <span className="ml-2 rounded-full bg-brand/15 px-2 py-0.5 text-xs font-semibold text-brand">
-                      admin
-                    </span>
-                  )}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  {r.goals} gols · {r.assists} assist.
-                </p>
-              </div>
-              {session.isAdmin && r.userId !== session.userId && <RoleToggle userId={r.userId} role={r.role} />}
-            </Card>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <>
+      <Topo titulo="Jogadores" numero={rows.length} legenda="no grupo" />
+      <Conteudo>
+        <section>
+          <h2 className="tipo-texto flex items-center gap-2 font-semibold">
+            <span className="text-musgo">
+              <Icone nome="gol" tamanho={32} />
+            </span>
+            Ranking por gols
+          </h2>
+          <Lista className="mt-2">
+            {rows.map((r, i) => (
+              <li key={r.userId} className="flex items-center gap-3">
+                <span className="tipo-botao w-8 shrink-0">{i + 1}</span>
+                <div className="min-w-0 flex-1">
+                  <LinhaLista
+                    titulo={r.name}
+                    apoio={
+                      <>
+                        <span className="tipo-botao text-quase-preto">{r.goals}</span> gols ·{" "}
+                        <span className="tipo-botao text-quase-preto">{r.assists}</span> assist.
+                        {r.role === "admin" && " · admin"}
+                      </>
+                    }
+                    estado={
+                      session.isAdmin && r.userId !== session.userId ? (
+                        <RoleToggle userId={r.userId} role={r.role} />
+                      ) : undefined
+                    }
+                  />
+                </div>
+              </li>
+            ))}
+          </Lista>
+        </section>
+      </Conteudo>
+    </>
   );
 }

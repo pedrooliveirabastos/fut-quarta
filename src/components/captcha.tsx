@@ -23,7 +23,7 @@ export function Captcha({ nonce, resetKey }: { nonce?: string; resetKey?: unknow
     <Turnstile
       ref={ref}
       siteKey={siteKey}
-      options={{ theme: "auto", language: "pt-BR", size: "flexible" }}
+      options={{ theme: "light", language: "pt-BR", size: "flexible" }}
       scriptOptions={{ nonce }}
     />
   );

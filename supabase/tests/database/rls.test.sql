@@ -8,16 +8,16 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(24);
+select plan(36);
 
 -- ---------------------------------------------------------------------------
 -- Cenário: admin, jogador A, jogador B num grupo próprio dos testes.
 -- ---------------------------------------------------------------------------
 insert into auth.users (id, email, raw_user_meta_data, aud, role)
 values
-  ('00000000-0000-0000-0000-0000000000a1', 'pgtap.admin@test.invalid', '{"display_name":"Admin"}', 'authenticated', 'authenticated'),
-  ('00000000-0000-0000-0000-0000000000b1', 'pgtap.a@test.invalid',     '{"display_name":"Jogador A"}', 'authenticated', 'authenticated'),
-  ('00000000-0000-0000-0000-0000000000b2', 'pgtap.b@test.invalid',     '{"display_name":"Jogador B"}', 'authenticated', 'authenticated');
+  ('00000000-0000-0000-0000-0000000000a1', 'pgtap.admin@test.invalid', '{"display_name":"pgTAP Admin"}', 'authenticated', 'authenticated'),
+  ('00000000-0000-0000-0000-0000000000b1', 'pgtap.a@test.invalid',     '{"display_name":"pgTAP Jogador A"}', 'authenticated', 'authenticated'),
+  ('00000000-0000-0000-0000-0000000000b2', 'pgtap.b@test.invalid',     '{"display_name":"pgTAP Jogador B"}', 'authenticated', 'authenticated');
 
 insert into public.groups (name, slug) values ('Grupo pgTAP', 'pgtap-grupo');
 insert into public.group_members (group_id, user_id, role)
@@ -50,7 +50,7 @@ $$;
 
 -- 1-4: trigger de cadastro
 select is((select count(*)::int from public.profiles where id = any (pg_temp.test_ids())), 3, 'cadastro cria perfil');
-select is((select display_name from public.profiles where id = '00000000-0000-0000-0000-0000000000b1'), 'Jogador A', 'perfil usa o nome informado');
+select is((select display_name from public.profiles where id = '00000000-0000-0000-0000-0000000000b1'), 'pgTAP Jogador A', 'perfil usa o nome informado');
 select is(
   (select gm.role::text from public.group_members gm join public.groups g on g.id = gm.group_id
    where g.is_default and gm.user_id = '00000000-0000-0000-0000-0000000000b1'),
@@ -92,7 +92,7 @@ select pg_temp.login('00000000-0000-0000-0000-0000000000b1');
 update public.profiles set display_name = 'Hackeado' where id = '00000000-0000-0000-0000-0000000000b2';
 select pg_temp.logout();
 select is((select display_name from public.profiles where id = '00000000-0000-0000-0000-0000000000b2'),
-  'Jogador B', 'jogador NÃO edita perfil de outro');
+  'pgTAP Jogador B', 'jogador NÃO edita perfil de outro');
 
 -- ---------------------------------------------------------------------------
 -- Admin cria partida e escala todos
@@ -181,6 +181,60 @@ select pg_temp.logout();
 select is(
   (select count(*)::int from pg_tables where schemaname = 'public' and not rowsecurity),
   0, 'todas as tabelas do schema public têm RLS');
+
+-- Totais do ranking (view): somam certo e respeitam o RLS
+select pg_temp.login('00000000-0000-0000-0000-0000000000b1');
+select results_eq(
+  $$ select user_id, goals, assists from public.group_player_totals where group_id = pg_temp.gid() order by user_id $$,
+  $$ values ('00000000-0000-0000-0000-0000000000a1'::uuid, 2, 0),
+            ('00000000-0000-0000-0000-0000000000b1'::uuid, 4, 1) $$,
+  'ranking soma as estatísticas por jogador');
+select pg_temp.logout();
+select ok(
+  (select coalesce(reloptions, '{}') @> array['security_invoker=true'] from pg_class
+   where oid = 'public.group_player_totals'::regclass),
+  'a view do ranking aplica o RLS de quem consulta');
+set local role anon;
+select throws_ok($$ select * from public.group_player_totals $$, '42501', null, 'anon não lê o ranking');
+reset role;
+-- sai do grupo => não enxerga mais os totais dele
+delete from public.group_members where user_id = '00000000-0000-0000-0000-0000000000b1' and group_id = pg_temp.gid();
+create temp table pgtap_gid as select pg_temp.gid() as id;
+grant select on pgtap_gid to authenticated;
+select pg_temp.login('00000000-0000-0000-0000-0000000000b1');
+select is((select count(*)::int from public.group_player_totals where group_id = (select id from pgtap_gid)), 0,
+  'quem está fora do grupo NÃO vê o ranking dele');
+select pg_temp.logout();
+
+-- Nome único (login por nome ou e-mail)
+select pg_temp.login('00000000-0000-0000-0000-0000000000b2');
+select throws_ok(
+  $$ update public.profiles set display_name = '  PGTÁP   jogador a ' where id = '00000000-0000-0000-0000-0000000000b2' $$,
+  '23505', null, 'nome não repete, mesmo mudando maiúsculas, acentos e espaços');
+select throws_ok(
+  $$ update public.profiles set display_name = 'a@b' where id = '00000000-0000-0000-0000-0000000000b2' $$,
+  '23514', null, 'nome não pode ter @');
+select throws_ok($$ select public.login_email('pgTAP Admin') $$, '42501', null,
+  'usuário logado NÃO descobre e-mail pelo nome');
+select pg_temp.logout();
+set local role anon;
+select throws_ok($$ select public.login_email('pgTAP Admin') $$, '42501', null, 'anon NÃO descobre e-mail pelo nome');
+select throws_ok($$ select public.display_name_taken('pgTAP Admin') $$, '42501', null, 'anon NÃO consulta nomes');
+set local role service_role;
+select is(public.login_email(' pgtap ADMIN '), 'pgtap.admin@test.invalid', 'o servidor acha o e-mail pelo nome');
+reset role;
+set local role postgres;
+select throws_ok(
+  $$ insert into auth.users (id, email, raw_user_meta_data, aud, role)
+     values (gen_random_uuid(), 'pgtap.dup@test.invalid', '{"display_name":"pgtap admin"}', 'authenticated', 'authenticated') $$,
+  '23505', null, 'cadastro com nome repetido é recusado');
+insert into auth.users (id, email, aud, role)
+values ('00000000-0000-0000-0000-0000000000c1', 'pgtap.a@outro.invalid', 'authenticated', 'authenticated'),
+       ('00000000-0000-0000-0000-0000000000c2', 'pgtap.a@mais.invalid', 'authenticated', 'authenticated');
+select is(
+  (select count(distinct display_name)::int from public.profiles
+   where id in ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000c2')),
+  2, 'sem nome informado, gera um nome livre');
 
 select * from finish();
 rollback;

@@ -85,7 +85,7 @@ test("esqueci minha senha: e-mail com link, nova senha e login", async ({ page }
   // senha antiga não entra; nova entra
   await page.context().clearCookies();
   await login(page, oldPassword);
-  await expect(page.getByText("E-mail ou senha inválidos.")).toBeVisible();
+  await expect(page.getByText("Usuário ou senha inválidos.")).toBeVisible();
   await login(page, newPassword);
   await expect(page).toHaveURL(/\/$/);
 });

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Card } from "@/components/ui";
+import { TelaEntrada } from "@/components/telas-entrada";
 import { ResetPasswordForm } from "../password-forms";
 
 export const metadata: Metadata = { title: "Nova senha" };
@@ -12,19 +12,18 @@ export default async function ResetPasswordPage({ searchParams }: PageProps<"/re
   const tokenHash = typeof token_hash === "string" ? token_hash : "";
 
   return (
-    <Card>
-      <h2 className="mb-4 text-lg font-semibold">Criar nova senha</h2>
+    <TelaEntrada titulo="Criar nova senha">
       {tokenHash ? (
         <ResetPasswordForm tokenHash={tokenHash} />
       ) : (
-        <p className="text-sm text-muted-foreground">
+        <p className="tipo-apoio text-texto-apoio">
           Link incompleto.{" "}
-          <Link href="/esqueci-senha" className="font-semibold text-brand underline-offset-4 hover:underline">
+          <Link href="/esqueci-senha" className="font-semibold text-musgo underline underline-offset-4">
             Peça um novo link
           </Link>
           .
         </p>
       )}
-    </Card>
+    </TelaEntrada>
   );
 }

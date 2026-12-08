@@ -13,14 +13,15 @@ export function LoginForm({ nonce }: { nonce?: string }) {
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
       <Field
-        label="E-mail"
-        name="email"
-        type="email"
-        autoComplete="email"
-        inputMode="email"
+        label="Nome ou e-mail"
+        name="identifier"
+        autoComplete="username"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
         required
-        defaultValue={state.values?.email}
-        errors={state.fieldErrors?.email}
+        defaultValue={state.values?.identifier}
+        errors={state.fieldErrors?.identifier}
       />
       <Field
         label="Senha"
@@ -33,9 +34,9 @@ export function LoginForm({ nonce }: { nonce?: string }) {
       <Captcha nonce={nonce} resetKey={state} />
       <FormMessage ok={state.ok} message={state.message} />
       <SubmitButton pendingText="Entrando…">Entrar</SubmitButton>
-      <p className="text-center text-sm text-muted-foreground">
+      <p className="tipo-apoio text-center text-texto-apoio">
         Ainda não tem conta?{" "}
-        <Link href="/cadastro" className="font-semibold text-brand underline-offset-4 hover:underline">
+        <Link href="/cadastro" className="inline-flex min-h-toque items-center font-semibold text-musgo underline underline-offset-4">
           Criar conta
         </Link>
       </p>
@@ -53,6 +54,7 @@ export function SignUpForm({ nonce }: { nonce?: string }) {
         autoComplete="nickname"
         maxLength={40}
         required
+        hint="Serve também para entrar. Não pode repetir."
         defaultValue={state.values?.displayName}
         errors={state.fieldErrors?.displayName}
       />
@@ -79,9 +81,9 @@ export function SignUpForm({ nonce }: { nonce?: string }) {
       <Captcha nonce={nonce} resetKey={state} />
       <FormMessage ok={state.ok} message={state.message} />
       <SubmitButton pendingText="Criando conta…">Criar conta</SubmitButton>
-      <p className="text-center text-sm text-muted-foreground">
+      <p className="tipo-apoio text-center text-texto-apoio">
         Já tem conta?{" "}
-        <Link href="/login" className="font-semibold text-brand underline-offset-4 hover:underline">
+        <Link href="/login" className="inline-flex min-h-toque items-center font-semibold text-musgo underline underline-offset-4">
           Entrar
         </Link>
       </p>

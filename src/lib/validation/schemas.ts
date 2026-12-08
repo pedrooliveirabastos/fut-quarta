@@ -17,6 +17,7 @@ const password = z
 export const displayNameSchema = z
   .string()
   .trim()
+  .overwrite((v) => v.replace(/ {2,}/g, " "))
   .min(2, "O nome precisa ter pelo menos 2 caracteres")
   .max(40, "O nome pode ter no máximo 40 caracteres")
   .regex(/^[\p{L}\p{N} .'-]+$/u, "Use apenas letras, números, espaço, ponto, apóstrofo ou hífen");
@@ -35,6 +36,7 @@ export const changePasswordSchema = z
     currentPassword: z.string().min(1, "Informe a senha atual").max(72),
     newPassword: password,
     confirmPassword: z.string(),
+    captchaToken: z.string().max(4096).optional(),
   })
   .refine((d) => d.newPassword === d.confirmPassword, {
     path: ["confirmPassword"],
@@ -62,7 +64,8 @@ export const resetPasswordSchema = z
   });
 
 export const signInSchema = z.object({
-  email,
+  // nome ou e-mail: com "@" é e-mail
+  identifier: z.string().trim().min(1, "Informe seu nome ou e-mail").max(254),
   password: z.string().min(1, "Informe a senha").max(72),
   captchaToken,
 });

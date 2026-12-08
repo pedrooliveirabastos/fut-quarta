@@ -123,14 +123,14 @@ test("trocar senha exige a senha atual e passa a valer no próximo login", async
   await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("Senha").fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByText("E-mail ou senha inválidos.")).toBeVisible();
+  await expect(page.getByText("Usuário ou senha inválidos.")).toBeVisible();
   await page.getByLabel("Senha").fill(newPassword);
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page).toHaveURL(/\/$/);
 });
 
 test("e-mail duplicado é recusado", async ({ page }) => {
-  await signUp(page, "Outro Nome", adminEmail);
+  await signUp(page, `Outro Nome ${tag}`, adminEmail);
   await expect(page.getByText("Este e-mail já está cadastrado")).toBeVisible();
 });
 

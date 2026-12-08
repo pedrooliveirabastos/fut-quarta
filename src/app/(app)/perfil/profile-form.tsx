@@ -13,7 +13,8 @@ export function ProfileForm({ displayName }: { displayName: string }) {
       <Field
         label="Nome na lista de jogadores"
         name="displayName"
-        defaultValue={displayName}
+        hint="Serve também para entrar. Não pode repetir."
+        defaultValue={state.values?.displayName ?? displayName}
         maxLength={40}
         required
         errors={state.fieldErrors?.displayName}

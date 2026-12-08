@@ -286,7 +286,7 @@
       // EM PRODUÇÃO: copie o mesmo HTML em Authentication > Emails > Reset Password.
       "template": {
         "recovery": {
-          "subject": "Fut de Quarta: redefinir sua senha",
+          "subject": "Fut Quarta: redefinir sua senha",
           "content_path": "./supabase/templates/recovery.html"
         }
       },
@@ -295,7 +295,7 @@
       "notification": {
         "password_changed": {
           "enabled": true,
-          "subject": "Fut de Quarta: sua senha foi alterada",
+          "subject": "Fut Quarta: sua senha foi alterada",
           "content_path": "./supabase/templates/password_changed.html"
         }
       },
