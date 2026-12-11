@@ -4,6 +4,7 @@ import { chipClass } from "@/components/chip";
 import { ConfirmButton } from "@/components/confirm-button";
 import { Conteudo, TopoPagina } from "@/components/topo-campo";
 import { formatDayMonth } from "@/lib/datetime";
+import { renderId } from "@/lib/render-id";
 import type { Present } from "@/lib/jornada/data";
 import { deletePeladaAction } from "./actions";
 import { StartButton } from "./start-button";
@@ -11,7 +12,7 @@ import { TeamBuilder } from "./team-builder";
 import { TeamPreview } from "./team-preview";
 
 /** Tela "Antes do jogo": presença e times. */
-export function BeforeGame({
+export async function BeforeGame({
   peladaId,
   day,
   teamCount,
@@ -67,7 +68,7 @@ export function BeforeGame({
           </>
         ) : (
           <>
-            <AutoRefresh peladaId={peladaId} seconds={15} />
+            <AutoRefresh peladaId={peladaId} renderId={await renderId()} seconds={15} />
             {presence.some((p) => p.team !== null) && <TeamPreview presence={presence} teamCount={teamCount} />}
           </>
         )}

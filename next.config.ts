@@ -15,6 +15,14 @@ const nextConfig: NextConfig = {
   // renderização dinâmica, e todas as telas dependem da sessão do usuário.
   poweredByHeader: false,
   reactStrictMode: true,
+  experimental: {
+    // Cache de navegação no navegador: tela já visitada é reaproveitada por 30s
+    // (trocar de aba e voltar sem ir ao servidor). Continua atual porque toda
+    // Server Action que muda dados chama revalidatePath (que hoje limpa o cache
+    // inteiro), login/logout mexem nos cookies (idem) e as telas da pelada
+    // buscam de novo ao abrir (AutoRefresh).
+    staleTimes: { dynamic: 30 },
+  },
   turbopack: {
     rules: {
       "*.css": {

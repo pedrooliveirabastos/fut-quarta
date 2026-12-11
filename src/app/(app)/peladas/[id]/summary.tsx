@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AthleteCard } from "@/components/athlete-card";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { renderId } from "@/lib/render-id";
 import { teamName } from "@/components/colete";
 import { ConfirmButton } from "@/components/confirm-button";
 import { Icone, type NomeIcone } from "@/components/icone";
@@ -191,7 +192,7 @@ export async function Summary({
                   )}
                 </>
               )}
-              {!isAdmin && <AutoRefresh peladaId={pelada.id} seconds={15} />}
+              {!isAdmin && <AutoRefresh peladaId={pelada.id} renderId={await renderId()} seconds={15} />}
             </>
           )}
           {!open && isAdmin && (
