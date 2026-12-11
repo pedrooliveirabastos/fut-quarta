@@ -8,14 +8,14 @@ import { fromZodError, pickValues, type ActionState } from "@/lib/action-state";
 import {
   changePasswordSchema,
   displayNameSchema,
+  phoneSchema,
+  rulesSchema,
   roleSchema,
   uuidSchema,
 } from "@/lib/validation/schemas";
 
 // Regra: TODA action revalida a sessão e o papel no servidor, e o RLS no
 // banco é a última barreira. Nunca confie em dados escondidos na tela.
-
-// ---------------------------------------------------------------- admin ----
 
 // ---------------------------------------------------------------- admin ----
 
@@ -94,26 +94,60 @@ export async function changePasswordAction(_prev: ActionState, formData: FormDat
 
 export async function updateProfileAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const result = await updateProfile(formData);
-  return result.ok ? result : { ...result, values: pickValues(formData, ["displayName"]) };
+  return result.ok ? result : { ...result, values: pickValues(formData, ["displayName", "nickname", "phone"]) };
 }
 
 async function updateProfile(formData: FormData): Promise<ActionState> {
   const session = await requireUser();
   const parsed = z
-    .object({ displayName: displayNameSchema })
-    .safeParse({ displayName: formData.get("displayName") });
+    .object({ displayName: displayNameSchema, nickname: displayNameSchema, phone: phoneSchema })
+    .safeParse({
+      displayName: formData.get("displayName"),
+      nickname: formData.get("nickname"),
+      phone: formData.get("phone") ?? "",
+    });
   if (!parsed.success) return fromZodError(parsed.error);
+  const { displayName, nickname, phone } = parsed.data;
+  const failed = { ok: false, message: "Não foi possível salvar. Tente de novo." };
 
   const supabase = await createClient();
   const { error } = await supabase
     .from("profiles")
-    .update({ display_name: parsed.data.displayName })
+    .update({ display_name: displayName, nickname })
     .eq("id", session.userId);
 
   if (error?.code === "23505") {
-    return { ok: false, fieldErrors: { displayName: ["Esse nome já existe. Escolha outro."] } };
+    return error.message.includes("nickname")
+      ? { ok: false, fieldErrors: { nickname: ["Esse apelido já existe. Escolha outro."] } }
+      : { ok: false, fieldErrors: { displayName: ["Esse nome já existe. Escolha outro."] } };
   }
-  if (error) return { ok: false, message: "Não foi possível salvar. Tente de novo." };
+  if (error) return failed;
+
+  const saved = phone
+    ? await supabase.from("profile_phones").upsert({ user_id: session.userId, phone })
+    : await supabase.from("profile_phones").delete().eq("user_id", session.userId);
+  if (saved.error) return failed;
+
   revalidatePath("/", "layout");
   return { ok: true, message: "Perfil atualizado!" };
+}
+
+// ---------------------------------------------------------------- regras ----
+
+export async function saveRulesAction(input: unknown): Promise<{ ok: boolean; message?: string }> {
+  const session = await requireAdmin();
+  const parsed = rulesSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Confira os valores." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("group_rules").upsert({
+    group_id: session.groupId,
+    duration_min: parsed.data.durationMin,
+    goal_limit: parsed.data.goalLimit,
+    first_goal_limit: parsed.data.firstGoalLimit,
+    tie_rule: parsed.data.tieRule,
+  });
+  if (error) return { ok: false, message: "Não foi possível salvar. Tente de novo." };
+  revalidatePath("/perfil/regras");
+  return { ok: true, message: "Regras salvas!" };
 }

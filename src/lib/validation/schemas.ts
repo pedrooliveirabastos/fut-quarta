@@ -77,3 +77,15 @@ export const newPeladaSchema = z.object({
 });
 
 export const roleSchema = z.enum(["admin", "player"]);
+
+export const phoneSchema = z
+  .string()
+  .trim()
+  .regex(/^([0-9 ()+-]{8,20})?$/, "Use só números, espaço, parênteses, + ou hífen (8 a 20)");
+
+export const rulesSchema = z.object({
+  durationMin: z.number().int().min(1).max(60),
+  goalLimit: z.number().int().min(1).max(20),
+  firstGoalLimit: z.number().int().min(1).max(20),
+  tieRule: z.enum(["choose", "both_out"]),
+});

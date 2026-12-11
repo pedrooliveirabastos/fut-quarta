@@ -17,6 +17,11 @@ export default async function PlayersPage() {
     .eq("group_id", session.groupId);
   if (error) throw new Error("Falha ao carregar os jogadores", { cause: error });
 
+  // o RLS só entrega o celular dos outros para admin
+  const phones = await supabase.from("profile_phones").select("user_id, phone");
+  if (phones.error) throw new Error("Falha ao carregar os celulares", { cause: phones.error });
+  const phoneOf = new Map(phones.data.map((p) => [p.user_id, p.phone]));
+
   const rows = members
     .map((m) => ({ userId: m.user_id, role: m.role, name: m.profile.display_name }))
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -30,7 +35,7 @@ export default async function PlayersPage() {
             <li key={r.userId}>
               <LinhaLista
                 titulo={r.name}
-                apoio={r.role === "admin" ? "admin" : "jogador"}
+                apoio={[r.role === "admin" ? "admin" : "jogador", phoneOf.get(r.userId)].filter(Boolean).join(", ")}
                 estado={r.userId !== session.userId ? <RoleToggle userId={r.userId} role={r.role} /> : undefined}
               />
             </li>

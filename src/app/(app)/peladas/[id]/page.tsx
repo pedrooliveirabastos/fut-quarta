@@ -1,28 +1,25 @@
-import { notFound } from "next/navigation";
-import { requireUser } from "@/lib/auth/session";
-import { createClient } from "@/lib/supabase/server";
-import { formatDayMonth } from "@/lib/datetime";
-import { uuidSchema } from "@/lib/validation/schemas";
-import { Conteudo, TopoPagina } from "@/components/topo-campo";
+import { getGames, getPelada, getPresence } from "@/lib/jornada/data";
+import { BeforeGame } from "./before-game";
+import { Summary } from "./summary";
 
-export default async function PeladaPage({ params }: PageProps<"/peladas/[id]">) {
+// Antes da primeira partida: presença e times. Depois: resumo do dia.
+export default async function PeladaPage({ params, searchParams }: PageProps<"/peladas/[id]">) {
   const { id } = await params;
-  if (!uuidSchema.safeParse(id).success) notFound();
+  const { aba } = await searchParams;
+  const { session, pelada } = await getPelada(id);
+  const [games, presence] = await Promise.all([getGames(id), getPresence(id)]);
 
-  await requireUser();
-  const supabase = await createClient();
-
-  // RLS garante que só membros do grupo enxergam a pelada.
-  const { data: pelada, error } = await supabase.from("peladas").select("day").eq("id", id).maybeSingle();
-  if (error) throw new Error("Falha ao carregar a pelada", { cause: error });
-  if (!pelada) notFound();
-
+  if (games.length === 0 && pelada.status === "open") {
+    return <BeforeGame peladaId={id} day={pelada.day} teamCount={pelada.team_count} presence={presence} isAdmin={session.isAdmin} />;
+  }
   return (
-    <>
-      <TopoPagina titulo={`Pelada de ${formatDayMonth(pelada.day)}`} voltar={{ href: "/", label: "Peladas" }} />
-      <Conteudo>
-        <p className="tipo-texto text-texto-apoio">A presença e os times chegam na próxima etapa.</p>
-      </Conteudo>
-    </>
+    <Summary
+      pelada={pelada}
+      games={games}
+      presence={presence}
+      tab={aba === "estatisticas" ? "estatisticas" : "partidas"}
+      isAdmin={session.isAdmin}
+      userId={session.userId}
+    />
   );
 }

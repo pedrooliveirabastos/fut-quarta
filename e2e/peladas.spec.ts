@@ -57,11 +57,11 @@ test("admin cria pelada; jogador vê mas não cria", async ({ page, browser }) =
   await expect(page).toHaveURL(/\/peladas\/[0-9a-f-]{36}$/);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Anteriores" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Qua, 25/11" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Qua, 25\/11/ })).toBeVisible();
 
   const player = await (await browser.newContext()).newPage();
   await signUp(player, `Jogador Pelada ${tag}`, `jogapelada.${run}@teste.com`);
-  await expect(player.getByRole("link", { name: "Qua, 25/11" })).toBeVisible();
+  await expect(player.getByRole("link", { name: /^Qua, 25\/11/ })).toBeVisible();
   await expect(player.getByRole("link", { name: "Nova pelada" })).toHaveCount(0);
   await player.goto("/peladas/nova");
   await expect(player).toHaveURL(/\/$/);
