@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, Dela_Gothic_One } from "next/font/google";
 import { headers } from "next/headers";
+import { AvisoVersao } from "@/components/aviso-versao";
 import "./globals.css";
 
 const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], weight: ["500", "600"] });
@@ -33,6 +34,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         {/* App instalado no iPhone: faixa musgo sob a barra de status, que tem texto branco */}
         <div aria-hidden className="fixed inset-x-0 top-0 z-20 h-[env(safe-area-inset-top)] bg-musgo" />
         {children}
+        <AvisoVersao />
       </body>
     </html>
   );
