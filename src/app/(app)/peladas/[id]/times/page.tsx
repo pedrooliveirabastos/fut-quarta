@@ -11,9 +11,8 @@ export const metadata: Metadata = { title: "Editar times" };
 /** Mudar os times com a pelada em andamento: vale das próximas partidas em diante. */
 export default async function TeamsPage({ params }: PageProps<"/peladas/[id]/times">) {
   const { id } = await params;
-  const { session, pelada } = await getPelada(id);
+  const [{ session, pelada }, presence] = await Promise.all([getPelada(id), getPresence(id)]);
   if (!session.isAdmin || pelada.status !== "open") redirect(`/peladas/${id}`);
-  const presence = await getPresence(id);
 
   return (
     <>

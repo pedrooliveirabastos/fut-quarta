@@ -67,7 +67,7 @@ export function BeforeGame({
           </>
         ) : (
           <>
-            <AutoRefresh seconds={15} />
+            <AutoRefresh peladaId={peladaId} seconds={15} />
             {presence.some((p) => p.team !== null) && <TeamPreview presence={presence} teamCount={teamCount} />}
           </>
         )}

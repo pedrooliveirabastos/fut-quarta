@@ -7,8 +7,7 @@ export const metadata: Metadata = { title: "Ao vivo" };
 
 export default async function LivePage({ params }: PageProps<"/peladas/[id]/jogo">) {
   const { id } = await params;
-  const { session } = await getPelada(id);
-  const [games, presence] = await Promise.all([getGames(id), getPresence(id)]);
+  const [{ session }, games, presence] = await Promise.all([getPelada(id), getGames(id), getPresence(id)]);
   const game = games.find((g) => !g.ended);
   if (!game) redirect(`/peladas/${id}`);
 

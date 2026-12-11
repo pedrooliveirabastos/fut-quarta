@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { Chip } from "@/components/chip";
 import { Colete, teamName } from "@/components/colete";
@@ -9,7 +9,7 @@ import { TopoPagina, Voltar } from "@/components/topo-campo";
 import { buttonClass, cx, FormMessage } from "@/components/ui";
 import { useAction } from "@/components/use-action";
 import type { Game, Present } from "@/lib/jornada/data";
-import { formatClock } from "@/lib/jornada/clock";
+import { elapsedAt, formatClock } from "@/lib/jornada/clock";
 import {
   addGoalAction,
   addGoalkeeperAction,
@@ -44,14 +44,15 @@ export function LiveGame({
   const [dismissed, setDismissed] = useState("");
   const [ending, setEnding] = useState(false);
   const { run, pending, error } = useAction();
-  const elapsed = useElapsed(game, serverNow);
+  // O tempo NÃO fica em estado aqui: só o círculo do relógio redesenha a cada tique.
+  const elapsedNow = useGameClock(game, serverNow);
+  const timeUp = useTimeUp(game, elapsedNow);
   const running = game.runningSince !== null;
 
   const onField = game.players.filter((p) => !p.isOut);
   const name = (id: string | null) => game.players.find((p) => p.athleteId === id)?.name ?? "";
   const back = () => setPanel({ type: "campo" });
 
-  const timeUp = elapsed >= game.durationS * 1000;
   const winner = [game.teamA, game.teamB].find((t) => (t === game.teamA ? game.scoreA : game.scoreB) >= game.goalLimit);
   const reason = winner
     ? `${teamName(winner)} chegou a ${game.goalLimit} ${game.goalLimit === 1 ? "gol" : "gols"}.`
@@ -106,7 +107,7 @@ export function LiveGame({
               type="button"
               disabled={pending}
               className={cx(buttonClass("primary"), "w-full gap-2")}
-              onClick={() => run(() => penaltySaveAction(game.id, panel.team, keeper.athleteId, elapsed), back)}
+              onClick={() => run(() => penaltySaveAction(game.id, panel.team, keeper.athleteId, elapsedNow()), back)}
             >
               <Icone nome="penalti" />
               Pênalti defendido
@@ -172,7 +173,7 @@ export function LiveGame({
         type="button"
         aria-label={`Gol do ${teamName(team)}`}
         className="tipo-botao min-h-14 w-40 rounded-botao bg-branco text-quase-preto"
-        onClick={() => setPanel({ type: "gol", team, atMs: elapsed })}
+        onClick={() => setPanel({ type: "gol", team, atMs: elapsedNow() })}
       >
         + Gol
       </button>
@@ -209,7 +210,7 @@ export function LiveGame({
               running ? "bg-folha text-quase-preto" : "bg-musgo-claro text-branco",
             )}
           >
-            {formatClock(elapsed)}
+            <Cronometro elapsedNow={elapsedNow} />
             {!running && <span className="tipo-apoio font-sans">parado</span>}
           </div>
         </div>
@@ -269,29 +270,62 @@ export function LiveGame({
           )}
         </div>
       </div>
-      <AutoRefresh seconds={isAdmin ? 20 : 5} />
+      <AutoRefresh peladaId={peladaId} seconds={isAdmin ? 20 : 5} />
     </div>
   );
 }
 
-/** Tempo decorrido calculado pelo relógio do servidor: segue certo com o celular bloqueado. */
-function useElapsed(game: Game, serverNow: number) {
-  const [now, setNow] = useState(serverNow);
+/**
+ * Tempo de jogo pelo relógio do servidor: segue certo com o celular bloqueado.
+ * Devolve uma função, lida na hora (relógio, clique no gol, pênalti defendido).
+ */
+function useGameClock(game: Game, serverNow: number) {
+  // diferença entre o relógio do aparelho e o do servidor; até medir, vale a hora do servidor
+  const [skew, setSkew] = useState<number | null>(null);
+  useEffect(() => {
+    const id = setTimeout(() => setSkew(serverNow - Date.now()), 0);
+    return () => clearTimeout(id);
+  }, [serverNow]);
+
+  return useCallback(
+    () => elapsedAt(game, skew === null ? serverNow : Date.now() + skew),
+    [game, serverNow, skew],
+  );
+}
+
+/** Vira true quando o tempo da partida acaba, com um único timer (sem tique). */
+function useTimeUp(game: Game, elapsedNow: () => number) {
+  const limit = game.durationS * 1000;
+  const [timeUp, setTimeUp] = useState(() => elapsedNow() >= limit);
+  const running = game.runningSince !== null;
 
   useEffect(() => {
-    // diferença entre o relógio do aparelho e o do servidor
-    const skew = serverNow - Date.now();
-    const tick = () => setNow(Date.now() + skew);
+    const left = limit - elapsedNow();
+    const now = setTimeout(() => setTimeUp(left <= 0), 0);
+    // rolando e ainda com tempo: um timer para a hora em que acaba
+    const later = running && left > 0 ? setTimeout(() => setTimeUp(true), left) : undefined;
+    return () => {
+      clearTimeout(now);
+      clearTimeout(later);
+    };
+  }, [elapsedNow, limit, running]);
+
+  return timeUp;
+}
+
+/** Só este pedaço redesenha a cada tique, e só quando o texto muda. */
+function Cronometro({ elapsedNow }: { elapsedNow: () => number }) {
+  const [text, setText] = useState(() => formatClock(elapsedNow()));
+  useEffect(() => {
+    const tick = () => setText(formatClock(elapsedNow()));
     const first = setTimeout(tick, 0);
     const id = setInterval(tick, 500);
     return () => {
       clearTimeout(first);
       clearInterval(id);
     };
-  }, [serverNow]);
-
-  const running = game.runningSince ? Math.max(0, now - new Date(game.runningSince).getTime()) : 0;
-  return game.elapsedMs + running;
+  }, [elapsedNow]);
+  return text;
 }
 
 function Substitution({
