@@ -191,7 +191,7 @@ export async function Summary({
                   )}
                 </>
               )}
-              {!isAdmin && <AutoRefresh seconds={15} />}
+              {!isAdmin && <AutoRefresh peladaId={pelada.id} seconds={15} />}
             </>
           )}
           {!open && isAdmin && (

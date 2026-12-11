@@ -10,15 +10,20 @@ function fail(what: string, error: unknown): never {
   throw new Error(`Falha ao carregar ${what}`, { cause: error });
 }
 
-export async function getPelada(id: string) {
+/** Id fora do formato vira 404 antes de ir ao banco (senão o Postgres dá erro). */
+function assertId(id: string) {
   if (!uuidSchema.safeParse(id).success) notFound();
-  const session = await requireUser();
+}
+
+// getPelada, getGames e getPresence podem rodar juntos num Promise.all: o RLS
+// já limita a leitura aos membros do grupo, e a sessão é checada em getPelada.
+export async function getPelada(id: string) {
+  assertId(id);
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("peladas")
-    .select("id, day, status, team_count, voting_closes_at, group_id")
-    .eq("id", id)
-    .maybeSingle();
+  const [session, { data, error }] = await Promise.all([
+    requireUser(),
+    supabase.from("peladas").select("id, day, status, team_count, voting_closes_at, group_id").eq("id", id).maybeSingle(),
+  ]);
   if (error) fail("a pelada", error);
   if (!data) notFound();
   return { session, supabase, pelada: data };
@@ -36,6 +41,7 @@ export type Present = {
 };
 
 export async function getPresence(peladaId: string): Promise<Present[]> {
+  assertId(peladaId);
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("pelada_players")
@@ -82,6 +88,7 @@ export type Game = {
 };
 
 export async function getGames(peladaId: string): Promise<Game[]> {
+  assertId(peladaId);
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("games")
