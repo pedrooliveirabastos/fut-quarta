@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
+import { Logo } from "./logo";
 
 /** Topo musgo de toda tela com informação: título, apoio e o meio-campo. */
 export function Topo({
@@ -6,19 +8,58 @@ export function Topo({
   children,
   numero,
   legenda,
+  voltar,
 }: {
   titulo: ReactNode;
   children?: ReactNode;
   numero?: ReactNode;
   legenda?: string;
+  voltar?: { href: string; label: string };
 }) {
   return (
-    <div className="sobre-musgo overflow-hidden bg-musgo text-branco">
-      <div className="mx-auto w-full max-w-[480px] px-tela pt-2 pb-5 text-center">
+    <div className="sobre-musgo overflow-hidden bg-musgo pt-safe text-branco">
+      <div className="mx-auto w-full max-w-[480px] px-tela pt-4 pb-5 text-center">
+        {voltar && <Voltar {...voltar} />}
         <h1 className="tipo-tela first-letter:uppercase">{titulo}</h1>
         {children}
       </div>
       <MeioCampo numero={numero} legenda={legenda} />
+    </div>
+  );
+}
+
+export function Voltar({ href, label }: { href: string; label: string }) {
+  return (
+    <Link href={href} className="tipo-texto flex min-h-toque items-center gap-2">
+      <svg viewBox="0 0 12 20" className="h-4 w-2.5" aria-hidden>
+        <path d="M10 2L2 10L10 18" fill="none" stroke="currentColor" strokeWidth="3" />
+      </svg>
+      {label}
+    </Link>
+  );
+}
+
+/**
+ * Topo das telas da jornada: logo (telas com abas) ou link de voltar (telas de
+ * dentro), título à esquerda e o meio-campo.
+ */
+export function TopoPagina({
+  titulo,
+  voltar,
+  children,
+}: {
+  titulo: ReactNode;
+  voltar?: { href: string; label: string };
+  children?: ReactNode;
+}) {
+  return (
+    <div className="sobre-musgo overflow-hidden bg-musgo pt-safe text-branco">
+      <div className="mx-auto flex w-full max-w-[480px] flex-col items-start px-tela pt-4 pb-6">
+        {voltar ? <Voltar {...voltar} /> : <Logo className="w-28" />}
+        <h1 className="tipo-abertura mt-8">{titulo}</h1>
+        {children}
+      </div>
+      <MeioCampo />
     </div>
   );
 }

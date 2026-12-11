@@ -8,7 +8,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(36);
+select plan(43);
 
 -- ---------------------------------------------------------------------------
 -- Cenário: admin, jogador A, jogador B num grupo próprio dos testes.
@@ -235,6 +235,34 @@ select is(
   (select count(distinct display_name)::int from public.profiles
    where id in ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000c2')),
   2, 'sem nome informado, gera um nome livre');
+
+-- Peladas (o dia de futebol). Neste ponto b2 é admin e b1 saiu do grupo de teste.
+create temp table pgtap_g as select pg_temp.gid() as id;
+grant select on pgtap_g to authenticated;
+select pg_temp.login('00000000-0000-0000-0000-0000000000a1');
+select lives_ok(
+  $$ insert into public.peladas (group_id, day) select id, '2026-12-16' from pgtap_g $$,
+  'admin cria pelada');
+select is((select created_by from public.peladas where group_id = (select id from pgtap_g)),
+  '00000000-0000-0000-0000-0000000000a1'::uuid, 'created_by da pelada é quem criou');
+select throws_ok(
+  $$ insert into public.peladas (group_id, day) select id, '2026-12-16' from pgtap_g $$,
+  '23505', null, 'só uma pelada por dia');
+select pg_temp.logout();
+-- b1 volta como jogador
+insert into public.group_members (group_id, user_id) select id, '00000000-0000-0000-0000-0000000000b1' from pgtap_g;
+select pg_temp.login('00000000-0000-0000-0000-0000000000b1');
+select is((select count(*)::int from public.peladas where group_id = (select id from pgtap_g)), 1, 'jogador vê a pelada');
+select throws_ok(
+  $$ insert into public.peladas (group_id, day) select id, '2026-12-23' from pgtap_g $$,
+  '42501', null, 'jogador NÃO cria pelada');
+delete from public.peladas where group_id = (select id from pgtap_g);
+select pg_temp.logout();
+select is((select count(*)::int from public.peladas where group_id = (select id from pgtap_g)), 1, 'jogador NÃO apaga pelada');
+set local role anon;
+select throws_ok($$ select * from public.peladas $$, '42501', null, 'anon não lê peladas');
+reset role;
+set local role postgres;
 
 select * from finish();
 rollback;

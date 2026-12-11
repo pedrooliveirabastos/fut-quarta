@@ -1,6 +1,6 @@
 # Fut Quarta
 
-App (web + PWA) para organizar o futebol dos amigos: partidas, jogadores e estatísticas.
+App (web + PWA) para organizar o futebol dos amigos: peladas, placar ao vivo, votação e estatísticas.
 
 ## Stack
 
@@ -21,13 +21,24 @@ O papel é **por grupo** (`group_members.role`), já preparado para vários grup
 
 | Ação | Jogador | Admin |
 |---|---|---|
-| Ver partidas, jogadores e estatísticas do grupo | ✅ | ✅ |
-| Lançar/editar **a própria** estatística (partida aberta) | ✅ | ✅ |
-| Criar/encerrar partida, escalar jogadores | ❌ | ✅ |
-| Corrigir estatística de qualquer um (mesmo encerrada) | ❌ | ✅ |
+| Ver peladas, placar ao vivo e estatísticas | ✅ | ✅ |
+| Votar no MVP e no bagre (quem jogou) | ✅ | ✅ |
+| Criar pelada, presença, convidados e times | ❌ | ✅ |
+| Controlar o placar, corrigir partidas, encerrar o dia | ❌ | ✅ |
+| Mudar as regras do fut | ❌ | ✅ |
 | Promover/rebaixar admin | ❌ | ✅ (o grupo nunca fica sem admin) |
 
 Todo cadastro novo entra no grupo padrão como **jogador**. O admin também joga.
+
+## Como funciona uma pelada
+
+1. O admin cria o dia, marca quem foi (cadastrados e convidados) e quem é goleiro.
+2. Monta os times: sorteio, tiers (do melhor para o pior) ou na mão. Goleiro fica fora.
+3. Joga pelo placar ao vivo: gol, assistência, pênalti defendido, substituição. Quem ganha fica.
+4. Encerra a pelada, o que abre a votação por 24 horas. O voto é secreto.
+
+Contas das estatísticas: aproveitamento = vitórias ÷ partidas na linha (o ranking pede no mínimo 5);
+goleiro não ganha vitória nem derrota; convidado fica fora do ranking geral.
 
 ## Segurança (camadas)
 
@@ -65,6 +76,7 @@ npx supabase test db --remote          # testes de RLS (rodam em transação, co
 ```
 
 Local (Docker): `npx supabase start`, `npx supabase db reset`, `npx supabase test db`.
+Testes das regras de sorteio e rodízio: `npm test`.
 
 ### Primeiro admin
 
@@ -91,7 +103,7 @@ telas e o fluxo continuam no código. Para reativar, faça os passos abaixo e de
 
 - `main` = produção (Vercel). `develop` = integração. Features em `feature/*` saindo da `develop`.
 - GitHub Actions (`.github/workflows/ci.yml`) roda em PRs e pushes para `main`/`develop`:
-  lint, tipos, build, pgTAP e E2E contra um Supabase local no runner (sem segredos).
+  lint, tipos, testes de unidade, build, pgTAP e E2E contra um Supabase local no runner (sem segredos).
 
 ## Estrutura
 
@@ -99,7 +111,8 @@ telas e o fluxo continuam no código. Para reativar, faça os passos abaixo e de
 src/
   proxy.ts                 CSP + renovação de sessão + redirecionamento
   app/(auth)/              login, cadastro, actions de auth
-  app/(app)/               área logada: partidas, jogadores, perfil, admin
+  app/(app)/               área logada: peladas, estatísticas, perfil, jogadores
+  lib/jornada/             sorteio, rodízio, períodos e leitura das peladas
   lib/supabase/            client do servidor + tipos gerados
   lib/auth/session.ts      getSession / requireUser / requireAdmin
   lib/validation/          schemas Zod

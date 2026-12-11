@@ -70,36 +70,22 @@ export const signInSchema = z.object({
   captchaToken,
 });
 
-// "2026-12-09T20:30" vindo de <input type="datetime-local">
-const localDateTime = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Data/hora inválida");
-
-const optionalText = (max: number) =>
-  z
-    .string()
-    .trim()
-    .max(max, `Máximo de ${max} caracteres`)
-    .transform((v) => (v === "" ? null : v));
-
-export const createMatchSchema = z.object({
-  playedAt: localDateTime,
-  location: optionalText(120),
-  notes: optionalText(500),
-});
-
 export const uuidSchema = z.uuid();
 
-const statNumber = z.coerce
-  .number({ error: "Número inválido" })
-  .int("Use número inteiro")
-  .min(0, "Mínimo 0")
-  .max(50, "Máximo 50");
-
-export const playerStatsSchema = z.object({
-  matchId: z.uuid(),
-  goals: statNumber,
-  assists: statNumber,
+export const newPeladaSchema = z.object({
+  day: z.iso.date("Escolha uma data").refine((d) => d >= "2020-01-01" && d <= "2100-12-31", "Escolha uma data válida"),
 });
 
 export const roleSchema = z.enum(["admin", "player"]);
+
+export const phoneSchema = z
+  .string()
+  .trim()
+  .regex(/^([0-9 ()+-]{8,20})?$/, "Use só números, espaço, parênteses, + ou hífen (8 a 20)");
+
+export const rulesSchema = z.object({
+  durationMin: z.number().int().min(1).max(60),
+  goalLimit: z.number().int().min(1).max(20),
+  firstGoalLimit: z.number().int().min(1).max(20),
+  tieRule: z.enum(["choose", "both_out"]),
+});

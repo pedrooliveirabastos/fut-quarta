@@ -10,7 +10,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test:db": "supabase test db",
     "test:e2e": "playwright test",
-    "identidade": "node scripts/gerar-identidade.mjs"
+    "identidade": "node scripts/gerar-identidade.mjs",
+    "test": "vitest run src"
   },
   "dependencies": {
     "@marsidev/react-turnstile": "^1.6.4",
