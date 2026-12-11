@@ -6,6 +6,7 @@ import { Colete, teamName } from "@/components/colete";
 import { cx } from "@/components/ui";
 import { getGames, getPelada, getRules } from "@/lib/jornada/data";
 import { nextMatchup } from "@/lib/jornada/rotation";
+import { renderId } from "@/lib/render-id";
 import { StartButton } from "../../start-button";
 import { TieForm } from "./tie-form";
 
@@ -79,7 +80,7 @@ export default async function GameEndPage({ params }: PageProps<"/peladas/[id]/f
           </>
         )}
       </div>
-      {!session.isAdmin && <AutoRefresh peladaId={id} />}
+      {!session.isAdmin && <AutoRefresh peladaId={id} renderId={await renderId()} />}
     </div>
   );
 }

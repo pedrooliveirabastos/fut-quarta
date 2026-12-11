@@ -33,12 +33,14 @@ export function LiveGame({
   presence,
   serverNow,
   isAdmin,
+  renderId,
 }: {
   peladaId: string;
   game: Game;
   presence: Present[];
   serverNow: number;
   isAdmin: boolean;
+  renderId?: string;
 }) {
   const [panel, setPanel] = useState<Panel>({ type: "campo" });
   const [dismissed, setDismissed] = useState("");
@@ -270,7 +272,7 @@ export function LiveGame({
           )}
         </div>
       </div>
-      <AutoRefresh peladaId={peladaId} seconds={isAdmin ? 20 : 5} />
+      <AutoRefresh peladaId={peladaId} renderId={renderId} seconds={isAdmin ? 20 : 5} />
     </div>
   );
 }

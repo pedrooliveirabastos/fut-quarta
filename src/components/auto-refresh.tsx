@@ -8,14 +8,36 @@ import { createClient } from "@/lib/supabase/client";
 // sessão renovada pelo proxy).
 const FALLBACK_SECONDS = 60;
 
+// Cada resposta do servidor traz um renderId novo (o nonce da requisição). Se a
+// tela montar com um renderId já visto, ela veio do cache de navegação
+// (staleTimes) e pode estar até 30s atrasada.
+const seenRenders = new Set<string>();
+
 /**
  * Quem só acompanha vê a pelada atualizar sozinha. O banco avisa pelo Realtime
  * quando algo muda e a tela recarrega na hora. Se o Realtime cair, volta a
  * consultar a cada `seconds`.
  */
-export function AutoRefresh({ peladaId, seconds = 5 }: { peladaId: string; seconds?: number }) {
+export function AutoRefresh({
+  peladaId,
+  renderId,
+  seconds = 5,
+}: {
+  peladaId: string;
+  /** Id único da resposta do servidor que desenhou a tela (ver renderId()). */
+  renderId?: string;
+  seconds?: number;
+}) {
   const router = useRouter();
   const [live, setLive] = useState(false);
+
+  // Tela vinda do cache: o Realtime só avisa o que muda daqui para frente, então
+  // busca o estado atual. Tela recém-chegada do servidor não repete a chamada.
+  useEffect(() => {
+    if (!renderId) return;
+    if (seenRenders.has(renderId)) router.refresh();
+    else seenRenders.add(renderId);
+  }, [renderId, router]);
 
   useEffect(() => {
     const supabase = createClient();
