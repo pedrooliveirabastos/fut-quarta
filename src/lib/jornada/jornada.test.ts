@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { elapsedAt, formatClock } from "./clock";
 import { drawByTiers, drawRandom, type RankedPlayer } from "./draw";
 import { periodRange, winRate } from "./periods";
 import { nextMatchup } from "./rotation";
@@ -62,4 +63,15 @@ describe("períodos", () => {
     expect(winRate(11, 18)).toBe(61);
     expect(winRate(0, 0)).toBe(0);
   });
+});
+
+describe("cronômetro", () => {
+  const start = "2026-12-09T22:00:00.000Z";
+  const t0 = new Date(start).getTime();
+
+  it("parado: só o acumulado", () => expect(elapsedAt({ elapsedMs: 90_000, runningSince: null }, t0 + 60_000)).toBe(90_000));
+  it("rolando: acumulado mais o trecho atual", () =>
+    expect(elapsedAt({ elapsedMs: 90_000, runningSince: start }, t0 + 30_500)).toBe(120_500));
+  it("relógio atrasado não deixa o tempo voltar", () => expect(elapsedAt({ elapsedMs: 5_000, runningSince: start }, t0 - 2_000)).toBe(5_000));
+  it("formata mm:ss", () => expect(formatClock(452_999)).toBe("07:32"));
 });

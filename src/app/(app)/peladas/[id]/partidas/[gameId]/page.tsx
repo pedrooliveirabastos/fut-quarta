@@ -9,9 +9,9 @@ export const metadata: Metadata = { title: "Corrigir partida" };
 
 export default async function EditGamePage({ params }: PageProps<"/peladas/[id]/partidas/[gameId]">) {
   const { id, gameId } = await params;
-  const { session } = await getPelada(id);
+  const [{ session }, games] = await Promise.all([getPelada(id), getGames(id)]);
   if (!session.isAdmin) redirect(`/peladas/${id}`);
-  const game = (await getGames(id)).find((g) => g.id === gameId);
+  const game = games.find((g) => g.id === gameId);
   if (!game) notFound();
 
   return (

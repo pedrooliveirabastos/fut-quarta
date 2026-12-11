@@ -13,15 +13,16 @@ export const metadata: Metadata = { title: "Fim da partida" };
 
 export default async function GameEndPage({ params }: PageProps<"/peladas/[id]/fim/[gameId]">) {
   const { id, gameId } = await params;
-  const { session, pelada } = await getPelada(id);
-  const games = await getGames(id);
+  const [{ session, pelada }, games] = await Promise.all([getPelada(id), getGames(id)]);
   const game = games.find((g) => g.id === gameId);
   if (!game) notFound();
   if (!game.ended) redirect(`/peladas/${id}/jogo`);
 
   const draw = game.scoreA === game.scoreB;
   const undecided = game.stays === null;
-  const rules = await getRules(pelada.group_id);
+  // as regras só servem para o formulário de empate
+  const tieForm = undecided && session.isAdmin;
+  const rules = tieForm ? await getRules(pelada.group_id) : null;
   const isLast = games.at(-1)?.id === game.id;
   const [a, b] = nextMatchup(pelada.team_count, games);
   const leaving = [game.teamA, game.teamB].filter((t) => t !== a && t !== b);
@@ -48,8 +49,8 @@ export default async function GameEndPage({ params }: PageProps<"/peladas/[id]/f
           </p>
         </div>
 
-        {undecided && session.isAdmin ? (
-          <TieForm gameId={game.id} teams={[game.teamA, game.teamB]} allowBothOut={pelada.team_count >= 4} defaultBothOut={rules.tieRule === "both_out"} />
+        {tieForm ? (
+          <TieForm gameId={game.id} teams={[game.teamA, game.teamB]} allowBothOut={pelada.team_count >= 4} defaultBothOut={rules?.tieRule === "both_out"} />
         ) : (
           <>
             {!undecided && isLast && pelada.status === "open" && (
@@ -78,7 +79,7 @@ export default async function GameEndPage({ params }: PageProps<"/peladas/[id]/f
           </>
         )}
       </div>
-      {!session.isAdmin && <AutoRefresh />}
+      {!session.isAdmin && <AutoRefresh peladaId={id} />}
     </div>
   );
 }

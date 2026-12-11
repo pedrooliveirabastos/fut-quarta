@@ -6,8 +6,7 @@ import { Summary } from "./summary";
 export default async function PeladaPage({ params, searchParams }: PageProps<"/peladas/[id]">) {
   const { id } = await params;
   const { aba } = await searchParams;
-  const { session, pelada } = await getPelada(id);
-  const [games, presence] = await Promise.all([getGames(id), getPresence(id)]);
+  const [{ session, pelada }, games, presence] = await Promise.all([getPelada(id), getGames(id), getPresence(id)]);
 
   if (games.length === 0 && pelada.status === "open") {
     return <BeforeGame peladaId={id} day={pelada.day} teamCount={pelada.team_count} presence={presence} isAdmin={session.isAdmin} />;
