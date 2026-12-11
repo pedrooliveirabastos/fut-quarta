@@ -12,8 +12,8 @@ const items: { href: string; label: string; icon: NomeIcone; match: (path: strin
 
 export function BottomNav() {
   const pathname = usePathname();
-  // as telas de dentro da pelada não mostram as abas
-  if (pathname.startsWith("/peladas/")) return null;
+  // telas de dentro (pelada, atleta, edição) não mostram as abas
+  if (/^\/(peladas|estatisticas|perfil)\/./.test(pathname)) return null;
 
   return (
     <>

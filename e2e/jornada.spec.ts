@@ -1,0 +1,180 @@
+import { execFileSync } from "node:child_process";
+import { expect, test, type Page } from "@playwright/test";
+
+// Percorre uma pelada inteira: presença, sorteio, jogo ao vivo, resumo,
+// votação, estatísticas e perfil.
+
+function sql(command: string) {
+  execFileSync("docker", ["exec", "supabase_db_fut-quarta", "psql", "-U", "postgres", "-c", command]);
+}
+
+const run = Date.now();
+const tag = String(run % 100000);
+const password = "senhaForte123";
+const adminName = `Capitao ${tag}`;
+const playerName = `Boleiro ${tag}`;
+const guests = [`Visita Um ${tag}`, `Visita Dois ${tag}`, `Visita Tres ${tag}`];
+
+async function signUp(page: Page, name: string, email: string) {
+  await page.goto("/cadastro");
+  await page.getByLabel("Seu nome").fill(name);
+  await page.getByLabel("E-mail").fill(email);
+  await page.getByLabel("Senha").fill(password);
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await expect(page).toHaveURL(/\/$/);
+}
+
+test("uma pelada do começo ao fim", async ({ page, browser }) => {
+  test.setTimeout(180_000);
+  // o banco local acumula dados de execuções anteriores
+  sql("delete from public.peladas");
+  sql("delete from public.group_rules");
+
+  const player = await (await browser.newContext()).newPage();
+  await signUp(player, playerName, `boleiro.${run}@teste.com`);
+
+  const email = `capitao.${run}@teste.com`;
+  await signUp(page, adminName, email);
+  sql(`select private.bootstrap_admin('${email}')`);
+  await page.reload();
+
+  await page.getByRole("link", { name: "Nova pelada" }).click();
+  await page.getByRole("button", { name: "Criar pelada" }).click();
+  await expect(page).toHaveURL(/\/peladas\/[0-9a-f-]{36}$/);
+  const peladaUrl = page.url();
+
+  // ---- presença
+  await page.getByRole("link", { name: "Editar lista" }).click();
+  for (const name of [adminName, playerName]) {
+    const box = page.getByRole("checkbox", { name, exact: true });
+    await box.click();
+    await expect(box).toBeChecked();
+    await expect(box).toBeEnabled();
+  }
+  for (const guest of guests) {
+    await page.getByLabel("Alguém de fora?").fill(guest);
+    await page.getByRole("button", { name: "Adicionar" }).click();
+    await expect(page.getByRole("checkbox", { name: guest, exact: true })).toBeChecked();
+  }
+  await page.getByRole("button", { name: `${guests[2]} é goleiro` }).click();
+  await expect(page.getByRole("button", { name: `${guests[2]} é goleiro` })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("link", { name: "Pronto" }).click();
+  await expect(page.getByText("5 confirmados")).toBeVisible();
+
+  // ---- times: começa sem times é recusado; depois sorteia 2
+  await page.getByRole("button", { name: "Começar" }).click();
+  await expect(page.getByText("Monte os times antes de começar")).toBeVisible();
+  await page.getByRole("button", { name: "Diminuir número de times" }).click();
+  await expect(page.getByRole("group", { name: "número de times" }).locator("output")).toHaveText("2");
+  await page.getByRole("button", { name: "Sortear times" }).click();
+  await expect(page.getByRole("button", { name: "Sortear de novo" })).toBeVisible();
+
+  // posições fixas para o resto do teste
+  await page.getByRole("tab", { name: "Na mão" }).click();
+  for (const [name, team] of [
+    [adminName, 1],
+    [guests[0], 1],
+    [playerName, 2],
+    [guests[1], 2],
+  ] as const) {
+    const chip = page.getByRole("button", { name: `${name} no Time ${team}` });
+    await expect(chip).toBeEnabled();
+    if ((await chip.getAttribute("aria-pressed")) !== "true") await chip.click();
+    await expect(chip).toHaveAttribute("aria-pressed", "true");
+  }
+
+  // ---- partida 1: gol com assistência, desfazer, encerrar
+  await page.getByRole("button", { name: "Começar" }).click();
+  await expect(page).toHaveURL(/\/jogo$/);
+  await expect(page.getByRole("heading", { name: "Partida 1" })).toBeVisible();
+
+  const goal = async () => {
+    await page.getByRole("button", { name: "Gol do Time 1" }).click();
+    await page.getByRole("group", { name: "Quem fez" }).getByRole("button", { name: adminName }).click();
+    await page.getByRole("group", { name: "Assistência" }).getByRole("button", { name: guests[0] }).click();
+    await page.getByRole("button", { name: "Confirmar gol" }).click();
+  };
+  await goal();
+  await expect(page.getByLabel("Placar do Time 1")).toHaveText("1");
+  await page.getByRole("button", { name: "Desfazer" }).click();
+  await expect(page.getByLabel("Placar do Time 1")).toHaveText("0");
+  await goal();
+  await expect(page.getByLabel("Placar do Time 1")).toHaveText("1");
+
+  // quem não é admin só assiste
+  await player.goto(`${peladaUrl}/jogo`);
+  await expect(player.getByLabel("Placar do Time 1")).toHaveText("1");
+  await expect(player.getByRole("button", { name: "Gol do Time 1" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Pausar" }).click();
+  await expect(page.getByRole("timer", { name: "Jogo parado" })).toBeVisible();
+  await page.getByRole("button", { name: "Encerrar", exact: true }).click();
+  await page.getByRole("button", { name: "Encerrar partida" }).click();
+  await expect(page.getByRole("heading", { name: "Time 1 venceu" })).toBeVisible();
+
+  // ---- partida 2: empate sem gols (com 2 times não há o que decidir)
+  await page.getByRole("button", { name: "Começar próxima" }).click();
+  await expect(page.getByRole("heading", { name: "Partida 2" })).toBeVisible();
+  await page.getByRole("button", { name: "Encerrar", exact: true }).click();
+  await page.getByRole("button", { name: "Encerrar partida" }).click();
+  await expect(page.getByRole("heading", { name: "Empate" })).toBeVisible();
+  await page.getByRole("link", { name: "Ver resumo da pelada" }).click();
+
+  // ---- resumo, correção e encerramento
+  await expect(page.getByRole("link", { name: "Editar partida 1" })).toBeVisible();
+  await page.getByRole("link", { name: "Editar partida 2" }).click();
+  await page.getByRole("button", { name: "Gol do Time 2" }).click();
+  await page.getByRole("group", { name: "Quem fez" }).getByRole("button", { name: playerName }).click();
+  await page.getByRole("button", { name: "Confirmar gol" }).click();
+  await expect(page.getByText("Time 1 0 x 1 Time 2")).toBeVisible();
+  await page.getByRole("link", { name: "Pelada", exact: true }).click();
+
+  await page.getByRole("link", { name: "Estatísticas do dia" }).click();
+  await expect(page.getByText(adminName)).toBeVisible();
+  await page.getByRole("button", { name: "Encerrar pelada" }).click();
+  await page.getByRole("button", { name: "Encerrar e abrir votação" }).click();
+  await expect(page.getByRole("link", { name: "Votar no MVP e no bagre" })).toBeVisible();
+
+  // ---- votação: aviso na tela inicial, sem votar em si mesmo
+  await player.goto("/");
+  await player.getByRole("link", { name: /Vote no MVP e no bagre/ }).click();
+  const mvp = player.getByRole("group", { name: "Quem foi o MVP?" });
+  await expect(mvp.getByRole("button", { name: playerName })).toHaveCount(0);
+  await mvp.getByRole("button", { name: adminName }).click();
+  await player.getByRole("group", { name: "Quem foi o bagre?" }).getByRole("button", { name: guests[1] }).click();
+  await player.getByRole("button", { name: "Votar", exact: true }).click();
+  await expect(player.getByText("Voto registrado!")).toBeVisible();
+  await player.goto("/");
+  await expect(player.getByRole("link", { name: /Vote no MVP e no bagre/ })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Encerrar votação" }).click();
+  await page.getByRole("button", { name: "Encerrar e mostrar resultado" }).click();
+  await expect(page.getByRole("region", { name: "Prêmios" }).getByText("MVP")).toBeVisible();
+
+  // ---- estatísticas: convidado fica fora do ranking
+  await page.goto("/estatisticas?periodo=geral");
+  await expect(page.getByRole("link", { name: new RegExp(adminName) })).toBeVisible();
+  await expect(page.getByText(guests[0])).toHaveCount(0);
+  await page.getByRole("link", { name: new RegExp(adminName) }).click();
+  await expect(page.getByRole("heading", { name: adminName })).toBeVisible();
+  await expect(page.getByText("MVP x1")).toBeVisible();
+
+  // ---- perfil: apelido, celular e regras
+  await page.goto("/perfil/editar");
+  await page.getByLabel("Apelido").fill(`Cap ${tag}`);
+  await page.getByLabel("Celular (opcional)").fill("(61) 99999-0000");
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page.getByText("Perfil atualizado!")).toBeVisible();
+  await page.goto("/perfil");
+  await expect(page.getByRole("link", { name: /Apelido/ })).toContainText(`Cap ${tag}`);
+  await page.getByRole("link", { name: /Regras do fut/ }).click();
+  await page.getByRole("button", { name: "Aumentar Duração" }).click();
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page.getByText("Regras salvas!")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("group", { name: "Duração" }).locator("output")).toHaveText("11'");
+
+  // jogador não vê as telas de admin
+  await player.goto("/perfil/regras");
+  await expect(player).toHaveURL(/\/$/);
+});

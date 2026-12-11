@@ -35,8 +35,8 @@ test("nome é único e serve para entrar, assim como o e-mail", async ({ page })
   // e no perfil de outra pessoa
   await signUp(page, `Outra Pessoa ${tag}`, `outro.${run}@teste.com`);
   await expect(page).toHaveURL(/\/$/);
-  await page.goto("/perfil");
-  await page.getByLabel("Nome na lista de jogadores").fill(name.toUpperCase());
+  await page.goto("/perfil/editar");
+  await page.getByLabel("Nome", { exact: true }).fill(name.toUpperCase());
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page.getByText(taken)).toBeVisible();
 

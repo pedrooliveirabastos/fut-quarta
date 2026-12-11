@@ -43,3 +43,11 @@ export function formatDayLong(day: string): string {
 }
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** "qui, 17/12 às 22:30" */
+export function formatDateTime(iso: string): string {
+  const date = new Date(iso);
+  const part = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("pt-BR", { timeZone: APP_TIMEZONE, ...options }).format(date);
+  return `${part({ weekday: "short" }).replace(".", "")}, ${part({ day: "2-digit", month: "2-digit" })} às ${part({ hour: "2-digit", minute: "2-digit" })}`;
+}

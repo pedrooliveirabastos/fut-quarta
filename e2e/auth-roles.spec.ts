@@ -47,7 +47,7 @@ test("trocar senha exige a senha atual e passa a valer no próximo login", async
   await signUp(page, `Troca Senha ${tag}`, email);
   await expect(page).toHaveURL(/\/$/);
 
-  await page.goto("/perfil");
+  await page.goto("/perfil/editar");
   const newPassword = "novaSenha456";
 
   // senha atual errada
@@ -72,6 +72,7 @@ test("trocar senha exige a senha atual e passa a valer no próximo login", async
   await expect(page.getByText(/Senha alterada!/)).toBeVisible();
 
   // sai e entra com a nova; a antiga não funciona mais
+  await page.goto("/perfil");
   await page.getByRole("button", { name: "Sair" }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.getByLabel("E-mail").fill(email);
