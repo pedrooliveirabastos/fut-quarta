@@ -21,10 +21,8 @@ O papel é **por grupo** (`group_members.role`), já preparado para vários grup
 
 | Ação | Jogador | Admin |
 |---|---|---|
-| Ver partidas, jogadores e estatísticas do grupo | ✅ | ✅ |
-| Lançar/editar **a própria** estatística (partida aberta) | ✅ | ✅ |
-| Criar/encerrar partida, escalar jogadores | ❌ | ✅ |
-| Corrigir estatística de qualquer um (mesmo encerrada) | ❌ | ✅ |
+| Ver as peladas do grupo | ✅ | ✅ |
+| Criar pelada (o dia de futebol) | ❌ | ✅ |
 | Promover/rebaixar admin | ❌ | ✅ (o grupo nunca fica sem admin) |
 
 Todo cadastro novo entra no grupo padrão como **jogador**. O admin também joga.

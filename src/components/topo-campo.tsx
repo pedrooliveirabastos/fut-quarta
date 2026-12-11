@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
+import { Logo } from "./logo";
 
 /** Topo musgo de toda tela com informação: título, apoio e o meio-campo. */
 export function Topo({
@@ -19,6 +21,40 @@ export function Topo({
         {children}
       </div>
       <MeioCampo numero={numero} legenda={legenda} />
+    </div>
+  );
+}
+
+/**
+ * Topo das telas da jornada: logo (telas com abas) ou link de voltar (telas de
+ * dentro), título à esquerda e o meio-campo.
+ */
+export function TopoPagina({
+  titulo,
+  voltar,
+  children,
+}: {
+  titulo: ReactNode;
+  voltar?: { href: string; label: string };
+  children?: ReactNode;
+}) {
+  return (
+    <div className="sobre-musgo overflow-hidden bg-musgo pt-safe text-branco">
+      <div className="mx-auto flex w-full max-w-[480px] flex-col items-start px-tela pt-4 pb-6">
+        {voltar ? (
+          <Link href={voltar.href} className="tipo-texto flex min-h-toque items-center gap-2">
+            <svg viewBox="0 0 12 20" className="h-4 w-2.5" aria-hidden>
+              <path d="M10 2L2 10L10 18" fill="none" stroke="currentColor" strokeWidth="3" />
+            </svg>
+            {voltar.label}
+          </Link>
+        ) : (
+          <Logo className="w-28" />
+        )}
+        <h1 className="tipo-abertura mt-8">{titulo}</h1>
+        {children}
+      </div>
+      <MeioCampo />
     </div>
   );
 }

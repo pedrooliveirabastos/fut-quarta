@@ -23,7 +23,7 @@ código. Se houver conflito, vale a identidade. Nomes e números do PDF são exe
 | Medidas | `px-tela` (24px), `min-h-botao` (58px), `rounded-botao`, `min-h-toque` (44px) |
 | Botão | `buttonClass("primary" \| "ghost" \| "compact")` ou `<SubmitButton>` |
 | Campo e aviso | `<Field>`, `<FormMessage>` ([ui.tsx](../src/components/ui.tsx)) |
-| Tela logada | `<Topo titulo numero legenda>` seguido de `<Conteudo>` e `<Secao titulo>` |
+| Tela logada | `<TopoPagina titulo voltar>` seguido de `<Conteudo>` e `<Secao titulo>`. Com número no círculo: `<Topo titulo numero legenda>` |
 | Tela de entrada | `<Abertura>` (só o login) ou `<TelaEntrada>` ([telas-entrada.tsx](../src/components/telas-entrada.tsx)) |
 | Lista | `<Lista>` e `<LinhaLista>` ([lista.tsx](../src/components/lista.tsx)) |
 | Topo com meio-campo | `<MeioCampo>` dentro de um bloco `bg-musgo overflow-hidden` ([topo-campo.tsx](../src/components/topo-campo.tsx)) |
@@ -40,7 +40,8 @@ Em fundo musgo, marque o bloco com `sobre-musgo` para o foco de teclado ficar br
 ## Estrutura de uma tela
 
 - **Com lista:** topo musgo (título e número principal no círculo), meio-campo, lista sobre branco.
-  A tela de Partidas ([page.tsx](../src/app/(app)/page.tsx)) é a referência.
+  A tela de Peladas ([page.tsx](../src/app/(app)/page.tsx)) é a referência.
+- **Jornada:** três abas (Peladas, Estatísticas, Perfil). As telas de dentro da pelada (`/peladas/...`) não mostram as abas e usam o "voltar" no topo.
 - **Conteúdo:** coluna de até 480px, centralizada, com `px-tela`.
 - **Abertura** (login): Q branco gigante cortado pela borda, texto curto fora dele.
 
@@ -52,7 +53,7 @@ A confirmar com o designer. Até lá, repita o mesmo desenho.
 - **Botão compacto** (dentro de linha de lista): 44px, Archivo 600 de 15px, borda musgo.
 - **Barra de navegação:** branca, ícones musgo; aba atual com traço musgo de 3px e nome em musgo 600.
 - **Círculo do número:** centralizado (no SVG do pacote ele fica à direita), com as mesmas medidas.
-- **Confirmar algo que apaga dados:** na própria seção, sem janela: aviso em peso 600 dizendo o que será apagado, botão com o verbo ("Apagar e salvar") e "Cancelar" secundário. Ver `lineup-form.tsx`.
+- **Confirmar algo que apaga dados:** na própria seção, sem janela: aviso em peso 600 dizendo o que será apagado, botão com o verbo ("Apagar e salvar") e "Cancelar" secundário.
 - **Falha ao carregar ou sem acesso:** `<TelaEntrada>` com uma frase do que fazer e um botão ([error.tsx](../src/app/error.tsx)).
 - **Ícone `perfil`:** criado em `src/identidade/icones/`.
 

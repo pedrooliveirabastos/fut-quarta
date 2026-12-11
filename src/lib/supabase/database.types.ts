@@ -97,6 +97,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"peladas": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"day": string,"group_id": string,"id": string,"status": Database["public"]['Enums']["pelada_status"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"day": string,"group_id": string,"id"?: string,"status"?: Database["public"]['Enums']["pelada_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"day"?: string,"group_id"?: string,"id"?: string,"status"?: Database["public"]['Enums']["pelada_status"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "peladas_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "peladas_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"player_stats": {
                   Row: {
                     "assists": number,"goals": number,"match_id": string,"updated_at": string,"user_id": string
@@ -159,7 +185,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "group_role": "admin"|"player","match_status": "open"|"closed"
+            "group_role": "admin"|"player","match_status": "open"|"closed","pelada_status": "open"|"closed"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -275,7 +301,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "group_role": ["admin", "player"],"match_status": ["open", "closed"]
+            "group_role": ["admin", "player"],"match_status": ["open", "closed"],"pelada_status": ["open", "closed"]
           }
         }
 } as const
