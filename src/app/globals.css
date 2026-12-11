@@ -127,3 +127,8 @@ body {
 .sobre-musgo:focus-visible {
   outline-color: var(--branco);
 }
+/* Bloco que recebe foco só por código (ex.: o aviso de versão): não é clicável,
+   então não leva o anel */
+[tabindex="-1"]:focus-visible {
+  outline: none;
+}
