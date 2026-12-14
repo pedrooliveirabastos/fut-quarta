@@ -8,6 +8,7 @@ function sql(command: string) {
 const run = Date.now();
 const tag = String(run % 100000);
 const password = "senhaForte123";
+const playerName = `Jogador Pelada ${tag}`;
 
 async function signUp(page: Page, name: string, email: string) {
   await page.goto("/cadastro");
@@ -18,9 +19,14 @@ async function signUp(page: Page, name: string, email: string) {
   await expect(page).toHaveURL(/\/$/);
 }
 
-test("admin cria pelada; jogador vê mas não cria", async ({ page, browser }) => {
-  // o banco local acumula peladas de execuções anteriores
+test("admin do sistema cria a pelada, vincula o jogador e marca o fut", async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  // o banco local acumula dias de execuções anteriores
   sql("delete from public.peladas");
+
+  const player = await (await browser.newContext()).newPage();
+  await signUp(player, playerName, `jogapelada.${run}@teste.com`);
+  await expect(player.getByText("Você ainda não está em nenhuma pelada.")).toBeVisible();
 
   const email = `pelada.${run}@teste.com`;
   await signUp(page, `Admin Pelada ${tag}`, email);
@@ -31,40 +37,81 @@ test("admin cria pelada; jogador vê mas não cria", async ({ page, browser }) =
   const nav = page.getByRole("navigation", { name: "Navegação principal" });
   await expect(nav.getByRole("link")).toHaveText(["Peladas", "Estatísticas", "Perfil"]);
 
+  // ---- nova pelada
   await page.getByRole("link", { name: "Nova pelada" }).click();
-  await expect(page).toHaveURL(/\/peladas\/nova$/);
   await expect(nav).toHaveCount(0); // telas de dentro não mostram as abas
+  await page.getByLabel("Nome da pelada").fill(`Pelada ${tag}`);
+  await page.getByRole("button", { name: "Criar pelada" }).click();
+  await expect(page.getByRole("heading", { name: `Pelada ${tag}` })).toBeVisible();
+  const peladaUrl = page.url();
+
+  // ---- vincular o jogador
+  await page.getByRole("link", { name: "Jogadores" }).click();
+  await page.getByLabel("Buscar por nome ou apelido").fill(playerName);
+  await page.getByRole("button", { name: "Buscar" }).click();
+  await page.getByRole("button", { name: `Adicionar ${playerName}` }).click();
+  await expect(page.getByRole("button", { name: `Remover ${playerName}` })).toBeVisible();
+
+  // ---- dia de fut
+  await page.goto(peladaUrl);
+  await page.getByRole("link", { name: "Novo dia de fut" }).click();
   await expect(page.getByText(/^Quarta, \d{2}\/\d{2}$/)).toBeVisible(); // sugestão
-  const suggested = await page.getByLabel("Trocar data").inputValue();
-  await page.getByRole("button", { name: "Criar pelada" }).click();
-  await expect(page).toHaveURL(/\/peladas\/[0-9a-f-]{36}$/);
-  await expect(page.getByRole("heading", { name: /^Pelada de \d{2}\/\d{2}$/ })).toBeVisible();
+  const suggested = await page.locator('input[name="day"]').inputValue();
+  await page.getByRole("button", { name: "Criar dia" }).click();
+  await expect(page).toHaveURL(/\/dias\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("heading", { name: /^Fut de \d{2}\/\d{2}$/ })).toBeVisible();
 
-  await page.getByRole("link", { name: "Peladas" }).click();
-  await expect(page.getByRole("heading", { name: "Próxima" })).toBeVisible();
+  // a próxima sugestão pula a quarta ocupada, que fica bloqueada no calendário
+  await page.goto(`${peladaUrl}/novo-dia`);
+  const chosen = page.locator('input[name="day"]');
+  await expect(chosen).not.toHaveValue(suggested);
+  const next = await chosen.inputValue();
+  await page.getByRole("button", { name: /Trocar/ }).click();
+  const calendar = page.getByRole("group", { name: "Calendário" });
+  // volta até o mês do dia já ocupado
+  const month = (day: string) => Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7));
+  for (let i = month(next); i > month(suggested); i--) await calendar.getByRole("button", { name: "Mês anterior" }).click();
+  const busy = calendar.locator(`[data-day="${suggested}"]`);
+  await expect(busy).toHaveAttribute("aria-disabled", "true");
+  await busy.click({ force: true });
+  await expect(chosen).toHaveValue(next);
 
-  // a próxima sugestão pula a quarta ocupada; repetir a data é recusado
-  await page.getByRole("link", { name: "Nova pelada" }).click();
-  await expect(page.getByLabel("Trocar data")).not.toHaveValue(suggested);
-  await page.getByLabel("Trocar data").fill(suggested);
-  await page.getByRole("button", { name: "Criar pelada" }).click();
-  await expect(page.getByText("Já existe uma pelada nesse dia.")).toBeVisible();
-
-  // uma pelada antiga vai para "Anteriores"
-  await page.getByLabel("Trocar data").fill("2026-11-25");
+  // um dia antigo vai para "Anteriores" (o seletor abre no mês do dia escolhido)
+  for (let i = month(suggested); i > month("2026-11-25"); i--) await calendar.getByRole("button", { name: "Mês anterior" }).click();
+  await calendar.locator('[data-day="2026-11-25"]').click();
+  await expect(calendar).toHaveCount(0);
   await expect(page.getByText("Quarta, 25/11")).toBeVisible();
-  await page.getByRole("button", { name: "Criar pelada" }).click();
-  await expect(page).toHaveURL(/\/peladas\/[0-9a-f-]{36}$/);
-  await page.goto("/");
+  await page.getByRole("button", { name: "Criar dia" }).click();
+  await expect(page).toHaveURL(/\/dias\/[0-9a-f-]{36}$/);
+  await page.goto(peladaUrl);
   await expect(page.getByRole("heading", { name: "Anteriores" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /^Qua, 25\/11/ })).toBeVisible();
 
-  const player = await (await browser.newContext()).newPage();
-  await signUp(player, `Jogador Pelada ${tag}`, `jogapelada.${run}@teste.com`);
+  // ---- o jogador vê, mas não administra
+  await player.goto("/");
+  await player.getByRole("link", { name: new RegExp(`Pelada ${tag}`) }).click();
   await expect(player.getByRole("link", { name: /^Qua, 25\/11/ })).toBeVisible();
-  await expect(player.getByRole("link", { name: "Nova pelada" })).toHaveCount(0);
-  await player.goto("/peladas/nova");
-  await expect(player).toHaveURL(/\/$/);
-  await player.goto("/jogadores");
-  await expect(player).toHaveURL(/\/$/);
+  await expect(player.getByRole("link", { name: "Novo dia de fut" })).toHaveCount(0);
+  await expect(player.getByRole("link", { name: "Jogadores" })).toHaveCount(0);
+  await player.goto(`${peladaUrl}/jogadores`);
+  await expect(player).toHaveURL(peladaUrl);
+  for (const path of ["/peladas/nova", "/usuarios"]) {
+    await player.goto(path);
+    await expect(player).toHaveURL(/\/$/);
+  }
+
+  // ---- admin do sistema cria um usuário, que entra com a senha provisória
+  const createdEmail = `criado.${run}@teste.com`;
+  await page.goto("/usuarios");
+  await page.getByLabel("Nome").fill(`Criado ${tag}`);
+  await page.getByLabel("E-mail").fill(createdEmail);
+  await page.getByLabel("Senha provisória").fill(password);
+  await page.getByRole("button", { name: "Criar usuário" }).click();
+  await expect(page.getByText(`Usuário Criado ${tag} criado.`)).toBeVisible();
+
+  const created = await (await browser.newContext()).newPage();
+  await created.goto("/login");
+  await created.getByLabel("E-mail").fill(createdEmail);
+  await created.getByLabel("Senha").fill(password);
+  await created.getByRole("button", { name: "Entrar" }).click();
+  await expect(created.getByText("Você ainda não está em nenhuma pelada.")).toBeVisible();
 });

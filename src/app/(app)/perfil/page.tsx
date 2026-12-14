@@ -32,7 +32,7 @@ export default async function ProfilePage() {
             {initials(session.displayName)}
           </span>
           <h1 className="tipo-abertura mt-5 break-words">{session.displayName}</h1>
-          <p className="tipo-texto">{session.isAdmin ? "Admin do grupo" : "Jogador"}</p>
+          <p className="tipo-texto">{session.isSystemAdmin ? "Admin do sistema" : "Jogador"}</p>
         </div>
         <MeioCampo />
       </div>
@@ -42,12 +42,7 @@ export default async function ProfilePage() {
           <Row href="/perfil/editar" label="Apelido" value={profile.data.nickname} />
           <Row href="/perfil/editar" label="Celular" value={phone.data?.phone ?? "adicionar"} />
           <Row href="/perfil/editar#senha" label="Senha" value="trocar" />
-          {session.isAdmin && (
-            <>
-              <Row href="/perfil/regras" label="Regras do fut" icon="ajustes" admin />
-              <Row href="/jogadores" label="Jogadores" icon="lista" admin />
-            </>
-          )}
+          {session.isSystemAdmin && <Row href="/usuarios" label="Usuários" icon="lista" admin />}
           <li>
             <form action={signOutAction}>
               <button type="submit" className="tipo-texto flex min-h-16 w-full items-center text-texto-apoio">

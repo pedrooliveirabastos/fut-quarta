@@ -7,13 +7,13 @@ import { Icone, type NomeIcone } from "@/components/icone";
 const items: { href: string; label: string; icon: NomeIcone; match: (path: string) => boolean }[] = [
   { href: "/", label: "Peladas", icon: "jogos", match: (p) => p === "/" },
   { href: "/estatisticas", label: "Estatísticas", icon: "vitoria", match: (p) => p.startsWith("/estatisticas") },
-  { href: "/perfil", label: "Perfil", icon: "perfil", match: (p) => p.startsWith("/perfil") || p.startsWith("/jogadores") },
+  { href: "/perfil", label: "Perfil", icon: "perfil", match: (p) => p.startsWith("/perfil") },
 ];
 
 export function BottomNav() {
   const pathname = usePathname();
   // telas de dentro (pelada, atleta, edição) não mostram as abas
-  if (/^\/(peladas|estatisticas|perfil)\/./.test(pathname)) return null;
+  if (/^\/(peladas|dias|estatisticas|perfil)\/./.test(pathname) || pathname === "/usuarios") return null;
 
   return (
     <>

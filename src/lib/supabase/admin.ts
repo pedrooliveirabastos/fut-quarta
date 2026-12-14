@@ -4,11 +4,11 @@ import { env } from "@/lib/env";
 import type { Database } from "./database.types";
 
 // ÚNICO uso da secret key, que ignora o RLS. O cliente privilegiado não é
-// exportado: só estas duas consultas. Não adicione outras sem necessidade.
+// exportado: só estas três operações. Não adicione outras sem necessidade.
 function privileged() {
   const secretKey = process.env.SUPABASE_SECRET_KEY;
   if (!secretKey) {
-    console.error("SUPABASE_SECRET_KEY não configurada: login por nome desativado.");
+    console.error("SUPABASE_SECRET_KEY não configurada: login por nome e criação de usuários desativados.");
     return null;
   }
   return createClient<Database>(env.NEXT_PUBLIC_SUPABASE_URL, secretKey, {
@@ -34,4 +34,25 @@ export async function isNameTaken(name: string): Promise<boolean> {
   if (!client) return false;
   const { data } = await client.rpc("display_name_taken", { p_name: name });
   return data === true;
+}
+
+/** Conta criada pelo admin do sistema (quem chama confere o papel). */
+export async function createUser(input: {
+  displayName: string;
+  email: string;
+  password: string;
+}): Promise<"ok" | "name_taken" | "email_taken" | "failed"> {
+  const client = privileged();
+  if (!client) return "failed";
+  if (await isNameTaken(input.displayName)) return "name_taken";
+  const { error } = await client.auth.admin.createUser({
+    email: input.email,
+    password: input.password,
+    email_confirm: true,
+    user_metadata: { display_name: input.displayName },
+  });
+  if (!error) return "ok";
+  if (error.code === "email_exists" || error.code === "user_already_exists") return "email_taken";
+  console.error("createUser falhou:", error.message);
+  return "failed";
 }
