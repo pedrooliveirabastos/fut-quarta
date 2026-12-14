@@ -20,9 +20,9 @@ export function Topo({
     <div className="sobre-musgo overflow-hidden bg-musgo pt-safe text-branco">
       <div className="mx-auto w-full max-w-[480px] px-tela pt-4 pb-5 text-center">
         {voltar && <Voltar {...voltar} />}
-        <div className="flex items-center justify-center gap-2">
+        <div className="flex items-center justify-between gap-4 text-left">
           <h1 className="tipo-tela first-letter:uppercase">{titulo}</h1>
-          <MarcaQ className="size-8" />
+          <MarcaQ className="-mr-1 size-8" />
         </div>
         {children}
       </div>
@@ -44,7 +44,7 @@ export function Voltar({ href, label }: { href: string; label: string }) {
 
 /**
  * Topo das telas da jornada: link de voltar (só nas telas de dentro), título à
- * esquerda com o Q ao lado e o meio-campo.
+ * esquerda, o Q na outra ponta da linha e o meio-campo.
  */
 export function TopoPagina({
   titulo,
@@ -62,9 +62,9 @@ export function TopoPagina({
     <div className="sobre-musgo overflow-hidden bg-musgo pt-safe text-branco">
       <div className="mx-auto flex w-full max-w-[480px] flex-col items-start px-tela pt-4 pb-6">
         {voltar && <Voltar {...voltar} />}
-        <div className={`flex items-center gap-2 ${voltar ? "mt-4" : "mt-2"}`}>
+        <div className={`flex w-full items-center justify-between gap-4 ${voltar ? "mt-4" : "mt-2"}`}>
           <h1 className={menor ? "tipo-time" : "tipo-abertura"}>{titulo}</h1>
-          <MarcaQ className={menor ? "size-10" : "size-12"} />
+          <MarcaQ className={menor ? "-mr-1.5 size-11" : "-mr-2 size-13"} />
         </div>
         {children}
       </div>
