@@ -239,6 +239,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"notifications_sent": {
+                  Row: {
+                    "deadline": string,"kind": string,"pelada_id": string,"sent_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "deadline": string,"kind": string,"pelada_id": string,"sent_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "deadline"?: string,"kind"?: string,"pelada_id"?: string,"sent_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notifications_sent_pelada_id_fkey"
+      columns: ["pelada_id"]
+isOneToOne: false
+      referencedRelation: "peladas"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_sent_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"pelada_players": {
                   Row: {
                     "added_at": string,"athlete_id": string,"is_goalkeeper": boolean,"pelada_id": string,"team_no": number | null,"tier": number | null,"tier_order": number | null
@@ -345,6 +371,26 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"push_subscriptions": {
+                  Row: {
+                    "auth": string,"created_at": string,"endpoint": string,"p256dh": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth": string,"created_at"?: string,"endpoint": string,"p256dh": string,"user_id": string
+                  }
+                  Update: {
+                    "auth"?: string,"created_at"?: string,"endpoint"?: string,"p256dh"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_subscriptions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"votes": {
                   Row: {
                     "athlete_id": string,"category": string,"created_at": string,"pelada_id": string,"voter_id": string
@@ -412,11 +458,19 @@ isOneToOne: false
               "athlete_id": string,"award": string,"pelada_id": string
             }[]
                            },
+"claim_notifications":
+{ Args: { "p_pelada_id"?: string }; Returns: {
+              "assists": number,"auth": string,"day": string,"endpoint": string,"games": number,"goals": number,"kind": string,"p256dh": string,"pelada_id": string,"voted_bagre": boolean,"voted_mvp": boolean,"wins": number
+            }[]
+                           },
 "close_pelada":
 { Args: { "p_pelada_id": string }; Returns: undefined
                            },
 "create_group":
 { Args: { "p_name": string }; Returns: string
+                           },
+"delete_push_subscription":
+{ Args: { "p_endpoint": string }; Returns: undefined
                            },
 "display_name_taken":
 { Args: { "p_name": string }; Returns: boolean
@@ -429,6 +483,9 @@ isOneToOne: false
                            },
 "login_email":
 { Args: { "p_name": string }; Returns: string
+                           },
+"save_push_subscription":
+{ Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string }; Returns: undefined
                            },
 "start_game":
 { Args: { "p_pelada_id": string,"p_team_a": number,"p_team_b": number }; Returns: string

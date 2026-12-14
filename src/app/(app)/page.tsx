@@ -6,6 +6,7 @@ import { shownCount } from "@/lib/paginacao";
 import { Icone } from "@/components/icone";
 import { buttonClass, cx } from "@/components/ui";
 import { Lista } from "@/components/lista";
+import { Notificacoes } from "@/components/notificacoes";
 import { TopoPagina } from "@/components/topo-campo";
 import { VerMais } from "@/components/ver-mais";
 
@@ -69,6 +70,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             </span>
           </Link>
         )}
+
+        <Notificacoes variant="convite" />
 
         {list.length === 0 ? (
           <p className="tipo-texto text-texto-apoio">

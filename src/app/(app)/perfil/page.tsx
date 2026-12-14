@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { signOutAction } from "../../(auth)/actions";
 import { Icone, type NomeIcone } from "@/components/icone";
+import { Notificacoes } from "@/components/notificacoes";
+import { SairButton } from "@/components/sair-button";
 import { Conteudo, MeioCampo } from "@/components/topo-campo";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -43,14 +44,9 @@ export default async function ProfilePage() {
           <Row href="/perfil/editar" label="Celular" value={phone.data?.phone ?? "adicionar"} />
           <Row href="/perfil/editar#senha" label="Senha" value="trocar" />
           {session.isSystemAdmin && <Row href="/usuarios" label="Usuários" icon="lista" admin />}
-          <li>
-            <form action={signOutAction}>
-              <button type="submit" className="tipo-texto flex min-h-16 w-full items-center text-texto-apoio">
-                Sair
-              </button>
-            </form>
-          </li>
         </ul>
+        <Notificacoes />
+        <SairButton className="tipo-texto flex min-h-16 w-full items-center text-texto-apoio" />
       </Conteudo>
     </>
   );

@@ -4,11 +4,11 @@ import { env } from "@/lib/env";
 import type { Database } from "./database.types";
 
 // ÚNICO uso da secret key, que ignora o RLS. O cliente privilegiado não é
-// exportado: só estas três operações. Não adicione outras sem necessidade.
+// exportado: só as operações abaixo. Não adicione outras sem necessidade.
 function privileged() {
   const secretKey = process.env.SUPABASE_SECRET_KEY;
   if (!secretKey) {
-    console.error("SUPABASE_SECRET_KEY não configurada: login por nome e criação de usuários desativados.");
+    console.error("SUPABASE_SECRET_KEY não configurada: login por nome, criação de usuários e notificações desativados.");
     return null;
   }
   return createClient<Database>(env.NEXT_PUBLIC_SUPABASE_URL, secretKey, {
@@ -55,4 +55,24 @@ export async function createUser(input: {
   if (error.code === "email_exists" || error.code === "user_already_exists") return "email_taken";
   console.error("createUser falhou:", error.message);
   return "failed";
+}
+
+/** Notificações vencidas, uma linha por aparelho. O banco já as marca como enviadas. */
+export async function claimNotifications(peladaId?: string) {
+  const client = privileged();
+  if (!client) return [];
+  const { data, error } = await client.rpc("claim_notifications", { p_pelada_id: peladaId });
+  if (error) {
+    console.error("claim_notifications falhou:", error.message);
+    return [];
+  }
+  return data;
+}
+
+/** Aparelho que o serviço de push diz não existir mais. */
+export async function dropPushSubscription(endpoint: string): Promise<void> {
+  const client = privileged();
+  if (!client) return;
+  const { error } = await client.from("push_subscriptions").delete().eq("endpoint", endpoint);
+  if (error) console.error("Falha ao remover aparelho:", error.message);
 }
