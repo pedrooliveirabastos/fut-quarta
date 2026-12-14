@@ -96,9 +96,10 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     {
-      // tudo, menos arquivos estáticos, os ícones/manifest do PWA e a checagem de versão
+      // tudo, menos arquivos estáticos, os arquivos do PWA, a checagem de versão e o
+      // disparo das notificações (chamado pelo banco, sem sessão)
       source:
-        "/((?!_next/static|_next/image|favicon.ico|icon|apple-icon|manifest.webmanifest|api/versao|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)",
+        "/((?!_next/static|_next/image|favicon.ico|icon|apple-icon|manifest.webmanifest|sw.js|api/versao|api/notificacoes|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },
