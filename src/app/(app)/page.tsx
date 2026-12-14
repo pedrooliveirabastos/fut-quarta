@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireUser } from "@/lib/auth/session";
+import { requirePelada, requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { formatDayShort, today } from "@/lib/datetime";
 import { shownCount } from "@/lib/paginacao";
@@ -9,8 +9,12 @@ import { Lista } from "@/components/lista";
 import { Notificacoes } from "@/components/notificacoes";
 import { TopoPagina } from "@/components/topo-campo";
 import { VerMais } from "@/components/ver-mais";
+import { DiasDaPelada } from "./dias-da-pelada";
 
-/** Início: as peladas em que estou (o admin do sistema vê todas). */
+/**
+ * Início. Quem vê uma pelada só já cai nos dias dela; com duas ou mais, escolhe
+ * na lista (o admin do sistema vê todas).
+ */
 export default async function HomePage({ searchParams }: PageProps<"/">) {
   const session = await requireUser();
   const supabase = await createClient();
@@ -30,9 +34,10 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const error = groups.error ?? voting.error ?? mine.error;
   if (error) throw new Error("Falha ao carregar as peladas", { cause: error });
   const list = groups.data!;
+  const only = groups.count === 1 ? await requirePelada(list[0].id) : null;
 
   // próximo dia de fut de cada pelada da página
-  const days = list.length
+  const days = !only && list.length
     ? await supabase
         .from("peladas")
         .select("group_id, day")
@@ -56,7 +61,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
 
   return (
     <>
-      <TopoPagina titulo="Peladas" />
+      <TopoPagina titulo={only ? only.groupName : "Peladas"} />
 
       <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-6 px-tela pt-6">
         {pendingVote && (
@@ -73,7 +78,9 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
 
         <Notificacoes variant="convite" />
 
-        {list.length === 0 ? (
+        {only ? (
+          <DiasDaPelada session={only} shown={shown} href="/" destaque={!pendingVote} />
+        ) : list.length === 0 ? (
           <p className="tipo-texto text-texto-apoio">
             {session.isSystemAdmin
               ? "Nenhuma pelada ainda. Crie a primeira."
@@ -101,9 +108,9 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             })}
           </Lista>
         )}
-        {(groups.count ?? 0) > list.length && <VerMais href={`/?n=${shown + 10}`} />}
+        {!only && (groups.count ?? 0) > list.length && <VerMais href={`/?n=${shown + 10}`} />}
 
-        {session.isSystemAdmin && (
+        {session.isSystemAdmin && list.length === 0 && (
           <Link href="/peladas/nova" className={cx(buttonClass(pendingVote ? "ghost" : "primary"), "mt-auto w-full shrink-0")}>
             Nova pelada
           </Link>

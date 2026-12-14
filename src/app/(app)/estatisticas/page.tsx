@@ -87,8 +87,10 @@ export default async function StatsPage({ searchParams }: PageProps<"/estatistic
 
   const aba = query.aba === "peladas" ? "peladas" : "minhas";
   const chosen = groups.find((g) => g.id === query.pelada);
+  // com uma pelada só não há o que escolher: o filtro some
+  const several = groups.length > 1;
   // o ranking é sempre de uma pelada; em "minhas", vazio = todas
-  const group = chosen ?? (aba === "peladas" ? groups[0] : undefined);
+  const group = chosen ?? (aba === "peladas" || !several ? groups[0] : undefined);
   const athleteId = group && athleteIn.get(group.id);
 
   // dias de fut da pelada escolhida em que eu fui
@@ -131,14 +133,16 @@ export default async function StatsPage({ searchParams }: PageProps<"/estatistic
         ) : (
           <>
             <div className="relative grid grid-cols-2 gap-3">
-              <FiltroSelect
-                label="Pelada"
-                value={group?.id ?? ""}
-                options={[
-                  ...(aba === "minhas" ? [{ value: "", label: "Todas", href: hrefFor({ ...filters, pelada: undefined, dia: undefined }) }] : []),
-                  ...groups.map((g) => ({ value: g.id, label: g.name, href: hrefFor({ ...filters, pelada: g.id, dia: undefined }) })),
-                ]}
-              />
+              {several && (
+                <FiltroSelect
+                  label="Pelada"
+                  value={group?.id ?? ""}
+                  options={[
+                    ...(aba === "minhas" ? [{ value: "", label: "Todas", href: hrefFor({ ...filters, pelada: undefined, dia: undefined }) }] : []),
+                    ...groups.map((g) => ({ value: g.id, label: g.name, href: hrefFor({ ...filters, pelada: g.id, dia: undefined }) })),
+                  ]}
+                />
+              )}
               {group && (
                 <FiltroSelect
                   label="Dia de fut"
@@ -150,9 +154,9 @@ export default async function StatsPage({ searchParams }: PageProps<"/estatistic
                 />
               )}
 
-              {/* Ao lado da pelada; com o dia de fut na grade, desce para a linha de baixo.
+              {/* Ao lado do outro filtro; com pelada e dia na grade, desce para a linha de baixo.
                   A key fecha o painel depois de escolher. */}
-              <details key={hrefFor(filters)} className={cx("min-w-0", group && "col-span-2")}>
+              <details key={hrefFor(filters)} className={cx("min-w-0", several && group && "col-span-2")}>
                 <summary className="tipo-apoio flex cursor-pointer list-none flex-col gap-1.5 font-medium">
                   Filtros
                   <span className={cx(campoClass, "flex items-center justify-between gap-2 border-texto-apoio")}>
