@@ -38,6 +38,7 @@ const copias = {
   "logo/logo-branco.svg": `${saida}/logo-branco.svg`,
   "logo/logo-musgo.svg": `${saida}/logo-musgo.svg`,
   "icone/icone.svg": `${saida}/icone.svg`,
+  "icone/q-branco.svg": `${saida}/q-branco.svg`,
   "icone/icone-512.png": `${saida}/icone-512.png`,
   "icone/icone-android-maskable-512.png": `${saida}/icone-android-maskable-512.png`,
   "icone/icone-32.png": "src/app/icon.png",
