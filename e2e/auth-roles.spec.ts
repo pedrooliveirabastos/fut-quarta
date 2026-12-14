@@ -74,6 +74,7 @@ test("trocar senha exige a senha atual e passa a valer no próximo login", async
   // sai e entra com a nova; a antiga não funciona mais
   await page.goto("/perfil");
   await page.getByRole("button", { name: "Sair" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Sair" }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("Senha").fill(password);

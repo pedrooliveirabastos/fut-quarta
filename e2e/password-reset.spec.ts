@@ -45,6 +45,7 @@ test("esqueci minha senha: e-mail com link, nova senha e login", async ({ page }
   await expect(page).toHaveURL(/\/$/);
   await page.goto("/perfil");
   await page.getByRole("button", { name: "Sair" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Sair" }).click();
   await expect(page).toHaveURL(/\/login$/);
 
   // pede o link (o login não mostra o atalho enquanto não houver SMTP em produção)
