@@ -65,7 +65,9 @@ export async function removeMemberAction(groupId: string, userId: string): Promi
 }
 
 function memberError(code: string, message: string): ActionState {
-  return { ok: false, message: code === "23514" ? "A pelada precisa ter pelo menos um admin." : message };
+  if (code === "23514") return { ok: false, message: "A pelada precisa ter pelo menos um admin." };
+  if (code === "42501") return { ok: false, message: "Só o admin do sistema pode tirar um admin da pelada." };
+  return { ok: false, message };
 }
 
 // ------------------------------------------------------ admin do sistema ----
