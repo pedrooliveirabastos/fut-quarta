@@ -6,7 +6,7 @@ import { FiltroSelect } from "@/components/filtro-select";
 import type { NomeIcone } from "@/components/icone";
 import { ResumoAtleta } from "@/components/resumo-atleta";
 import { Conteudo, TopoPagina } from "@/components/topo-campo";
-import { cx } from "@/components/ui";
+import { campoClass, cx } from "@/components/ui";
 import { VerMais } from "@/components/ver-mais";
 import { requireUser, type SessionContext } from "@/lib/auth/session";
 import { formatDayShort, today } from "@/lib/datetime";
@@ -130,7 +130,7 @@ export default async function StatsPage({ searchParams }: PageProps<"/estatistic
           <p className="tipo-texto text-texto-apoio">Você ainda não está em nenhuma pelada.</p>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="relative grid grid-cols-2 gap-3">
               <FiltroSelect
                 label="Pelada"
                 value={group?.id ?? ""}
@@ -149,44 +149,44 @@ export default async function StatsPage({ searchParams }: PageProps<"/estatistic
                   ]}
                 />
               )}
-            </div>
 
-            {/* a key fecha o painel depois de escolher */}
-            <details key={hrefFor(filters)} className="rounded-2xl border-2 border-divisoria px-4">
-              <summary className="tipo-texto flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 font-semibold">
-                <span>
+              {/* Ao lado da pelada; com o dia de fut na grade, desce para a linha de baixo.
+                  A key fecha o painel depois de escolher. */}
+              <details key={hrefFor(filters)} className={cx("min-w-0", group && "col-span-2")}>
+                <summary className="tipo-apoio flex cursor-pointer list-none flex-col gap-1.5 font-medium">
                   Filtros
-                  <span className="tipo-apoio block font-medium text-texto-apoio">
-                    {[periodLabel, aba === "peladas" && metric.label].filter(Boolean).join(", ")}
+                  <span className={cx(campoClass, "flex items-center justify-between gap-2 border-texto-apoio")}>
+                    <span className="truncate">{[periodLabel, aba === "peladas" && metric.label].filter(Boolean).join(", ")}</span>
+                    <svg viewBox="0 0 20 12" className="h-2 w-3 shrink-0 text-musgo" aria-hidden>
+                      <path d="M2 2L10 10L18 2" fill="none" stroke="currentColor" strokeWidth="3" />
+                    </svg>
                   </span>
-                </span>
-                <svg viewBox="0 0 20 12" className="h-2.5 w-4 shrink-0 text-musgo" aria-hidden>
-                  <path d="M2 2L10 10L18 2" fill="none" stroke="currentColor" strokeWidth="3" />
-                </svg>
-              </summary>
-              <div className="flex flex-col gap-4 pb-4">
-                <FilterGroup title="Período">
-                  {day ? (
-                    <p className="tipo-apoio text-texto-apoio">Mostrando um dia de fut. Volte o dia para “Todos” para escolher o período.</p>
-                  ) : (
-                    PERIODS.map((p) => (
-                      <Link key={p.key} href={hrefFor({ ...filters, periodo: p.key })} scroll={false} aria-current={p.key === period ? "true" : undefined} className={chipClass(p.key === period)}>
-                        {p.label}
-                      </Link>
-                    ))
-                  )}
-                </FilterGroup>
-                {aba === "peladas" && (
-                  <FilterGroup title="Mostrar">
-                    {METRICS.map((m) => (
-                      <Link key={m.key} href={hrefFor({ ...filters, ordem: m.key })} scroll={false} aria-current={m.key === metric.key ? "true" : undefined} className={chipClass(m.key === metric.key)}>
-                        {m.label}
-                      </Link>
-                    ))}
+                </summary>
+                {/* abre por cima do conteúdo, na largura toda */}
+                <div className="absolute inset-x-0 top-full z-10 mt-2 flex flex-col gap-4 rounded-2xl border-2 border-musgo bg-branco p-4">
+                  <FilterGroup title="Período">
+                    {day ? (
+                      <p className="tipo-apoio text-texto-apoio">Mostrando um dia de fut. Volte o dia para “Todos” para escolher o período.</p>
+                    ) : (
+                      PERIODS.map((p) => (
+                        <Link key={p.key} href={hrefFor({ ...filters, periodo: p.key })} scroll={false} aria-current={p.key === period ? "true" : undefined} className={chipClass(p.key === period)}>
+                          {p.label}
+                        </Link>
+                      ))
+                    )}
                   </FilterGroup>
-                )}
-              </div>
-            </details>
+                  {aba === "peladas" && (
+                    <FilterGroup title="Mostrar">
+                      {METRICS.map((m) => (
+                        <Link key={m.key} href={hrefFor({ ...filters, ordem: m.key })} scroll={false} aria-current={m.key === metric.key ? "true" : undefined} className={chipClass(m.key === metric.key)}>
+                          {m.label}
+                        </Link>
+                      ))}
+                    </FilterGroup>
+                  )}
+                </div>
+              </details>
+            </div>
 
             {aba === "minhas" ? (
               <Mine
