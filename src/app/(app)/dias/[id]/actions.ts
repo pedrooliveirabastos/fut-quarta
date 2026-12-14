@@ -2,12 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 import { requirePeladaAdmin, requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { drawByTiers, drawRandom } from "@/lib/jornada/draw";
 import { getGames, getPresence } from "@/lib/jornada/data";
 import { nextMatchup } from "@/lib/jornada/rotation";
+import { sendNotifications } from "@/lib/notificacoes/enviar";
 import type { Result } from "@/components/use-action";
 
 // Toda ação confere o papel no servidor; o RLS no banco é a última barreira.
@@ -285,6 +287,8 @@ export async function closePeladaAction(peladaId: string): Promise<Result> {
   const { supabase } = await dayAdmin(peladaId);
   const { error } = await supabase.rpc("close_pelada", { p_pelada_id: id.parse(peladaId) });
   if (error?.code === "23514") return { ok: false, message: "Encerre a partida em andamento primeiro." };
+  // avisa quem jogou que a votação abriu, sem segurar a tela do admin
+  if (!error) after(() => sendNotifications(peladaId));
   return done(error);
 }
 

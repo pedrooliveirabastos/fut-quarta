@@ -49,6 +49,24 @@ não se repetem.
 Estatísticas têm duas abas: **Minhas** (só os seus números) e **Das peladas** (ranking), com filtro por
 pelada, dia de fut e período.
 
+## Notificações
+
+Push do próprio app (sem e-mail nem WhatsApp), para quem jogou o dia e tocou em **Ativar notificações**:
+
+- **votação aberta**, ao encerrar o dia, com o resumo dos seus números;
+- **lembrete**, faltando 2 horas, se ainda não votou no MVP ou no bagre.
+
+No iPhone (iOS 16.4+) só chega com o app adicionado à tela de início. Para ligar em um ambiente:
+
+1. Gere as chaves com `npx web-push generate-vapid-keys` e configure `NEXT_PUBLIC_VAPID_PUBLIC_KEY`,
+   `VAPID_PRIVATE_KEY` e `SUPABASE_SECRET_KEY` no servidor (e refaça o deploy).
+2. No **SQL Editor** do Supabase, informe o endereço do app para a tarefa agendada (a cada 5 minutos):
+
+```sql
+insert into private.config values ('app_url', 'https://seu-app.vercel.app')
+on conflict (key) do update set value = excluded.value;
+```
+
 Contas: frequência = dias em que jogou ÷ dias de fut desde que entrou na pelada; aproveitamento =
 vitórias ÷ partidas na linha (o ranking pede no mínimo 5); goleiro não ganha vitória nem derrota;
 convidado fica fora do ranking.
@@ -66,8 +84,9 @@ convidado fica fora do ranking.
    captcha Turnstile opcional (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`).
 6. **Segredos**: nada de chaves no código. A *secret key* (`SUPABASE_SECRET_KEY`) fica só no servidor
    e só é usada em `src/lib/supabase/admin.ts`: achar o e-mail no login por nome, conferir se o nome
-   está livre e criar usuário (só o admin do sistema). As funções do banco que ela chama não são
-   executáveis por usuários.
+   está livre, criar usuário (só o admin do sistema) e enviar notificações. As funções do banco que
+   ela chama não são executáveis por usuários. `/api/notificacoes` é aberta: não recebe nem devolve
+   dados, e cada notificação sai uma única vez.
 
 ## Login
 
