@@ -64,8 +64,8 @@ export const resetPasswordSchema = z
   });
 
 export const signInSchema = z.object({
-  // nome ou e-mail: com "@" é e-mail
-  identifier: z.string().trim().min(1, "Informe seu nome ou e-mail").max(254),
+  // nome, apelido ou e-mail: com "@" é e-mail
+  identifier: z.string().trim().min(1, "Informe seu nome, apelido ou e-mail").max(254),
   password: z.string().min(1, "Informe a senha").max(72),
   captchaToken,
 });

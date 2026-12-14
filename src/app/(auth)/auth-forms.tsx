@@ -13,7 +13,7 @@ export function LoginForm({ nonce }: { nonce?: string }) {
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
       <Field
-        label="Nome ou e-mail"
+        label="Nome, apelido ou e-mail"
         name="identifier"
         autoComplete="username"
         autoCapitalize="none"
