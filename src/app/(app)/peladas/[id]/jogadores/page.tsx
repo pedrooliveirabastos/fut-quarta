@@ -62,7 +62,8 @@ export default async function PlayersPage({ params, searchParams }: PageProps<"/
                     titulo={r.name}
                     apoio={[r.role === "admin" ? "admin" : "jogador", phoneOf.get(r.userId)].filter(Boolean).join(", ")}
                     estado={
-                      r.userId !== session.userId ? (
+                      // tirar ou remover um admin é só com o admin do sistema
+                      r.userId !== session.userId && (r.role === "player" || session.isSystemAdmin) ? (
                         <MemberActions groupId={session.groupId} userId={r.userId} name={r.name} role={r.role} />
                       ) : undefined
                     }

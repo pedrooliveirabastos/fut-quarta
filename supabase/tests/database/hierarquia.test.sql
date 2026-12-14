@@ -4,7 +4,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(21);
+select plan(25);
 
 -- 5a admin do sistema · a1 admin da pelada · b1 jogador · c1 conta sem pelada
 insert into auth.users (id, email, raw_user_meta_data, aud, role)
@@ -43,6 +43,17 @@ select lives_ok($$ insert into public.group_members (group_id, user_id) values (
 select is((select count(*)::int from public.users_to_add(pg_temp.id('g'), 'hier c1')), 1, 'admin busca contas fora da pelada');
 select throws_ok($$ insert into private.system_admins values (pg_temp.uid('a1')) $$, '42501', null,
   'admin da pelada NÃO vira admin do sistema');
+
+-- só o admin do sistema tira um admin
+select throws_ok($$ update public.group_members set role = 'player' where group_id = pg_temp.id('g') and user_id = pg_temp.uid('5a') $$,
+  '42501', null, 'admin da pelada NÃO rebaixa outro admin');
+select throws_ok($$ delete from public.group_members where group_id = pg_temp.id('g') and user_id = pg_temp.uid('5a') $$,
+  '42501', null, 'admin da pelada NÃO remove outro admin');
+select pg_temp.login('5a');
+select lives_ok($$ update public.group_members set role = 'player' where group_id = pg_temp.id('g') and user_id = pg_temp.uid('a1') $$,
+  'admin do sistema rebaixa um admin');
+select lives_ok($$ update public.group_members set role = 'admin' where group_id = pg_temp.id('g') and user_id = pg_temp.uid('a1') $$,
+  'e promove de novo');
 
 -- jogador não administra; quem é de fora não vê
 select pg_temp.login('b1');

@@ -30,6 +30,7 @@ Há o **admin do sistema** e, **por pelada**, admin ou jogador (`group_members.r
 | Ver a pelada, o placar ao vivo e as estatísticas; votar | ✅ | ✅ | ✅ (todas) |
 | Criar dia de fut, presença, times, placar, encerrar | ❌ | ✅ | ✅ |
 | Vincular e remover jogadores, promover admin da pelada | ❌ | ✅ | ✅ |
+| Tirar o admin de alguém, ou remover um admin | ❌ | ❌ | ✅ |
 | Mudar as regras | ❌ | ✅ | ✅ |
 | Criar pelada e criar usuário | ❌ | ❌ | ✅ |
 
