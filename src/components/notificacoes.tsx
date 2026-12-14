@@ -5,6 +5,8 @@ import { removePushSubscriptionAction, savePushSubscriptionAction } from "@/app/
 import { buttonClass, FormMessage } from "./ui";
 
 const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+/** Marca neste aparelho de que a pessoa desativou no Perfil: a tela inicial não convida de novo. */
+const DESLIGADAS = "notificacoes-desligadas";
 
 type Estado = "carregando" | "desativado" | "ativado" | "bloqueado" | "instalar" | "sem-suporte";
 
@@ -20,6 +22,8 @@ async function currentSubscription() {
 /** Ao sair da conta, este aparelho para de receber as notificações dela. */
 export async function unsubscribeThisDevice() {
   try {
+    // ao sair da conta a marca não vale mais: quem entrar depois recebe o convite
+    localStorage.removeItem(DESLIGADAS);
     const subscription = await currentSubscription();
     if (!subscription) return;
     await removePushSubscriptionAction(subscription.endpoint);
@@ -46,7 +50,7 @@ async function detect(): Promise<Estado> {
 
 /**
  * completo: seção do Perfil, com o estado sempre visível.
- * convite: aviso na tela inicial, só para quem ainda pode ativar.
+ * convite: aviso na tela inicial, só para quem ainda pode ativar e não desativou.
  */
 export function Notificacoes({ variant = "completo" }: { variant?: "completo" | "convite" }) {
   const [estado, setEstado] = useState<Estado>("carregando");
@@ -75,6 +79,7 @@ export function Notificacoes({ variant = "completo" }: { variant?: "completo" | 
         applicationServerKey: publicKey,
       });
       if (!(await savePushSubscriptionAction(subscription.toJSON()))) throw new Error("não salvou");
+      localStorage.removeItem(DESLIGADAS);
       setEstado("ativado");
     } catch (error) {
       console.error(error);
@@ -87,12 +92,16 @@ export function Notificacoes({ variant = "completo" }: { variant?: "completo" | 
   async function desativar() {
     setBusy(true);
     await unsubscribeThisDevice();
+    localStorage.setItem(DESLIGADAS, "1");
     setEstado("desativado");
     setBusy(false);
   }
 
   if (!publicKey || estado === "carregando") return null;
-  if (variant === "convite" && estado !== "desativado" && estado !== "instalar") return null;
+  if (variant === "convite") {
+    if (estado !== "desativado" && estado !== "instalar") return null;
+    if (localStorage.getItem(DESLIGADAS)) return null;
+  }
 
   const texto = {
     desativado: "Receba no celular o aviso da votação e o lembrete antes de fechar.",
