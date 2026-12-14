@@ -18,7 +18,7 @@ async function signUp(page: Page, displayName: string, address: string) {
 async function login(page: Page, identifier: string, pass = password) {
   await page.context().clearCookies();
   await page.goto("/login");
-  await page.getByLabel("Nome ou e-mail").fill(identifier);
+  await page.getByLabel("Nome, apelido ou e-mail").fill(identifier);
   await page.getByLabel("Senha").fill(pass);
   await page.getByRole("button", { name: "Entrar" }).click();
 }
@@ -44,6 +44,14 @@ test("nome é único e serve para entrar, assim como o e-mail", async ({ page })
   await login(page, `joao login ${tag}`);
   await expect(page).toHaveURL(/\/$/);
   await login(page, email.toUpperCase());
+  await expect(page).toHaveURL(/\/$/);
+
+  // e pelo apelido, depois de trocado
+  await page.goto("/perfil/editar");
+  await page.getByLabel("Apelido").fill(`Joca ${tag}`);
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page.getByRole("status")).toBeVisible();
+  await login(page, `joca ${tag}`);
   await expect(page).toHaveURL(/\/$/);
 
   // senha errada e nome inexistente têm a MESMA resposta

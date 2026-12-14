@@ -82,6 +82,9 @@ export async function addGuestAction(peladaId: string, rawName: string): Promise
     .select("id")
     .single();
   if (error?.code === "23505") return { ok: false, message: "Esse convidado já existe. Escolha na lista." };
+  if (error?.code === "FQ001") {
+    return { ok: false, message: "Essa pessoa tem conta. Marque em Jogadores ou adicione em Jogadores na tela da pelada." };
+  }
   if (error || !data) return done(error);
   return setPresentAction(peladaId, data.id, true);
 }

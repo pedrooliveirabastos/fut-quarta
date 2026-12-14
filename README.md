@@ -90,7 +90,8 @@ convidado fica fora do ranking.
 
 ## Login
 
-Por **nome ou e-mail**. O nome é único, ignorando maiúsculas, acentos e espaços repetidos.
+Por **nome, apelido ou e-mail**. Nomes e apelidos são únicos, ignorando maiúsculas, acentos e espaços
+repetidos. Convidado não pode usar o nome nem o apelido de uma conta.
 
 ## Rodando
 
