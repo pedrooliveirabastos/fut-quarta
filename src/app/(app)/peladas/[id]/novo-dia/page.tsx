@@ -14,9 +14,11 @@ export default async function NewDayPage({ params }: PageProps<"/peladas/[id]/no
   if (!uuidSchema.safeParse(id).success) notFound();
   const session = await requirePeladaAdmin(id);
   const supabase = await createClient();
-  const first = nextWednesday(today());
+  const hoje = today();
+  const first = nextWednesday(hoje);
 
-  const { data, error } = await supabase.from("peladas").select("day").eq("group_id", session.groupId).gte("day", first);
+  // todos os dias da pelada: o calendário marca os que já têm fut
+  const { data, error } = await supabase.from("peladas").select("day").eq("group_id", session.groupId);
   if (error) throw new Error("Falha ao carregar os dias de fut", { cause: error });
 
   // pula as quartas que já têm fut
@@ -28,7 +30,7 @@ export default async function NewDayPage({ params }: PageProps<"/peladas/[id]/no
     <>
       <TopoPagina titulo="Novo dia de fut" voltar={{ href: `/peladas/${session.groupId}`, label: session.groupName }} />
       <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col px-tela pt-6 pb-8">
-        <NewDayForm groupId={session.groupId} suggested={suggested} />
+        <NewDayForm groupId={session.groupId} suggested={suggested} today={hoje} taken={[...taken]} />
       </div>
     </>
   );

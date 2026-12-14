@@ -56,20 +56,30 @@ test("admin do sistema cria a pelada, vincula o jogador e marca o fut", async ({
   await page.goto(peladaUrl);
   await page.getByRole("link", { name: "Novo dia de fut" }).click();
   await expect(page.getByText(/^Quarta, \d{2}\/\d{2}$/)).toBeVisible(); // sugestão
-  const suggested = await page.getByLabel("Trocar data").inputValue();
+  const suggested = await page.locator('input[name="day"]').inputValue();
   await page.getByRole("button", { name: "Criar dia" }).click();
   await expect(page).toHaveURL(/\/dias\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name: /^Fut de \d{2}\/\d{2}$/ })).toBeVisible();
 
-  // a próxima sugestão pula a quarta ocupada; repetir a data é recusado
+  // a próxima sugestão pula a quarta ocupada, que fica bloqueada no calendário
   await page.goto(`${peladaUrl}/novo-dia`);
-  await expect(page.getByLabel("Trocar data")).not.toHaveValue(suggested);
-  await page.getByLabel("Trocar data").fill(suggested);
-  await page.getByRole("button", { name: "Criar dia" }).click();
-  await expect(page.getByText("Já existe um fut nesse dia.")).toBeVisible();
+  const chosen = page.locator('input[name="day"]');
+  await expect(chosen).not.toHaveValue(suggested);
+  const next = await chosen.inputValue();
+  await page.getByRole("button", { name: /Trocar/ }).click();
+  const calendar = page.getByRole("group", { name: "Calendário" });
+  // volta até o mês do dia já ocupado
+  const month = (day: string) => Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7));
+  for (let i = month(next); i > month(suggested); i--) await calendar.getByRole("button", { name: "Mês anterior" }).click();
+  const busy = calendar.locator(`[data-day="${suggested}"]`);
+  await expect(busy).toHaveAttribute("aria-disabled", "true");
+  await busy.click({ force: true });
+  await expect(chosen).toHaveValue(next);
 
-  // um dia antigo vai para "Anteriores"
-  await page.getByLabel("Trocar data").fill("2026-11-25");
+  // um dia antigo vai para "Anteriores" (o seletor abre no mês do dia escolhido)
+  for (let i = month(suggested); i > month("2026-11-25"); i--) await calendar.getByRole("button", { name: "Mês anterior" }).click();
+  await calendar.locator('[data-day="2026-11-25"]').click();
+  await expect(calendar).toHaveCount(0);
   await expect(page.getByText("Quarta, 25/11")).toBeVisible();
   await page.getByRole("button", { name: "Criar dia" }).click();
   await expect(page).toHaveURL(/\/dias\/[0-9a-f-]{36}$/);
