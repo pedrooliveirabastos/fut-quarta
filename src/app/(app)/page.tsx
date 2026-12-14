@@ -61,7 +61,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
 
   return (
     <>
-      <TopoPagina titulo={only ? only.groupName : "Peladas"} />
+      <TopoPagina titulo={only ? only.groupName : "Peladas"} menor={!!only} />
 
       <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-6 px-tela pt-6">
         {pendingVote && (

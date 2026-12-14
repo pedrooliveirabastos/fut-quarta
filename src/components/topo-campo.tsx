@@ -47,16 +47,19 @@ export function TopoPagina({
   titulo,
   voltar,
   children,
+  menor = false,
 }: {
   titulo: ReactNode;
   voltar?: { href: string; label: string };
   children?: ReactNode;
+  /** Título um degrau abaixo, para nomes (o da pelada). */
+  menor?: boolean;
 }) {
   return (
     <div className="sobre-musgo overflow-hidden bg-musgo pt-safe text-branco">
       <div className="mx-auto flex w-full max-w-[480px] flex-col items-start px-tela pt-4 pb-6">
         {voltar ? <Voltar {...voltar} /> : <Logo className="w-28" />}
-        <h1 className="tipo-abertura mt-8">{titulo}</h1>
+        <h1 className={`${menor ? "tipo-time" : "tipo-abertura"} mt-8`}>{titulo}</h1>
         {children}
       </div>
       <MeioCampo />

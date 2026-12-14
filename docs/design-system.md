@@ -51,7 +51,7 @@ A confirmar com o designer. Até lá, repita o mesmo desenho.
 
 - **Campo de formulário:** borda de 1px em texto de apoio, cantos de 12px, 44px de altura. Com erro, borda quase preta de 2px.
 - **Botão compacto** (dentro de linha de lista): 44px, Archivo 600 de 15px, borda musgo.
-- **Barra de navegação:** branca, ícones musgo; aba atual com traço musgo de 3px e nome em musgo 600.
+- **Nome da pelada no topo:** `tipo-time` (32px), um degrau abaixo do título das outras telas.\n- **Barra de navegação:** branca, ícones musgo; aba atual com traço musgo de 3px e nome em musgo 600.
 - **Círculo do número:** centralizado (no SVG do pacote ele fica à direita), com as mesmas medidas.
 - **Confirmar algo que apaga dados:** na própria seção, sem janela: aviso em peso 600 dizendo o que será apagado, botão com o verbo ("Apagar e salvar") e "Cancelar" secundário.
 - **Confirmar a saída da conta:** folha na base da tela, com borda musgo e sem escurecer o fundo: botão principal "Sair" e secundário "Cancelar" ([sair-button.tsx](../src/components/sair-button.tsx)).
