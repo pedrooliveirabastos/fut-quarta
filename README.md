@@ -15,30 +15,42 @@ App (web + PWA) para organizar o futebol dos amigos: peladas, placar ao vivo, vo
 Toda tela segue o [design system](docs/design-system.md), baseado no pacote em `id-visual/`.
 `npm run identidade` regenera logo e ícones a partir do pacote.
 
+## Hierarquia
+
+**Pelada** (o grupo) → **dia de fut** (uma data) → **partida**.
+
+No banco os nomes são outros: `groups` é a pelada, `peladas` é o dia de fut e `games` é a partida.
+
 ## Papéis
 
-O papel é **por grupo** (`group_members.role`), já preparado para vários grupos:
+Há o **admin do sistema** e, **por pelada**, admin ou jogador (`group_members.role`).
 
-| Ação | Jogador | Admin |
-|---|---|---|
-| Ver peladas, placar ao vivo e estatísticas | ✅ | ✅ |
-| Votar no MVP e no bagre (quem jogou) | ✅ | ✅ |
-| Criar pelada, presença, convidados e times | ❌ | ✅ |
-| Controlar o placar, corrigir partidas, encerrar o dia | ❌ | ✅ |
-| Mudar as regras do fut | ❌ | ✅ |
-| Promover/rebaixar admin | ❌ | ✅ (o grupo nunca fica sem admin) |
+| Ação | Jogador | Admin da pelada | Admin do sistema |
+|---|---|---|---|
+| Ver a pelada, o placar ao vivo e as estatísticas; votar | ✅ | ✅ | ✅ (todas) |
+| Criar dia de fut, presença, times, placar, encerrar | ❌ | ✅ | ✅ |
+| Vincular e remover jogadores, promover admin da pelada | ❌ | ✅ | ✅ |
+| Mudar as regras | ❌ | ✅ | ✅ |
+| Criar pelada e criar usuário | ❌ | ❌ | ✅ |
 
-Todo cadastro novo entra no grupo padrão como **jogador**. O admin também joga.
+Qualquer pessoa pode se cadastrar; a conta nasce sem pelada até um admin vinculá-la. Nome e apelido
+não se repetem.
 
-## Como funciona uma pelada
+## Como funciona
 
-1. O admin cria o dia, marca quem foi (cadastrados e convidados) e quem é goleiro.
-2. Monta os times: sorteio, tiers (do melhor para o pior) ou na mão. Goleiro fica fora.
-3. Joga pelo placar ao vivo: gol, assistência, pênalti defendido, substituição. Quem ganha fica.
-4. Encerra a pelada, o que abre a votação por 24 horas. O voto é secreto.
+1. O admin do sistema cria a pelada (e vira admin dela) e vincula os jogadores.
+2. O admin cria o dia de fut, marca quem foi (jogadores e convidados) e quem é goleiro. O dia copia
+   as regras da pelada, que podem ser ajustadas até a primeira partida.
+3. Monta os times: sorteio, tiers (do melhor para o pior) ou na mão. Goleiro fica fora.
+4. Joga pelo placar ao vivo: gol, assistência, pênalti defendido, substituição. Quem ganha fica.
+5. Encerra o dia, o que abre a votação por 24 horas. O voto é secreto.
 
-Contas das estatísticas: aproveitamento = vitórias ÷ partidas na linha (o ranking pede no mínimo 5);
-goleiro não ganha vitória nem derrota; convidado fica fora do ranking geral.
+Estatísticas têm duas abas: **Minhas** (só os seus números) e **Das peladas** (ranking), com filtro por
+pelada, dia de fut e período.
+
+Contas: frequência = dias em que jogou ÷ dias de fut desde que entrou na pelada; aproveitamento =
+vitórias ÷ partidas na linha (o ranking pede no mínimo 5); goleiro não ganha vitória nem derrota;
+convidado fica fora do ranking.
 
 ## Segurança (camadas)
 
@@ -52,8 +64,9 @@ goleiro não ganha vitória nem derrota; convidado fica fora do ranking geral.
 5. **Auth**: senha mín. 8 com letras e números, e-mail único, rate limit do Supabase,
    captcha Turnstile opcional (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`).
 6. **Segredos**: nada de chaves no código. A *secret key* (`SUPABASE_SECRET_KEY`) fica só no servidor
-   e tem um único uso, em `src/lib/supabase/admin.ts`: achar o e-mail no login por nome e conferir
-   se o nome está livre. As funções do banco que ela chama não são executáveis por usuários.
+   e só é usada em `src/lib/supabase/admin.ts`: achar o e-mail no login por nome, conferir se o nome
+   está livre e criar usuário (só o admin do sistema). As funções do banco que ela chama não são
+   executáveis por usuários.
 
 ## Login
 
@@ -78,7 +91,7 @@ npx supabase test db --remote          # testes de RLS (rodam em transação, co
 Local (Docker): `npx supabase start`, `npx supabase db reset`, `npx supabase test db`.
 Testes das regras de sorteio e rodízio: `npm test`.
 
-### Primeiro admin
+### Primeiro admin do sistema
 
 Crie a conta pelo site e rode no **SQL Editor** do Supabase:
 
@@ -111,7 +124,7 @@ telas e o fluxo continuam no código. Para reativar, faça os passos abaixo e de
 src/
   proxy.ts                 CSP + renovação de sessão + redirecionamento
   app/(auth)/              login, cadastro, actions de auth
-  app/(app)/               área logada: peladas, estatísticas, perfil, jogadores
+  app/(app)/               área logada: peladas, dias, estatísticas, perfil, usuários
   lib/jornada/             sorteio, rodízio, períodos e leitura das peladas
   lib/supabase/            client do servidor + tipos gerados
   lib/auth/session.ts      getSession / requireUser / requireAdmin

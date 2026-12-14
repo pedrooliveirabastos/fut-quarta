@@ -15,6 +15,11 @@ const nextConfig: NextConfig = {
   // renderização dinâmica, e todas as telas dependem da sessão do usuário.
   poweredByHeader: false,
   reactStrictMode: true,
+  env: {
+    // Versão do deploy, gravada no build (no navegador e no servidor). O aviso de
+    // versão nova compara a do app aberto com a que está no ar (/api/versao).
+    NEXT_PUBLIC_APP_VERSION: process.env.VERCEL_DEPLOYMENT_ID || process.env.VERCEL_GIT_COMMIT_SHA || "dev",
+  },
   experimental: {
     // Cache de navegação no navegador: tela já visitada é reaproveitada por 30s
     // (trocar de aba e voltar sem ir ao servidor). Continua atual porque toda

@@ -17,6 +17,23 @@ export function addDays(day: string, days: number): string {
   return toDay(date);
 }
 
+/** Mesmo dia em outro mês; 31/01 + 1 mês vira o último dia de fevereiro. */
+export function addMonths(day: string, months: number): string {
+  const [year, month, date] = day.split("-").map(Number);
+  const last = new Date(Date.UTC(year, month + months, 0)).getUTCDate();
+  return toDay(new Date(Date.UTC(year, month - 1 + months, Math.min(date, last), 12)));
+}
+
+/** Células de um mês ("AAAA-MM") começando no domingo; null = espaço antes do dia 1. */
+export function monthDays(month: string): (string | null)[] {
+  const first = `${month}-01`;
+  const blanks: null[] = Array(asDate(first).getUTCDay()).fill(null);
+  const next = addMonths(first, 1);
+  const days: string[] = [];
+  for (let day = first; day < next; day = addDays(day, 1)) days.push(day);
+  return [...blanks, ...days];
+}
+
 /** A quarta-feira de `day` em diante (o próprio dia, se for quarta). */
 export function nextWednesday(day: string): string {
   return addDays(day, (3 - asDate(day).getUTCDay() + 7) % 7);
@@ -24,6 +41,12 @@ export function nextWednesday(day: string): string {
 
 const format = (day: string, options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC", ...options }).format(asDate(day));
+
+/** "Dezembro 2026" */
+export function formatMonth(month: string): string {
+  const day = `${month}-01`;
+  return `${capitalize(format(day, { month: "long" }))} ${month.slice(0, 4)}`;
+}
 
 /** "16/12" */
 export function formatDayMonth(day: string): string {

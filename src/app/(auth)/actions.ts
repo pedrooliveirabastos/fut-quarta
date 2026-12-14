@@ -11,7 +11,7 @@ import {
 } from "@/lib/validation/schemas";
 import { fromZodError, pickValues, type ActionState } from "@/lib/action-state";
 
-const NAME_TAKEN: ActionState = { ok: false, fieldErrors: { displayName: ["Esse nome já existe. Escolha outro."] } };
+const NAME_TAKEN: ActionState = { ok: false, fieldErrors: { displayName: ["Esse nome ou apelido já existe. Escolha outro."] } };
 
 export async function signUpAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const result = await signUp(formData);

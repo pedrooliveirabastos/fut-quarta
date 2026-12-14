@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireAdmin, requireUser } from "@/lib/auth/session";
+import { requirePeladaAdmin, requireSystemAdmin, requireUser } from "@/lib/auth/session";
+import { createUser } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { fromZodError, pickValues, type ActionState } from "@/lib/action-state";
 import {
@@ -11,16 +12,17 @@ import {
   phoneSchema,
   rulesSchema,
   roleSchema,
+  signUpSchema,
   uuidSchema,
 } from "@/lib/validation/schemas";
 
 // Regra: TODA action revalida a sessão e o papel no servidor, e o RLS no
 // banco é a última barreira. Nunca confie em dados escondidos na tela.
 
-// ---------------------------------------------------------------- admin ----
+// ------------------------------------------------------- admin da pelada ----
 
-export async function setMemberRoleAction(userId: string, role: string): Promise<ActionState> {
-  const session = await requireAdmin();
+export async function setMemberRoleAction(groupId: string, userId: string, role: string): Promise<ActionState> {
+  const session = await requirePeladaAdmin(uuidSchema.parse(groupId));
   const uid = uuidSchema.parse(userId);
   const newRole = roleSchema.parse(role);
 
@@ -31,17 +33,63 @@ export async function setMemberRoleAction(userId: string, role: string): Promise
     .eq("group_id", session.groupId)
     .eq("user_id", uid);
 
-  if (error) {
-    return {
-      ok: false,
-      message:
-        error.code === "23514"
-          ? "O grupo precisa ter pelo menos um admin."
-          : "Não foi possível alterar o papel. Tente de novo.",
-    };
-  }
-  revalidatePath("/jogadores");
+  if (error) return memberError(error.code, "Não foi possível alterar o papel. Tente de novo.");
+  revalidatePath("/", "layout");
   return { ok: true };
+}
+
+export async function addMemberAction(groupId: string, userId: string): Promise<ActionState> {
+  const session = await requirePeladaAdmin(uuidSchema.parse(groupId));
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("group_members")
+    .insert({ group_id: session.groupId, user_id: uuidSchema.parse(userId) });
+  // 23505: outro admin já vinculou
+  if (error && error.code !== "23505") return { ok: false, message: "Não foi possível adicionar. Tente de novo." };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** Tira da pelada. O histórico dele nas partidas continua. */
+export async function removeMemberAction(groupId: string, userId: string): Promise<ActionState> {
+  const session = await requirePeladaAdmin(uuidSchema.parse(groupId));
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("group_members")
+    .delete()
+    .eq("group_id", session.groupId)
+    .eq("user_id", uuidSchema.parse(userId));
+  if (error) return memberError(error.code, "Não foi possível remover. Tente de novo.");
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+function memberError(code: string, message: string): ActionState {
+  return { ok: false, message: code === "23514" ? "A pelada precisa ter pelo menos um admin." : message };
+}
+
+// ------------------------------------------------------ admin do sistema ----
+
+export async function createUserAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireSystemAdmin();
+  const values = pickValues(formData, ["displayName", "email"]);
+  const parsed = signUpSchema.safeParse({
+    displayName: formData.get("displayName"),
+    email: formData.get("email"),
+    password: formData.get("password"),
+  });
+  if (!parsed.success) return { ...fromZodError(parsed.error), values };
+
+  const result = await createUser(parsed.data);
+  if (result === "name_taken") {
+    return { ok: false, fieldErrors: { displayName: ["Esse nome ou apelido já existe. Escolha outro."] }, values };
+  }
+  if (result === "email_taken") return { ok: false, fieldErrors: { email: ["Este e-mail já está cadastrado"] }, values };
+  if (result !== "ok") {
+    return { ok: false, message: "Não foi possível criar o usuário. Confira a chave do servidor.", values };
+  }
+  revalidatePath("/usuarios");
+  return { ok: true, message: `Usuário ${parsed.data.displayName} criado. Passe a senha provisória para a pessoa.` };
 }
 
 // --------------------------------------------------------------- jogador ----
@@ -134,20 +182,40 @@ async function updateProfile(formData: FormData): Promise<ActionState> {
 
 // ---------------------------------------------------------------- regras ----
 
-export async function saveRulesAction(input: unknown): Promise<{ ok: boolean; message?: string }> {
-  const session = await requireAdmin();
+type Saved = { ok: boolean; message?: string };
+const columns = (rules: z.infer<typeof rulesSchema>) => ({
+  duration_min: rules.durationMin,
+  goal_limit: rules.goalLimit,
+  first_goal_limit: rules.firstGoalLimit,
+  tie_rule: rules.tieRule,
+});
+
+/** Modelo da pelada: vale para os dias criados daqui para frente. */
+export async function saveRulesAction(groupId: string, input: unknown): Promise<Saved> {
+  const session = await requirePeladaAdmin(uuidSchema.parse(groupId));
   const parsed = rulesSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Confira os valores." };
 
   const supabase = await createClient();
-  const { error } = await supabase.from("group_rules").upsert({
-    group_id: session.groupId,
-    duration_min: parsed.data.durationMin,
-    goal_limit: parsed.data.goalLimit,
-    first_goal_limit: parsed.data.firstGoalLimit,
-    tie_rule: parsed.data.tieRule,
-  });
+  const { error } = await supabase.from("group_rules").upsert({ group_id: session.groupId, ...columns(parsed.data) });
   if (error) return { ok: false, message: "Não foi possível salvar. Tente de novo." };
-  revalidatePath("/perfil/regras");
+  revalidatePath("/", "layout");
+  return { ok: true, message: "Regras salvas!" };
+}
+
+/** Cópia de um dia, ajustável até a primeira partida. */
+export async function saveDayRulesAction(dayId: string, input: unknown): Promise<Saved> {
+  const id = uuidSchema.parse(dayId);
+  const supabase = await createClient();
+  const day = await supabase.from("peladas").select("group_id").eq("id", id).maybeSingle();
+  if (!day.data) return { ok: false, message: "Dia não encontrado." };
+  await requirePeladaAdmin(day.data.group_id);
+  const parsed = rulesSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Confira os valores." };
+
+  const { error } = await supabase.from("peladas").update(columns(parsed.data)).eq("id", id);
+  if (error?.code === "23514") return { ok: false, message: "O jogo já começou: as regras do dia não mudam mais." };
+  if (error) return { ok: false, message: "Não foi possível salvar. Tente de novo." };
+  revalidatePath("/", "layout");
   return { ok: true, message: "Regras salvas!" };
 }

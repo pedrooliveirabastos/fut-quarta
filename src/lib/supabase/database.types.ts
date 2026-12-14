@@ -3,7 +3,25 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 
 export type Database = {
   
-  "public": {
+  "graphql_public": {
+          Tables: {
+            [_ in never]: never
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "graphql":
+{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        },"public": {
           Tables: {
             "athletes": {
                   Row: {
@@ -249,14 +267,14 @@ isOneToOne: false
                   ]
                 },"peladas": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"day": string,"group_id": string,"id": string,"status": Database["public"]['Enums']["pelada_status"],"team_count": number,"updated_at": string,"voting_closes_at": string | null
+                    "created_at": string,"created_by": string | null,"day": string,"duration_min": number,"first_goal_limit": number,"goal_limit": number,"group_id": string,"id": string,"status": Database["public"]['Enums']["pelada_status"],"team_count": number,"tie_rule": string,"updated_at": string,"voting_closes_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"day": string,"group_id": string,"id"?: string,"status"?: Database["public"]['Enums']["pelada_status"],"team_count"?: number,"updated_at"?: string,"voting_closes_at"?: string | null
+                    "created_at"?: string,"created_by"?: string | null,"day": string,"duration_min"?: number,"first_goal_limit"?: number,"goal_limit"?: number,"group_id": string,"id"?: string,"status"?: Database["public"]['Enums']["pelada_status"],"team_count"?: number,"tie_rule"?: string,"updated_at"?: string,"voting_closes_at"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"day"?: string,"group_id"?: string,"id"?: string,"status"?: Database["public"]['Enums']["pelada_status"],"team_count"?: number,"updated_at"?: string,"voting_closes_at"?: string | null
+                    "created_at"?: string,"created_by"?: string | null,"day"?: string,"duration_min"?: number,"first_goal_limit"?: number,"goal_limit"?: number,"group_id"?: string,"id"?: string,"status"?: Database["public"]['Enums']["pelada_status"],"team_count"?: number,"tie_rule"?: string,"updated_at"?: string,"voting_closes_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -379,7 +397,12 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "athlete_stats":
+            "athlete_days":
+{ Args: { "p_from"?: string,"p_group_id": string,"p_pelada_id"?: string,"p_to"?: string }; Returns: {
+              "athlete_id": string,"days": number,"eligible_days": number
+            }[]
+                           },
+"athlete_stats":
 { Args: { "p_from"?: string,"p_group_id": string,"p_pelada_id"?: string,"p_to"?: string }; Returns: {
               "assists": number,"athlete_id": string,"clean_sheets": number,"days": number,"draws": number,"field_games": number,"games": number,"goals": number,"is_guest": boolean,"losses": number,"name": string,"penalty_saves": number,"user_id": string,"wins": number
             }[]
@@ -392,11 +415,17 @@ isOneToOne: false
 "close_pelada":
 { Args: { "p_pelada_id": string }; Returns: undefined
                            },
+"create_group":
+{ Args: { "p_name": string }; Returns: string
+                           },
 "display_name_taken":
 { Args: { "p_name": string }; Returns: boolean
                            },
 "end_game":
 { Args: { "p_game_id": string }; Returns: undefined
+                           },
+"is_system_admin":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "login_email":
 { Args: { "p_name": string }; Returns: string
@@ -409,6 +438,11 @@ isOneToOne: false
                            },
 "toggle_timer":
 { Args: { "p_game_id": string }; Returns: undefined
+                           },
+"users_to_add":
+{ Args: { "p_group_id": string,"p_limit"?: number,"p_search"?: string }; Returns: {
+              "display_name": string,"nickname": string,"user_id": string
+            }[]
                            }
           }
           Enums: {
@@ -526,7 +560,11 @@ export type CompositeTypes<
   : never
 
 export const Constants = {
-  "public": {
+  "graphql_public": {
+          Enums: {
+            
+          }
+        },"public": {
           Enums: {
             "group_role": ["admin", "player"],"match_status": ["open", "closed"],"pelada_status": ["open", "closed"]
           }
