@@ -23,7 +23,7 @@ export default async function PeladaPage({ params, searchParams }: PageProps<"/p
 
   return (
     <>
-      <TopoPagina titulo={session.groupName} voltar={{ href: "/", label: "Peladas" }} />
+      <TopoPagina titulo={session.groupName} menor voltar={{ href: "/", label: "Peladas" }} />
 
       <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-6 px-tela pt-6 pb-8">
         <DiasDaPelada session={session} shown={shown} href={`/peladas/${session.groupId}`} />
