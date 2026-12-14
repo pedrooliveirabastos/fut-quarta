@@ -7,7 +7,10 @@ export function Logo({ cor = "branco", className = "w-28" }: { cor?: "branco" | 
   );
 }
 
-/** Só o Q da marca, ao lado do título da página. Sempre branco, sobre musgo. */
+/**
+ * Só o Q da marca, na linha do título da página. Sempre branco, sobre musgo.
+ * O desenho ocupa 74% do quadro: a margem negativa de quem usa o encosta na borda.
+ */
 export function MarcaQ({ className }: { className: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element

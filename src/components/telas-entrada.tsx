@@ -39,9 +39,9 @@ export function TelaEntrada({ titulo, children }: { titulo: string; children: Re
     <>
       <div className="overflow-hidden bg-musgo pt-safe text-branco">
         <div className={`${coluna} flex flex-col gap-6 pt-6 pb-5`}>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between gap-4">
             <h1 className="tipo-tela">{titulo}</h1>
-            <MarcaQ className="size-8" />
+            <MarcaQ className="-mr-1 size-8" />
           </div>
         </div>
         <MeioCampo />
