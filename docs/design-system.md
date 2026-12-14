@@ -28,7 +28,7 @@ código. Se houver conflito, vale a identidade. Nomes e números do PDF são exe
 | Lista | `<Lista>` e `<LinhaLista>` ([lista.tsx](../src/components/lista.tsx)) |
 | Topo com meio-campo | `<MeioCampo>` dentro de um bloco `bg-musgo overflow-hidden` ([topo-campo.tsx](../src/components/topo-campo.tsx)) |
 | Ícone | `<Icone nome="gol" tamanho={32} />` ([icone.tsx](../src/components/icone.tsx)) |
-| Logo | `<Logo />` |
+| Logo | `<Logo />` (só no login). No topo das telas, `<MarcaQ />` ao lado do título |
 
 Em fundo musgo, marque o bloco com `sobre-musgo` para o foco de teclado ficar branco.
 

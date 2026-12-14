@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Logo } from "./logo";
+import { Logo, MarcaQ } from "./logo";
 import { MeioCampo } from "./topo-campo";
 
 const coluna = "mx-auto w-full max-w-[480px] px-tela";
@@ -33,14 +33,16 @@ export function Abertura({ titulo, children }: { titulo: string; children: React
   );
 }
 
-/** Demais telas de entrada (cadastro e senha): logo, título e meio-campo. */
+/** Demais telas de entrada (cadastro e senha): título com o Q e meio-campo. */
 export function TelaEntrada({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <>
       <div className="overflow-hidden bg-musgo pt-safe text-branco">
         <div className={`${coluna} flex flex-col gap-6 pt-6 pb-5`}>
-          <Logo className="w-28" />
-          <h1 className="tipo-tela">{titulo}</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="tipo-tela">{titulo}</h1>
+            <MarcaQ className="size-8" />
+          </div>
         </div>
         <MeioCampo />
       </div>

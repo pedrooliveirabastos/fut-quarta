@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Logo } from "./logo";
+import { MarcaQ } from "./logo";
 
 /** Topo musgo de toda tela com informação: título, apoio e o meio-campo. */
 export function Topo({
@@ -20,7 +20,10 @@ export function Topo({
     <div className="sobre-musgo overflow-hidden bg-musgo pt-safe text-branco">
       <div className="mx-auto w-full max-w-[480px] px-tela pt-4 pb-5 text-center">
         {voltar && <Voltar {...voltar} />}
-        <h1 className="tipo-tela first-letter:uppercase">{titulo}</h1>
+        <div className="flex items-center justify-center gap-2">
+          <h1 className="tipo-tela first-letter:uppercase">{titulo}</h1>
+          <MarcaQ className="size-8" />
+        </div>
         {children}
       </div>
       <MeioCampo numero={numero} legenda={legenda} />
@@ -40,8 +43,8 @@ export function Voltar({ href, label }: { href: string; label: string }) {
 }
 
 /**
- * Topo das telas da jornada: logo (telas com abas) ou link de voltar (telas de
- * dentro), título à esquerda e o meio-campo.
+ * Topo das telas da jornada: link de voltar (só nas telas de dentro), título à
+ * esquerda com o Q ao lado e o meio-campo.
  */
 export function TopoPagina({
   titulo,
@@ -58,8 +61,11 @@ export function TopoPagina({
   return (
     <div className="sobre-musgo overflow-hidden bg-musgo pt-safe text-branco">
       <div className="mx-auto flex w-full max-w-[480px] flex-col items-start px-tela pt-4 pb-6">
-        {voltar ? <Voltar {...voltar} /> : <Logo className="w-28" />}
-        <h1 className={`${menor ? "tipo-time" : "tipo-abertura"} mt-8`}>{titulo}</h1>
+        {voltar && <Voltar {...voltar} />}
+        <div className={`flex items-center gap-2 ${voltar ? "mt-4" : "mt-2"}`}>
+          <h1 className={menor ? "tipo-time" : "tipo-abertura"}>{titulo}</h1>
+          <MarcaQ className={menor ? "size-10" : "size-12"} />
+        </div>
         {children}
       </div>
       <MeioCampo />
