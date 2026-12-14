@@ -54,6 +54,7 @@ A confirmar com o designer. Até lá, repita o mesmo desenho.
 - **Barra de navegação:** branca, ícones musgo; aba atual com traço musgo de 3px e nome em musgo 600.
 - **Círculo do número:** centralizado (no SVG do pacote ele fica à direita), com as mesmas medidas.
 - **Confirmar algo que apaga dados:** na própria seção, sem janela: aviso em peso 600 dizendo o que será apagado, botão com o verbo ("Apagar e salvar") e "Cancelar" secundário.
+- **Confirmar a saída da conta:** folha na base da tela, com borda musgo e sem escurecer o fundo: botão principal "Sair" e secundário "Cancelar" ([sair-button.tsx](../src/components/sair-button.tsx)).
 - **Falha ao carregar ou sem acesso:** `<TelaEntrada>` com uma frase do que fazer e um botão ([error.tsx](../src/app/error.tsx)).
 - **Ícone `perfil`:** criado em `src/identidade/icones/`.
 
