@@ -37,8 +37,9 @@ test("admin do sistema cria a pelada, vincula o jogador e marca o fut", async ({
   const nav = page.getByRole("navigation", { name: "Navegação principal" });
   await expect(nav.getByRole("link")).toHaveText(["Peladas", "Estatísticas", "Perfil"]);
 
-  // ---- nova pelada
-  await page.getByRole("link", { name: "Nova pelada" }).click();
+  // ---- nova pelada: já existe a padrão, então o botão não aparece mais
+  await expect(page.getByRole("link", { name: "Nova pelada" })).toHaveCount(0);
+  await page.goto("/peladas/nova");
   await expect(nav).toHaveCount(0); // telas de dentro não mostram as abas
   await page.getByLabel("Nome da pelada").fill(`Pelada ${tag}`);
   await page.getByRole("button", { name: "Criar pelada" }).click();
@@ -86,14 +87,18 @@ test("admin do sistema cria a pelada, vincula o jogador e marca o fut", async ({
   await page.goto(peladaUrl);
   await expect(page.getByRole("heading", { name: "Anteriores" })).toBeVisible();
 
-  // ---- o jogador vê, mas não administra
+  // ---- com duas ou mais, o admin do sistema escolhe na lista
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: new RegExp(`Pelada ${tag}`) })).toBeVisible();
+
+  // ---- o jogador, que só tem uma, cai direto nela: vê, mas não administra
   await player.goto("/");
-  await player.getByRole("link", { name: new RegExp(`Pelada ${tag}`) }).click();
+  await expect(player.getByRole("heading", { name: `Pelada ${tag}` })).toBeVisible();
   await expect(player.getByRole("link", { name: /^Qua, 25\/11/ })).toBeVisible();
   await expect(player.getByRole("link", { name: "Novo dia de fut" })).toHaveCount(0);
   await expect(player.getByRole("link", { name: "Jogadores" })).toHaveCount(0);
   await player.goto(`${peladaUrl}/jogadores`);
-  await expect(player).toHaveURL(peladaUrl);
+  await expect(player).toHaveURL(/\/$/);
   for (const path of ["/peladas/nova", "/usuarios"]) {
     await player.goto(path);
     await expect(player).toHaveURL(/\/$/);

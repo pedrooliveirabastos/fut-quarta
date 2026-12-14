@@ -29,6 +29,8 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
   // o banco local acumula dados de execuções anteriores
   sql("delete from public.peladas");
   sql("delete from public.group_rules");
+  // só a pelada padrão: é com ela que a tela inicial mostra os dias direto
+  sql("delete from public.groups where slug <> 'fut-quarta'");
 
   const player = await (await browser.newContext()).newPage();
   await signUp(player, playerName, `boleiro.${run}@teste.com`);
@@ -39,10 +41,12 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
   await page.reload();
 
   // vincula o jogador à pelada padrão e marca o dia
-  await page.getByRole("link", { name: /^Fut de Quarta/ }).click();
+  await expect(page.getByRole("heading", { name: "Fut de Quarta" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Novo dia de fut" })).toBeVisible();
-  const grupoUrl = page.url();
+  await expect(page.getByRole("link", { name: "Nova pelada" })).toHaveCount(0);
   await page.getByRole("link", { name: "Jogadores" }).click();
+  await expect(page).toHaveURL(/\/jogadores$/);
+  const grupoUrl = page.url().replace(/\/jogadores$/, "");
   await page.getByLabel("Buscar por nome ou apelido").fill(playerName);
   await page.getByRole("button", { name: "Buscar" }).click();
   await page.getByRole("button", { name: `Adicionar ${playerName}` }).click();
@@ -167,7 +171,7 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
   await expect(page.getByRole("region", { name: "Frequência" })).toContainText("1 de 1 dia de fut");
   await page.getByRole("link", { name: "Das peladas" }).click();
   await expect(page).toHaveURL(/aba=peladas/);
-  await page.getByLabel("Pelada").selectOption({ label: "Fut de Quarta" });
+  await expect(page.getByLabel("Pelada", { exact: true })).toHaveCount(0); // uma só: sem filtro
   await expect(page.getByRole("link", { name: new RegExp(adminName) })).toBeVisible();
   await expect(page.getByText(guests[0])).toHaveCount(0);
   // só quem tem MVP aparece quando o filtro é MVP
@@ -196,5 +200,5 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
 
   // jogador não vê as telas de admin
   await player.goto(`${grupoUrl}/regras`);
-  await expect(player).toHaveURL(grupoUrl);
+  await expect(player).toHaveURL(/\/$/);
 });
