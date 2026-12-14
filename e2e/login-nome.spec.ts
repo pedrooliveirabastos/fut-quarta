@@ -5,7 +5,7 @@ const tag = String(run % 100000);
 const password = "senhaForte123";
 const name = `João Login ${tag}`;
 const email = `login.${run}@teste.com`;
-const taken = "Esse nome já existe. Escolha outro.";
+const taken = "Esse nome ou apelido já existe. Escolha outro.";
 
 async function signUp(page: Page, displayName: string, address: string) {
   await page.goto("/cadastro");
@@ -38,7 +38,7 @@ test("nome é único e serve para entrar, assim como o e-mail", async ({ page })
   await page.goto("/perfil/editar");
   await page.getByLabel("Nome", { exact: true }).fill(name.toUpperCase());
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
-  await expect(page.getByText(taken)).toBeVisible();
+  await expect(page.getByText("Esse nome já existe. Escolha outro.")).toBeVisible();
 
   // entra pelo nome (sem acento e em minúsculas) e pelo e-mail
   await login(page, `joao login ${tag}`);

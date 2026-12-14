@@ -1,114 +1,325 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AthleteCard } from "@/components/athlete-card";
+import { chipClass } from "@/components/chip";
+import { FiltroSelect } from "@/components/filtro-select";
 import type { NomeIcone } from "@/components/icone";
-import { Conteudo, MeioCampo } from "@/components/topo-campo";
+import { ResumoAtleta } from "@/components/resumo-atleta";
+import { Conteudo, TopoPagina } from "@/components/topo-campo";
 import { cx } from "@/components/ui";
-import { requireUser } from "@/lib/auth/session";
-import { today } from "@/lib/datetime";
+import { VerMais } from "@/components/ver-mais";
+import { requireUser, type SessionContext } from "@/lib/auth/session";
+import { formatDayShort, today } from "@/lib/datetime";
+import { getSummary } from "@/lib/jornada/estatisticas";
 import { parsePeriod, PERIODS, periodRange, winRate } from "@/lib/jornada/periods";
+import { PAGE_SIZE, shownCount } from "@/lib/paginacao";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Estatísticas" };
 
 const MIN_GAMES = 5;
 
-type Stat = { days: number; goals: number; assists: number; wins: number; field_games: number };
+type Row = {
+  id: string;
+  name: string;
+  games: number;
+  fieldGames: number;
+  wins: number;
+  goals: number;
+  assists: number;
+  days: number;
+  eligible: number;
+  mvp: number;
+  bagre: number;
+};
 
-const ORDERS: { key: string; label: string; icon: NomeIcone; value: (s: Stat) => number }[] = [
-  { key: "gols", label: "Gols", icon: "gol", value: (s) => s.goals },
-  { key: "assistencias", label: "Assistências", icon: "assistencia", value: (s) => s.assists },
-  { key: "frequencia", label: "Frequência", icon: "lista", value: (s) => s.days },
-  { key: "vitorias", label: "Vitórias", icon: "vitoria", value: (s) => s.wins },
-  { key: "aproveitamento", label: "Aproveitamento", icon: "vitoria", value: (s) => winRate(s.wins, s.field_games) },
+type Metric = {
+  key: string;
+  label: string;
+  icon: NomeIcone;
+  value: (r: Row) => number;
+  percent?: boolean;
+  /** Quem tem zero não aparece. */
+  onlyAboveZero?: boolean;
+};
+
+const METRICS: Metric[] = [
+  { key: "gols", label: "Gols", icon: "gol", value: (r) => r.goals, onlyAboveZero: true },
+  { key: "assistencias", label: "Assistências", icon: "assistencia", value: (r) => r.assists, onlyAboveZero: true },
+  { key: "mvp", label: "MVP", icon: "mvp", value: (r) => r.mvp, onlyAboveZero: true },
+  { key: "bagre", label: "Bagre", icon: "bagre", value: (r) => r.bagre, onlyAboveZero: true },
+  { key: "frequencia", label: "Frequência", icon: "assiduo", value: (r) => winRate(r.days, r.eligible), percent: true },
+  { key: "vitorias", label: "Vitórias", icon: "vitoria", value: (r) => r.wins },
+  { key: "aproveitamento", label: "Aproveitamento", icon: "vitoria", value: (r) => winRate(r.wins, r.fieldGames), percent: true },
 ];
+
+type Filters = { aba: "minhas" | "peladas"; pelada?: string; dia?: string; periodo: string; ordem: string };
+
+/** Endereço da tela com os filtros; o que está no padrão fica de fora. */
+function hrefFor(f: Filters, n?: number) {
+  const p = new URLSearchParams();
+  if (f.aba === "peladas") p.set("aba", f.aba);
+  if (f.pelada) p.set("pelada", f.pelada);
+  if (f.dia) p.set("dia", f.dia);
+  if (f.periodo !== "geral") p.set("periodo", f.periodo);
+  if (f.aba === "peladas" && f.ordem !== "gols") p.set("ordem", f.ordem);
+  if (n) p.set("n", String(n));
+  const query = p.toString();
+  return query ? `/estatisticas?${query}` : "/estatisticas";
+}
+
+const text = (value: unknown) => (typeof value === "string" ? value : undefined);
 
 export default async function StatsPage({ searchParams }: PageProps<"/estatisticas">) {
   const session = await requireUser();
   const query = await searchParams;
-  const period = parsePeriod(query.periodo);
-  const order = ORDERS.find((o) => o.key === query.ordem) ?? ORDERS[0];
-  const { from, to, label } = periodRange(period, today());
-
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("athlete_stats", { p_group_id: session.groupId, p_from: from, p_to: to });
-  if (error) throw new Error("Falha ao carregar as estatísticas", { cause: error });
 
-  const byRate = order.key === "aproveitamento";
-  const ranking = data
-    .filter((s) => !s.is_guest && (!byRate || s.field_games >= MIN_GAMES))
-    .sort((a, b) => order.value(b) - order.value(a) || b.games - a.games || a.name.localeCompare(b.name));
+  const [memberships, athletes] = await Promise.all([
+    supabase.from("group_members").select("group:groups!inner(id, name)").eq("user_id", session.userId),
+    supabase.from("athletes").select("id, group_id").eq("user_id", session.userId),
+  ]);
+  const failed = memberships.error ?? athletes.error;
+  if (failed) throw new Error("Falha ao carregar as suas peladas", { cause: failed });
+
+  const groups = memberships.data!.map((m) => m.group).sort((a, b) => a.name.localeCompare(b.name));
+  const athleteIn = new Map(athletes.data!.map((a) => [a.group_id, a.id]));
+
+  const aba = query.aba === "peladas" ? "peladas" : "minhas";
+  const chosen = groups.find((g) => g.id === query.pelada);
+  // o ranking é sempre de uma pelada; em "minhas", vazio = todas
+  const group = chosen ?? (aba === "peladas" ? groups[0] : undefined);
+  const athleteId = group && athleteIn.get(group.id);
+
+  // dias de fut da pelada escolhida em que eu fui
+  let days: { id: string; day: string }[] = [];
+  if (athleteId) {
+    const { data, error } = await supabase
+      .from("pelada_players")
+      .select("pelada:peladas!inner(id, day)")
+      .eq("athlete_id", athleteId)
+      .lte("pelada.day", today());
+    if (error) throw new Error("Falha ao carregar os dias de fut", { cause: error });
+    days = data.map((d) => d.pelada).sort((a, b) => b.day.localeCompare(a.day));
+  }
+  const day = days.find((d) => d.id === query.dia);
+
+  const metric = METRICS.find((m) => m.key === query.ordem) ?? METRICS[0];
+  const period = parsePeriod(text(query.periodo) ?? "geral");
+  const filters: Filters = { aba, pelada: chosen?.id, dia: day?.id, periodo: period, ordem: metric.key };
+  const range = periodRange(period, today());
+  const cut = day ? { dayId: day.id } : { from: range.from, to: range.to };
+
+  const tabClass = (active: boolean) =>
+    cx("tipo-texto flex min-h-14 flex-1 items-center justify-center border-b-[3px] font-semibold", active ? "border-musgo" : "border-divisoria text-texto-apoio");
+  const periodLabel = day ? formatDayShort(day.day) : PERIODS.find((p) => p.key === period)!.label;
 
   return (
     <>
-      <div className="sobre-musgo bg-musgo pt-safe text-branco">
-        <div className="mx-auto w-full max-w-[480px] px-tela pt-6 pb-6">
-          <h1 className="tipo-abertura">Estatísticas</h1>
-          <nav aria-label="Período" className="mt-6 flex flex-wrap gap-1.5">
-            {PERIODS.map((p) => (
-              <Link
-                key={p.key}
-                href={`/estatisticas?periodo=${p.key}&ordem=${order.key}`}
-                aria-current={p.key === period ? "page" : undefined}
-                className={cx(
-                  "inline-flex min-h-toque items-center rounded-full border-2 px-2.5 text-xs",
-                  p.key === period ? "border-folha bg-folha text-quase-preto" : "border-branco",
-                )}
-              >
-                {p.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
-        <MeioCampo />
-      </div>
+      <TopoPagina titulo="Estatísticas" />
+      <nav aria-label="Estatísticas" className="mx-auto flex w-full max-w-[480px]">
+        <Link href={hrefFor({ ...filters, aba: "minhas" })} aria-current={aba === "minhas" ? "page" : undefined} className={tabClass(aba === "minhas")}>
+          Minhas
+        </Link>
+        <Link href={hrefFor({ ...filters, aba: "peladas" })} aria-current={aba === "peladas" ? "page" : undefined} className={tabClass(aba === "peladas")}>
+          Das peladas
+        </Link>
+      </nav>
       <Conteudo>
-        <div className="flex items-start justify-between gap-3">
-          <p className="tipo-apoio flex min-h-toque items-center text-texto-apoio">{label}</p>
-          {/* a key fecha o menu depois de escolher */}
-          <details key={`${period}-${order.key}`} className="relative">
-            <summary className="tipo-texto flex min-h-toque cursor-pointer list-none items-center gap-2 font-semibold">
-              Ordenar: {order.label}
-              <svg viewBox="0 0 20 12" className="h-2.5 w-4 text-musgo" aria-hidden>
-                <path d="M2 2L10 10L18 2" fill="none" stroke="currentColor" strokeWidth="3" />
-              </svg>
-            </summary>
-            <ul className="absolute right-0 z-10 w-52 rounded-2xl border-2 border-musgo bg-branco py-1">
-              {ORDERS.map((o) => (
-                <li key={o.key}>
-                  <Link
-                    href={`/estatisticas?periodo=${period}&ordem=${o.key}`}
-                    className={cx("tipo-texto flex min-h-toque items-center px-4", o.key === order.key && "font-semibold")}
-                  >
-                    {o.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </details>
-        </div>
-        {byRate && <p className="tipo-apoio text-texto-apoio">Entra quem jogou pelo menos {MIN_GAMES} partidas na linha.</p>}
-        {ranking.length === 0 ? (
-          <p className="tipo-texto text-texto-apoio">Nenhum jogador com partidas neste período.</p>
+        {groups.length === 0 ? (
+          <p className="tipo-texto text-texto-apoio">Você ainda não está em nenhuma pelada.</p>
         ) : (
-          <ol className="flex flex-col gap-3 pb-6">
-            {ranking.map((s, i) => (
-              <li key={s.athlete_id}>
-                <Link href={`/estatisticas/${s.athlete_id}?periodo=${period}`} className="block">
-                  <AthleteCard
-                    position={i + 1}
-                    name={s.name}
-                    detail={`${s.games} ${s.games === 1 ? "partida" : "partidas"}${s.field_games ? `, ${winRate(s.wins, s.field_games)}%` : ", goleiro"}`}
-                    icon={order.icon}
-                    iconLabel={order.label}
-                    value={byRate ? `${order.value(s)}%` : order.value(s)}
-                  />
-                </Link>
-              </li>
-            ))}
-          </ol>
+          <>
+            <div className="grid grid-cols-2 gap-3">
+              <FiltroSelect
+                label="Pelada"
+                value={group?.id ?? ""}
+                options={[
+                  ...(aba === "minhas" ? [{ value: "", label: "Todas", href: hrefFor({ ...filters, pelada: undefined, dia: undefined }) }] : []),
+                  ...groups.map((g) => ({ value: g.id, label: g.name, href: hrefFor({ ...filters, pelada: g.id, dia: undefined }) })),
+                ]}
+              />
+              {group && (
+                <FiltroSelect
+                  label="Dia de fut"
+                  value={day?.id ?? ""}
+                  options={[
+                    { value: "", label: "Todos", href: hrefFor({ ...filters, pelada: group.id, dia: undefined }) },
+                    ...days.map((d) => ({ value: d.id, label: formatDayShort(d.day), href: hrefFor({ ...filters, pelada: group.id, dia: d.id }) })),
+                  ]}
+                />
+              )}
+            </div>
+
+            {/* a key fecha o painel depois de escolher */}
+            <details key={hrefFor(filters)} className="rounded-2xl border-2 border-divisoria px-4">
+              <summary className="tipo-texto flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 font-semibold">
+                <span>
+                  Filtros
+                  <span className="tipo-apoio block font-medium text-texto-apoio">
+                    {[periodLabel, aba === "peladas" && metric.label].filter(Boolean).join(", ")}
+                  </span>
+                </span>
+                <svg viewBox="0 0 20 12" className="h-2.5 w-4 shrink-0 text-musgo" aria-hidden>
+                  <path d="M2 2L10 10L18 2" fill="none" stroke="currentColor" strokeWidth="3" />
+                </svg>
+              </summary>
+              <div className="flex flex-col gap-4 pb-4">
+                <FilterGroup title="Período">
+                  {day ? (
+                    <p className="tipo-apoio text-texto-apoio">Mostrando um dia de fut. Volte o dia para “Todos” para escolher o período.</p>
+                  ) : (
+                    PERIODS.map((p) => (
+                      <Link key={p.key} href={hrefFor({ ...filters, periodo: p.key })} scroll={false} aria-current={p.key === period ? "true" : undefined} className={chipClass(p.key === period)}>
+                        {p.label}
+                      </Link>
+                    ))
+                  )}
+                </FilterGroup>
+                {aba === "peladas" && (
+                  <FilterGroup title="Mostrar">
+                    {METRICS.map((m) => (
+                      <Link key={m.key} href={hrefFor({ ...filters, ordem: m.key })} scroll={false} aria-current={m.key === metric.key ? "true" : undefined} className={chipClass(m.key === metric.key)}>
+                        {m.label}
+                      </Link>
+                    ))}
+                  </FilterGroup>
+                )}
+              </div>
+            </details>
+
+            {aba === "minhas" ? (
+              <Mine
+                entries={(group ? [group] : groups).flatMap((g) => {
+                  const id = athleteIn.get(g.id);
+                  return id ? [{ groupId: g.id, athleteId: id }] : [];
+                })}
+                cut={cut}
+              />
+            ) : (
+              <Ranking
+                session={session}
+                groupId={group!.id}
+                cut={cut}
+                metric={metric}
+                shown={shownCount(query.n)}
+                more={hrefFor(filters, shownCount(query.n) + PAGE_SIZE)}
+                period={period}
+              />
+            )}
+          </>
         )}
       </Conteudo>
+    </>
+  );
+}
+
+function FilterGroup({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div role="group" aria-label={title}>
+      <p className="tipo-apoio mb-2 font-medium">{title}</p>
+      <div className="flex flex-wrap gap-2">{children}</div>
+    </div>
+  );
+}
+
+type Cut = { dayId?: string; from?: string; to?: string };
+
+async function Mine({ entries, cut }: { entries: { groupId: string; athleteId: string }[]; cut: Cut }) {
+  return <ResumoAtleta summary={await getSummary(entries, cut)} />;
+}
+
+async function Ranking({
+  session,
+  groupId,
+  cut,
+  metric,
+  shown,
+  more,
+  period,
+}: {
+  session: SessionContext;
+  groupId: string;
+  cut: Cut;
+  metric: Metric;
+  shown: number;
+  more: string;
+  period: string;
+}) {
+  const supabase = await createClient();
+  const args = { p_group_id: groupId, p_from: cut.from, p_to: cut.to, p_pelada_id: cut.dayId };
+  const [athletes, stats, days, awards] = await Promise.all([
+    // convidado fica fora do ranking
+    supabase.from("athletes").select("id, name, user_id").eq("group_id", groupId).eq("is_guest", false),
+    supabase.rpc("athlete_stats", args),
+    supabase.rpc("athlete_days", args),
+    supabase.rpc("awards", args),
+  ]);
+  const error = athletes.error ?? stats.error ?? days.error ?? awards.error;
+  if (error) throw new Error("Falha ao carregar o ranking", { cause: error });
+
+  const statsOf = new Map(stats.data!.map((s) => [s.athlete_id, s]));
+  const daysOf = new Map(days.data!.map((d) => [d.athlete_id, d]));
+  const awardCount = (id: string, award: string) => awards.data!.filter((a) => a.athlete_id === id && a.award === award).length;
+
+  const byRate = metric.key === "aproveitamento";
+  const ranking = athletes
+    .data!.map((a): Row & { userId: string | null } => {
+      const s = statsOf.get(a.id);
+      const d = daysOf.get(a.id);
+      return {
+        id: a.id,
+        userId: a.user_id,
+        name: a.name,
+        games: s?.games ?? 0,
+        fieldGames: s?.field_games ?? 0,
+        wins: s?.wins ?? 0,
+        goals: s?.goals ?? 0,
+        assists: s?.assists ?? 0,
+        days: d?.days ?? 0,
+        eligible: d?.eligible_days ?? 0,
+        mvp: awardCount(a.id, "mvp"),
+        bagre: awardCount(a.id, "bagre"),
+      };
+    })
+    .filter((r) => {
+      if (metric.onlyAboveZero) return metric.value(r) > 0;
+      if (byRate) return r.fieldGames >= MIN_GAMES;
+      return r.games > 0;
+    })
+    .sort((a, b) => metric.value(b) - metric.value(a) || b.games - a.games || a.name.localeCompare(b.name));
+
+  const detail = (r: Row) =>
+    metric.key === "frequencia"
+      ? `${r.days} de ${r.eligible} ${r.eligible === 1 ? "dia" : "dias"}`
+      : `${r.games} ${r.games === 1 ? "partida" : "partidas"}, ${r.days} ${r.days === 1 ? "dia" : "dias"}`;
+  const detailQuery = new URLSearchParams({ periodo: period, ...(cut.dayId ? { dia: cut.dayId } : {}) });
+
+  return (
+    <>
+      {byRate && <p className="tipo-apoio text-texto-apoio">Entra quem jogou pelo menos {MIN_GAMES} partidas na linha.</p>}
+      {ranking.length === 0 ? (
+        <p className="tipo-texto text-texto-apoio">Ninguém para mostrar com esses filtros.</p>
+      ) : (
+        <ol className="flex flex-col gap-3">
+          {ranking.slice(0, shown).map((r, i) => (
+            <li key={r.id}>
+              <Link href={`/estatisticas/${r.id}?${detailQuery}`} className="block">
+                <AthleteCard
+                  position={i + 1}
+                  name={r.userId === session.userId ? `${r.name} (você)` : r.name}
+                  detail={detail(r)}
+                  icon={metric.icon}
+                  iconLabel={metric.label}
+                  value={metric.percent ? `${metric.value(r)}%` : metric.value(r)}
+                />
+              </Link>
+            </li>
+          ))}
+        </ol>
+      )}
+      {ranking.length > shown && <VerMais href={more} />}
+      <div className="pb-4" />
     </>
   );
 }

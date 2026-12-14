@@ -38,9 +38,20 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
   sql(`select private.bootstrap_admin('${email}')`);
   await page.reload();
 
-  await page.getByRole("link", { name: "Nova pelada" }).click();
-  await page.getByRole("button", { name: "Criar pelada" }).click();
-  await expect(page).toHaveURL(/\/peladas\/[0-9a-f-]{36}$/);
+  // vincula o jogador à pelada padrão e marca o dia
+  await page.getByRole("link", { name: /^Fut de Quarta/ }).click();
+  await expect(page.getByRole("link", { name: "Novo dia de fut" })).toBeVisible();
+  const grupoUrl = page.url();
+  await page.getByRole("link", { name: "Jogadores" }).click();
+  await page.getByLabel("Buscar por nome ou apelido").fill(playerName);
+  await page.getByRole("button", { name: "Buscar" }).click();
+  await page.getByRole("button", { name: `Adicionar ${playerName}` }).click();
+  await expect(page.getByLabel("Buscar por nome ou apelido")).toBeVisible();
+  await expect(page.getByRole("button", { name: `Adicionar ${playerName}` })).toHaveCount(0);
+  await page.goto(grupoUrl);
+  await page.getByRole("link", { name: "Novo dia de fut" }).click();
+  await page.getByRole("button", { name: "Criar dia" }).click();
+  await expect(page).toHaveURL(/\/dias\/[0-9a-f-]{36}$/);
   const peladaUrl = page.url();
 
   // ---- presença
@@ -118,7 +129,7 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
   await page.getByRole("button", { name: "Encerrar", exact: true }).click();
   await page.getByRole("button", { name: "Encerrar partida" }).click();
   await expect(page.getByRole("heading", { name: "Empate" })).toBeVisible();
-  await page.getByRole("link", { name: "Ver resumo da pelada" }).click();
+  await page.getByRole("link", { name: "Ver resumo do dia" }).click();
 
   // ---- resumo, correção e encerramento
   await expect(page.getByRole("link", { name: "Editar partida 1" })).toBeVisible();
@@ -127,11 +138,11 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
   await page.getByRole("group", { name: "Quem fez" }).getByRole("button", { name: playerName }).click();
   await page.getByRole("button", { name: "Confirmar gol" }).click();
   await expect(page.getByText("Time 1 0 x 1 Time 2")).toBeVisible();
-  await page.getByRole("link", { name: "Pelada", exact: true }).click();
+  await page.getByRole("link", { name: "Dia", exact: true }).click();
 
   await page.getByRole("link", { name: "Estatísticas do dia" }).click();
   await expect(page.getByText(adminName)).toBeVisible();
-  await page.getByRole("button", { name: "Encerrar pelada" }).click();
+  await page.getByRole("button", { name: "Encerrar o dia" }).click();
   await page.getByRole("button", { name: "Encerrar e abrir votação" }).click();
   await expect(page.getByRole("link", { name: "Votar no MVP e no bagre" })).toBeVisible();
 
@@ -151,10 +162,18 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
   await page.getByRole("button", { name: "Encerrar e mostrar resultado" }).click();
   await expect(page.getByRole("region", { name: "Prêmios" }).getByText("MVP")).toBeVisible();
 
-  // ---- estatísticas: convidado fica fora do ranking
-  await page.goto("/estatisticas?periodo=geral");
+  // ---- estatísticas: as minhas e o ranking (convidado fica fora)
+  await page.goto("/estatisticas");
+  await expect(page.getByRole("region", { name: "Frequência" })).toContainText("1 de 1 dia de fut");
+  await page.getByRole("link", { name: "Das peladas" }).click();
+  await expect(page).toHaveURL(/aba=peladas/);
+  await page.getByLabel("Pelada").selectOption({ label: "Fut de Quarta" });
   await expect(page.getByRole("link", { name: new RegExp(adminName) })).toBeVisible();
   await expect(page.getByText(guests[0])).toHaveCount(0);
+  // só quem tem MVP aparece quando o filtro é MVP
+  await page.getByText("Filtros").click();
+  await page.getByRole("link", { name: "MVP", exact: true }).click();
+  await expect(page.getByRole("link", { name: new RegExp(playerName) })).toHaveCount(0);
   await page.getByRole("link", { name: new RegExp(adminName) }).click();
   await expect(page.getByRole("heading", { name: adminName })).toBeVisible();
   await expect(page.getByText("MVP x1")).toBeVisible();
@@ -167,6 +186,7 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
   await expect(page.getByText("Perfil atualizado!")).toBeVisible();
   await page.goto("/perfil");
   await expect(page.getByRole("link", { name: /Apelido/ })).toContainText(`Cap ${tag}`);
+  await page.goto(grupoUrl);
   await page.getByRole("link", { name: /Regras do fut/ }).click();
   await page.getByRole("button", { name: "Aumentar Duração" }).click();
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
@@ -175,6 +195,6 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
   await expect(page.getByRole("group", { name: "Duração" }).locator("output")).toHaveText("11'");
 
   // jogador não vê as telas de admin
-  await player.goto("/perfil/regras");
-  await expect(player).toHaveURL(/\/$/);
+  await player.goto(`${grupoUrl}/regras`);
+  await expect(player).toHaveURL(grupoUrl);
 });

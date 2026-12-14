@@ -1,6 +1,6 @@
 import "server-only";
 import { notFound } from "next/navigation";
-import { requireUser } from "@/lib/auth/session";
+import { requirePelada, requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/validation/schemas";
 
@@ -16,16 +16,23 @@ function assertId(id: string) {
 }
 
 // getPelada, getGames e getPresence podem rodar juntos num Promise.all: o RLS
-// já limita a leitura aos membros do grupo, e a sessão é checada em getPelada.
+// já limita a leitura aos membros, e a sessão é checada em getPelada.
+// ("pelada" no banco é o dia de fut; a pelada em si é o grupo.)
 export async function getPelada(id: string) {
   assertId(id);
   const supabase = await createClient();
-  const [session, { data, error }] = await Promise.all([
+  const [, { data, error }] = await Promise.all([
     requireUser(),
-    supabase.from("peladas").select("id, day, status, team_count, voting_closes_at, group_id").eq("id", id).maybeSingle(),
+    supabase
+      .from("peladas")
+      .select("id, day, status, team_count, voting_closes_at, group_id, duration_min, goal_limit, first_goal_limit, tie_rule")
+      .eq("id", id)
+      .maybeSingle(),
   ]);
-  if (error) fail("a pelada", error);
+  if (error) fail("o dia de fut", error);
   if (!data) notFound();
+  // session.isAdmin vale para a pelada deste dia
+  const session = await requirePelada(data.group_id);
   return { session, supabase, pelada: data };
 }
 
@@ -137,6 +144,7 @@ export async function getGames(peladaId: string): Promise<Game[]> {
   });
 }
 
+/** Modelo de regras da pelada, copiado para cada dia novo. */
 export async function getRules(groupId: string) {
   const supabase = await createClient();
   const { data, error } = await supabase.from("group_rules").select("*").eq("group_id", groupId).maybeSingle();

@@ -76,6 +76,13 @@ export const newPeladaSchema = z.object({
   day: z.iso.date("Escolha uma data").refine((d) => d >= "2020-01-01" && d <= "2100-12-31", "Escolha uma data válida"),
 });
 
+export const groupNameSchema = z
+  .string()
+  .trim()
+  .overwrite((v) => v.replace(/ {2,}/g, " "))
+  .min(2, "O nome precisa ter pelo menos 2 caracteres")
+  .max(60, "O nome pode ter no máximo 60 caracteres");
+
 export const roleSchema = z.enum(["admin", "player"]);
 
 export const phoneSchema = z

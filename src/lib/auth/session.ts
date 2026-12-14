@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -10,15 +10,20 @@ export type SessionContext = {
   userId: string;
   email: string | null;
   displayName: string;
+  /** Cria peladas e usuários, vê e administra todas. */
+  isSystemAdmin: boolean;
+};
+
+export type PeladaContext = SessionContext & {
   groupId: string;
   groupName: string;
-  role: GroupRole;
+  /** Admin desta pelada (ou admin do sistema). */
   isAdmin: boolean;
 };
 
 /**
- * Conta logada e o vínculo com o grupo (null = fora de qualquer grupo).
- * Retorna null se não houver sessão válida. Memoizado por requisição.
+ * Conta logada (profile = null quando a conta foi removida mas o token ainda
+ * vale). Retorna null se não houver sessão. Memoizado por requisição.
  */
 export const getAccount = cache(async () => {
   const supabase = await createClient();
@@ -26,40 +31,35 @@ export const getAccount = cache(async () => {
   const userId = data?.claims?.sub;
   if (error || !userId) return null;
 
-  // Grupo atual: por enquanto, o grupo padrão (preparado para multi-grupo).
-  const { data: membership, error: membershipError } = await supabase
-    .from("group_members")
-    .select("role, group:groups!inner(id, name, is_default), profile:profiles!inner(display_name)")
-    .eq("user_id", userId)
-    .order("is_default", { referencedTable: "groups", ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const [profile, system] = await Promise.all([
+    supabase.from("profiles").select("display_name").eq("id", userId).maybeSingle(),
+    supabase.rpc("is_system_admin"),
+  ]);
+  // Falha do banco NÃO é "conta removida": vira a tela de erro com "Tentar de novo".
+  const failed = profile.error ?? system.error;
+  if (failed) throw new Error("Falha ao carregar o usuário", { cause: failed });
 
-  // Falha do banco NÃO é "sem grupo": vira a tela de erro com "Tentar de novo".
-  if (membershipError) throw new Error("Falha ao carregar o grupo do usuário", { cause: membershipError });
-
-  return { userId, email: (data.claims.email as string | undefined) ?? null, membership };
+  return {
+    userId,
+    email: (data.claims.email as string | undefined) ?? null,
+    profile: profile.data,
+    isSystemAdmin: system.data === true,
+  };
 });
 
 /**
- * Usuário logado + grupo atual + papel. Retorna null se não houver sessão.
- * Logado mas fora de qualquer grupo vai para /sem-grupo (mandar para /login
+ * Usuário logado, ou null. Conta sem perfil vai para /conta (mandar para /login
  * criava um loop, porque o proxy devolve quem está logado para "/").
  */
 export const getSession = cache(async (): Promise<SessionContext | null> => {
   const account = await getAccount();
   if (!account) return null;
-  const { userId, email, membership } = account;
-  if (!membership) redirect("/sem-grupo");
-
+  if (!account.profile) redirect("/conta");
   return {
-    userId,
-    email,
-    displayName: membership.profile.display_name,
-    groupId: membership.group.id,
-    groupName: membership.group.name,
-    role: membership.role,
-    isAdmin: membership.role === "admin",
+    userId: account.userId,
+    email: account.email,
+    displayName: account.profile.display_name,
+    isSystemAdmin: account.isSystemAdmin,
   };
 });
 
@@ -70,9 +70,35 @@ export async function requireUser(): Promise<SessionContext> {
   return session;
 }
 
-/** Exige papel admin no grupo atual. (O RLS no banco também barra.) */
-export async function requireAdmin(): Promise<SessionContext> {
+export async function requireSystemAdmin(): Promise<SessionContext> {
   const session = await requireUser();
-  if (!session.isAdmin) redirect("/");
+  if (!session.isSystemAdmin) redirect("/");
   return session;
+}
+
+/** Pelada visível para o usuário e o papel dele nela. 404 para quem é de fora. */
+export const requirePelada = cache(async (groupId: string): Promise<PeladaContext> => {
+  const supabase = await createClient();
+  const session = await requireUser();
+  const [group, membership] = await Promise.all([
+    supabase.from("groups").select("id, name").eq("id", groupId).maybeSingle(),
+    supabase.from("group_members").select("role").eq("group_id", groupId).eq("user_id", session.userId).maybeSingle(),
+  ]);
+  const error = group.error ?? membership.error;
+  if (error) throw new Error("Falha ao carregar a pelada", { cause: error });
+  if (!group.data) notFound();
+
+  return {
+    ...session,
+    groupId: group.data.id,
+    groupName: group.data.name,
+    isAdmin: session.isSystemAdmin || membership.data?.role === "admin",
+  };
+});
+
+/** Exige papel de admin na pelada. (O RLS no banco também barra.) */
+export async function requirePeladaAdmin(groupId: string): Promise<PeladaContext> {
+  const context = await requirePelada(groupId);
+  if (!context.isAdmin) redirect(`/peladas/${context.groupId}`);
+  return context;
 }

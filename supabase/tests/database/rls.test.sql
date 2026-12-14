@@ -52,9 +52,8 @@ $$;
 select is((select count(*)::int from public.profiles where id = any (pg_temp.test_ids())), 3, 'cadastro cria perfil');
 select is((select display_name from public.profiles where id = '00000000-0000-0000-0000-0000000000b1'), 'pgTAP Jogador A', 'perfil usa o nome informado');
 select is(
-  (select gm.role::text from public.group_members gm join public.groups g on g.id = gm.group_id
-   where g.is_default and gm.user_id = '00000000-0000-0000-0000-0000000000b1'),
-  'player', 'novo usuário entra no grupo padrão como jogador');
+  (select count(*)::int from public.group_members where user_id = '00000000-0000-0000-0000-0000000000b1' and group_id <> pg_temp.gid()),
+  0, 'conta nova não entra em pelada nenhuma sozinha');
 select throws_ok(
   $$ insert into auth.users (id, email, aud, role) values (gen_random_uuid(), 'pgtap.a@test.invalid', 'authenticated', 'authenticated') $$,
   '23505', null, 'não permite dois usuários com o mesmo e-mail');

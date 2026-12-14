@@ -2,13 +2,30 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/auth/session";
+import { requirePeladaAdmin, requireSystemAdmin } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { fromZodError, type ActionState } from "@/lib/action-state";
-import { newPeladaSchema } from "@/lib/validation/schemas";
+import { fromZodError, pickValues, type ActionState } from "@/lib/action-state";
+import { groupNameSchema, newPeladaSchema, uuidSchema } from "@/lib/validation/schemas";
 
-export async function createPeladaAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const session = await requireAdmin();
+export async function createGroupAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireSystemAdmin();
+  const values = pickValues(formData, ["name"]);
+  const parsed = groupNameSchema.safeParse(formData.get("name"));
+  if (!parsed.success) return { ok: false, fieldErrors: { name: [parsed.error.issues[0].message] }, values };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("create_group", { p_name: parsed.data });
+  if (error?.code === "23505") {
+    return { ok: false, fieldErrors: { name: ["Já existe uma pelada com esse nome."] }, values };
+  }
+  if (error || !data) return { ok: false, message: "Não foi possível criar a pelada. Tente de novo.", values };
+
+  revalidatePath("/");
+  redirect(`/peladas/${data}`);
+}
+
+export async function createDayAction(groupId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+  const session = await requirePeladaAdmin(uuidSchema.parse(groupId));
   const parsed = newPeladaSchema.safeParse({ day: formData.get("day") });
   if (!parsed.success) return fromZodError(parsed.error);
 
@@ -20,10 +37,10 @@ export async function createPeladaAction(_prev: ActionState, formData: FormData)
     .single();
 
   if (error?.code === "23505") {
-    return { ok: false, message: "Já existe uma pelada nesse dia. Escolha outra data." };
+    return { ok: false, message: "Já existe um fut nesse dia. Escolha outra data." };
   }
-  if (error || !data) return { ok: false, message: "Não foi possível criar a pelada. Tente de novo." };
+  if (error || !data) return { ok: false, message: "Não foi possível criar o dia. Tente de novo." };
 
-  revalidatePath("/");
-  redirect(`/peladas/${data.id}`);
+  revalidatePath("/", "layout");
+  redirect(`/dias/${data.id}`);
 }
