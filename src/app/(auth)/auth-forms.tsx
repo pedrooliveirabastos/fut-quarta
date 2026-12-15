@@ -6,7 +6,7 @@ import { Captcha } from "@/components/captcha";
 import { Field, FormMessage } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { initialActionState } from "@/lib/action-state";
-import { signInAction, signUpAction } from "./actions";
+import { activateAction, signInAction, signUpAction } from "./actions";
 
 export function LoginForm({ nonce }: { nonce?: string }) {
   const [state, action] = useActionState(signInAction, initialActionState);
@@ -34,6 +34,11 @@ export function LoginForm({ nonce }: { nonce?: string }) {
       <Captcha nonce={nonce} resetKey={state} />
       <FormMessage ok={state.ok} message={state.message} />
       <SubmitButton pendingText="Entrando…">Entrar</SubmitButton>
+      <p className="tipo-apoio text-center text-texto-apoio">
+        <Link href="/primeiro-acesso" className="inline-flex min-h-toque items-center font-semibold text-musgo underline underline-offset-4">
+          Logando pela primeira vez?
+        </Link>
+      </p>
       <p className="tipo-apoio text-center text-texto-apoio">
         Ainda não tem conta?{" "}
         <Link href="/cadastro" className="inline-flex min-h-toque items-center font-semibold text-musgo underline underline-offset-4">
@@ -87,6 +92,57 @@ export function SignUpForm({ nonce }: { nonce?: string }) {
           Entrar
         </Link>
       </p>
+    </form>
+  );
+}
+
+export function ActivateForm({ token, nickname, displayName, nonce }: { token: string; nickname: string; displayName: string; nonce?: string }) {
+  const [state, action] = useActionState(activateAction, initialActionState);
+  return (
+    <form action={action} className="flex flex-col gap-4" noValidate>
+      <input type="hidden" name="token" value={token} />
+      <p className="tipo-texto">
+        Você é <strong className="font-semibold">{nickname}</strong>
+        {displayName !== nickname && <span className="text-texto-apoio"> ({displayName})</span>}. Escolha o e-mail e a senha para entrar.
+      </p>
+      <Field
+        label="E-mail"
+        name="email"
+        type="email"
+        autoComplete="email"
+        inputMode="email"
+        required
+        defaultValue={state.values?.email}
+        errors={state.fieldErrors?.email}
+      />
+      <Field
+        label="Senha"
+        name="password"
+        type="password"
+        autoComplete="new-password"
+        minLength={8}
+        required
+        hint="Mínimo 8 caracteres, com letras e números."
+        errors={state.fieldErrors?.password}
+      />
+      <Field
+        label="Confirmar senha"
+        name="confirmPassword"
+        type="password"
+        autoComplete="new-password"
+        required
+        errors={state.fieldErrors?.confirmPassword}
+      />
+      <Captcha nonce={nonce} resetKey={state} />
+      <FormMessage ok={state.ok} message={state.message} />
+      <SubmitButton pendingText="Ativando…">Ativar minha conta</SubmitButton>
+      {state.ok && (
+        <p className="tipo-apoio text-center">
+          <Link href="/login" className="inline-flex min-h-toque items-center font-semibold text-musgo underline underline-offset-4">
+            Ir para o login
+          </Link>
+        </p>
+      )}
     </form>
   );
 }

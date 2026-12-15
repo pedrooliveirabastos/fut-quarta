@@ -57,6 +57,45 @@ export async function createUser(input: {
   return "failed";
 }
 
+/** Quem o link de primeiro acesso convida; null se o link não vale (inexistente, vencido ou já usado). */
+export async function inviteInfo(
+  token: string,
+): Promise<{ userId: string; displayName: string; nickname: string } | null | undefined> {
+  const client = privileged();
+  if (!client) return undefined;
+  const { data, error } = await client.rpc("player_invite_info", { p_token: token });
+  if (error) {
+    console.error("player_invite_info falhou:", error.message);
+    return undefined;
+  }
+  const row = data[0];
+  return row ? { userId: row.user_id, displayName: row.display_name, nickname: row.nickname } : null;
+}
+
+/**
+ * Ativa o jogador: cria a conta com o MESMO id do perfil (o gatilho do banco marca o perfil como
+ * ativo e apaga o convite). Quem chama confere o link antes.
+ */
+export async function activatePlayer(input: {
+  userId: string;
+  email: string;
+  password: string;
+}): Promise<"ok" | "email_taken" | "weak_password" | "failed"> {
+  const client = privileged();
+  if (!client) return "failed";
+  const { error } = await client.auth.admin.createUser({
+    id: input.userId,
+    email: input.email,
+    password: input.password,
+    email_confirm: true,
+  });
+  if (!error) return "ok";
+  if (error.code === "email_exists") return "email_taken";
+  if (error.code === "weak_password") return "weak_password";
+  console.error("activatePlayer falhou:", error.message);
+  return "failed";
+}
+
 /** Notificações vencidas, uma linha por aparelho. O banco já as marca como enviadas. */
 export async function claimNotifications(peladaId?: string) {
   const client = privileged();

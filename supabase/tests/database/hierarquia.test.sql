@@ -105,10 +105,10 @@ select is((select count(*)::int from public.athletes where group_id = pg_temp.id
 -- cadastro com nome igual ao apelido de outro é recusado
 reset role;
 set local role postgres;
-update public.profiles set nickname = 'Craque Unico' where id = pg_temp.uid('c1');
+update public.profiles set nickname = 'CraqueUnico' where id = pg_temp.uid('c1');
 select throws_ok(
   $$ insert into auth.users (id, email, raw_user_meta_data, aud, role)
-     values (gen_random_uuid(), 'hier.dup@test.invalid', '{"display_name":"craque único"}', 'authenticated', 'authenticated') $$,
+     values (gen_random_uuid(), 'hier.dup@test.invalid', '{"display_name":"craqueúnico"}', 'authenticated', 'authenticated') $$,
   '23505', null, 'cadastro não usa o apelido de outra pessoa');
 
 select * from finish();

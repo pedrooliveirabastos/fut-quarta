@@ -14,7 +14,7 @@ export default async function PresencePage({ params }: PageProps<"/dias/[id]/pre
   if (!session.isAdmin) redirect(`/dias/${id}`);
 
   const [athletes, members, presence] = await Promise.all([
-    supabase.from("athletes").select("id, name, user_id, is_guest").eq("group_id", pelada.group_id).order("name"),
+    supabase.from("athletes").select("id, name, user_id, profile:profiles!athletes_user_id_fkey(display_name, activated_at)").eq("group_id", pelada.group_id).order("name"),
     supabase.from("group_members").select("user_id").eq("group_id", pelada.group_id),
     getPresence(id),
   ]);
@@ -23,7 +23,7 @@ export default async function PresencePage({ params }: PageProps<"/dias/[id]/pre
   const present = new Map(presence.map((p) => [p.athleteId, p]));
   // quem saiu da pelada só aparece se já estiver neste dia
   const member = new Set(members.data!.map((m) => m.user_id));
-  const options = athletes.data!.filter((a) => a.is_guest || (a.user_id && member.has(a.user_id)) || present.has(a.id));
+  const options = athletes.data!.filter((a) => (a.user_id && member.has(a.user_id)) || present.has(a.id));
 
   return (
     <>
@@ -38,7 +38,8 @@ export default async function PresencePage({ params }: PageProps<"/dias/[id]/pre
           athletes={options.map((a) => ({
             id: a.id,
             name: a.name,
-            isGuest: a.is_guest,
+            fullName: a.profile?.display_name ?? a.name,
+            active: Boolean(a.profile?.activated_at),
             present: present.has(a.id),
             isGoalkeeper: present.get(a.id)?.isGoalkeeper ?? false,
           }))}

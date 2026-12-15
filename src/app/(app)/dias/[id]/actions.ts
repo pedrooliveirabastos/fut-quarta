@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
 import { requirePeladaAdmin, requireUser } from "@/lib/auth/session";
+import { createPlayer } from "@/lib/jornada/players";
 import { createClient } from "@/lib/supabase/server";
 import { drawByTiers, drawRandom } from "@/lib/jornada/draw";
 import { getGames, getPresence } from "@/lib/jornada/data";
@@ -71,22 +72,20 @@ export async function setGoalkeeperAction(peladaId: string, athleteId: string, v
   return done(error);
 }
 
-export async function addGuestAction(peladaId: string, rawName: string): Promise<Result> {
+// Jogador novo: nasce inativo (sem conta), vinculado a esta pelada, e já entra na lista do dia.
+export async function createPlayerAction(peladaId: string, rawName: string, rawNickname: string): Promise<Result> {
   const { session, supabase } = await dayAdmin(peladaId);
-  const name = z.string().trim().min(2).max(40).safeParse(rawName.replace(/\s+/g, " "));
-  if (!name.success) return { ok: false, message: "O nome do convidado precisa ter de 2 a 40 letras." };
+  const created = await createPlayer(supabase, session.groupId, rawName, rawNickname);
+  if (!created.ok) return created;
 
-  const { data, error } = await supabase
+  const { data: athlete, error } = await supabase
     .from("athletes")
-    .insert({ group_id: session.groupId, name: name.data, is_guest: true })
     .select("id")
+    .eq("group_id", session.groupId)
+    .eq("user_id", created.userId)
     .single();
-  if (error?.code === "23505") return { ok: false, message: "Esse convidado já existe. Escolha na lista." };
-  if (error?.code === "FQ001") {
-    return { ok: false, message: "Essa pessoa tem conta. Marque em Jogadores ou adicione em Jogadores na tela da pelada." };
-  }
-  if (error || !data) return done(error);
-  return setPresentAction(peladaId, data.id, true);
+  if (error || !athlete) return done(error);
+  return setPresentAction(peladaId, athlete.id, true);
 }
 
 // ---------------------------------------------------------------- times ----

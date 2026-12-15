@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "athletes": {
                   Row: {
-                    "created_at": string,"group_id": string,"id": string,"is_guest": boolean,"name": string,"user_id": string | null
+                    "created_at": string,"group_id": string,"id": string,"is_guest": boolean | null,"name": string,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"group_id": string,"id"?: string,"is_guest"?: boolean,"name": string,"user_id"?: string | null
+                    "created_at"?: string,"group_id": string,"id"?: string,"is_guest"?: never,"name": string,"user_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"group_id"?: string,"id"?: string,"is_guest"?: boolean,"name"?: string,"user_id"?: string | null
+                    "created_at"?: string,"group_id"?: string,"id"?: string,"is_guest"?: never,"name"?: string,"user_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -359,14 +359,14 @@ isOneToOne: true
                   ]
                 },"profiles": {
                   Row: {
-                    "avatar_url": string | null,"created_at": string,"display_name": string,"id": string,"nickname": string,"updated_at": string
+                    "activated_at": string | null,"avatar_url": string | null,"created_at": string,"display_name": string,"id": string,"nickname": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_url"?: string | null,"created_at"?: string,"display_name": string,"id": string,"nickname": string,"updated_at"?: string
+                    "activated_at"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"display_name": string,"id"?: string,"nickname": string,"updated_at"?: string
                   }
                   Update: {
-                    "avatar_url"?: string | null,"created_at"?: string,"display_name"?: string,"id"?: string,"nickname"?: string,"updated_at"?: string
+                    "activated_at"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"display_name"?: string,"id"?: string,"nickname"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -450,7 +450,7 @@ isOneToOne: false
                            },
 "athlete_stats":
 { Args: { "p_from"?: string,"p_group_id": string,"p_pelada_id"?: string,"p_to"?: string }; Returns: {
-              "assists": number,"athlete_id": string,"clean_sheets": number,"days": number,"draws": number,"field_games": number,"games": number,"goals": number,"is_guest": boolean,"losses": number,"name": string,"penalty_saves": number,"user_id": string,"wins": number
+              "assists": number,"athlete_id": string,"clean_sheets": number,"days": number,"draws": number,"field_games": number,"games": number,"goals": number,"losses": number,"name": string,"penalty_saves": number,"user_id": string,"wins": number
             }[]
                            },
 "awards":
@@ -469,6 +469,12 @@ isOneToOne: false
 "create_group":
 { Args: { "p_name": string }; Returns: string
                            },
+"create_player":
+{ Args: { "p_group_id": string,"p_name": string,"p_nickname": string }; Returns: string
+                           },
+"create_player_invite":
+{ Args: { "p_user_id": string }; Returns: string
+                           },
 "delete_push_subscription":
 { Args: { "p_endpoint": string }; Returns: undefined
                            },
@@ -478,11 +484,22 @@ isOneToOne: false
 "end_game":
 { Args: { "p_game_id": string }; Returns: undefined
                            },
+"invited_players":
+{ Args: { "p_ids": (string)[] }; Returns: string[]
+                           },
 "is_system_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "login_email":
 { Args: { "p_name": string }; Returns: string
+                           },
+"player_invite_info":
+{ Args: { "p_token": string }; Returns: {
+              "display_name": string,"nickname": string,"user_id": string
+            }[]
+                           },
+"revoke_player_invite":
+{ Args: { "p_user_id": string }; Returns: undefined
                            },
 "save_push_subscription":
 { Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string }; Returns: undefined
@@ -495,6 +512,9 @@ isOneToOne: false
                            },
 "toggle_timer":
 { Args: { "p_game_id": string }; Returns: undefined
+                           },
+"update_player":
+{ Args: { "p_name": string,"p_nickname": string,"p_user_id": string }; Returns: undefined
                            },
 "users_to_add":
 { Args: { "p_group_id": string,"p_limit"?: number,"p_search"?: string }; Returns: {

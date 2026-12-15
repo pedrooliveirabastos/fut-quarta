@@ -2,8 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { emailForName, isNameTaken } from "@/lib/supabase/admin";
+import { activatePlayer, emailForName, inviteInfo, isNameTaken } from "@/lib/supabase/admin";
 import {
+  activatePlayerSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
   signInSchema,
@@ -101,6 +102,49 @@ async function signIn(formData: FormData): Promise<ActionState> {
     // Mensagem genérica: não revela se o nome ou o e-mail existem.
     return { ok: false, message: "Usuário ou senha inválidos. Confira e tente de novo." };
   }
+  redirect("/");
+}
+
+// ------------------------------------------------------ primeiro acesso ----
+
+const INVALID_LINK = "Esse link não vale mais. Peça um novo ao admin da sua pelada.";
+
+export async function activateAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const result = await activate(formData);
+  return { ...result, values: pickValues(formData, ["email"]) };
+}
+
+async function activate(formData: FormData): Promise<ActionState> {
+  const parsed = activatePlayerSchema.safeParse({
+    token: formData.get("token"),
+    email: formData.get("email"),
+    password: formData.get("password"),
+    confirmPassword: formData.get("confirmPassword"),
+  });
+  if (!parsed.success) return fromZodError(parsed.error);
+  const { token, email, password } = parsed.data;
+  const captchaToken = formData.get("cf-turnstile-response") || undefined;
+
+  // confere o link de novo: a página pode ter ficado aberta
+  const info = await inviteInfo(token);
+  if (info === undefined) return { ok: false, message: "Não deu para ativar agora. Tente de novo." };
+  if (info === null) return { ok: false, message: INVALID_LINK };
+
+  const created = await activatePlayer({ userId: info.userId, email, password });
+  if (created === "email_taken") return { ok: false, fieldErrors: { email: ["Este e-mail já está cadastrado"] } };
+  if (created === "weak_password") {
+    return { ok: false, fieldErrors: { password: ["Senha fraca: use letras e números, mínimo 8"] } };
+  }
+  if (created !== "ok") return { ok: false, message: "Não deu para ativar agora. Tente de novo." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+    options: { captchaToken: typeof captchaToken === "string" ? captchaToken : undefined },
+  });
+  // a conta já existe: se o login falhar, a pessoa entra pela tela normal
+  if (error) return { ok: true, message: "Conta ativada! Entre com o seu e-mail e a senha que você escolheu." };
   redirect("/");
 }
 

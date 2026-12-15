@@ -32,8 +32,8 @@ select is((select count(*)::int from public.athletes where group_id = pg_temp.id
 
 -- admin monta a pelada
 select pg_temp.login('a1');
-select lives_ok($$ insert into public.athletes (group_id, name, is_guest) values (pg_temp.id('group'), 'Convidado Zé', true) $$, 'admin cria convidado');
-insert into t select 'guest', id from public.athletes where group_id = pg_temp.id('group') and is_guest;
+select lives_ok($$ insert into t values ('novo', public.create_player(pg_temp.id('group'), 'Jogador Zé', 'JogadorZe')) $$, 'admin cria jogador');
+insert into t select 'guest', id from public.athletes where group_id = pg_temp.id('group') and user_id = pg_temp.id('novo');
 insert into public.peladas (group_id, day) values (pg_temp.id('group'), '2026-12-16');
 insert into t select 'pelada', id from public.peladas where group_id = pg_temp.id('group');
 select lives_ok($$
@@ -47,7 +47,7 @@ update public.peladas set team_count = 2 where id = pg_temp.id('pelada');
 
 -- jogador não mexe em nada
 select pg_temp.login('b1');
-select throws_ok($$ insert into public.athletes (group_id, name, is_guest) values (pg_temp.id('group'), 'Intruso', true) $$, '42501', null, 'jogador NÃO cria convidado');
+select throws_ok($$ select public.create_player(pg_temp.id('group'), 'Intruso Teste', 'IntrusoTeste') $$, '42501', null, 'jogador NÃO cria jogador');
 select throws_ok($$ insert into public.pelada_players (pelada_id, athlete_id) values (pg_temp.id('pelada'), pg_temp.id('b3')) $$, '42501', null, 'jogador NÃO altera presença');
 select throws_ok($$ select public.start_game(pg_temp.id('pelada'), 1::smallint, 2::smallint) $$, '23514', null, 'jogador NÃO começa partida');
 
@@ -79,7 +79,7 @@ select throws_ok($$ insert into public.votes (pelada_id, voter_id, category, ath
 select pg_temp.login('a1');
 select public.close_pelada(pg_temp.id('pelada'));
 select pg_temp.login('b1');
-select lives_ok($$ insert into public.votes (pelada_id, voter_id, category, athlete_id) values (pg_temp.id('pelada'), auth.uid(), 'bagre', pg_temp.id('guest')) $$, 'quem jogou vota, inclusive em convidado');
+select lives_ok($$ insert into public.votes (pelada_id, voter_id, category, athlete_id) values (pg_temp.id('pelada'), auth.uid(), 'bagre', pg_temp.id('guest')) $$, 'quem jogou vota, inclusive em jogador sem conta');
 select throws_ok($$ insert into public.votes (pelada_id, voter_id, category, athlete_id) values (pg_temp.id('pelada'), auth.uid(), 'mvp', pg_temp.id('b1')) $$, '42501', null, 'não vota em si mesmo');
 select throws_ok($$ insert into public.votes (pelada_id, voter_id, category, athlete_id) values (pg_temp.id('pelada'), '10000000-0000-0000-0000-0000000000a1', 'mvp', pg_temp.id('b2')) $$, '42501', null, 'não vota em nome de outro');
 select pg_temp.login('b3');
