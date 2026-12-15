@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { z } from "zod";
 import { requirePeladaAdmin, requireSystemAdmin, requireUser } from "@/lib/auth/session";
 import { createUser } from "@/lib/supabase/admin";
@@ -19,6 +20,30 @@ import {
 
 // Regra: TODA action revalida a sessão e o papel no servidor, e o RLS no
 // banco é a última barreira. Nunca confie em dados escondidos na tela.
+
+// ------------------------------------------------ link de primeiro acesso ----
+
+export type InviteResult = { ok: boolean; url?: string; message?: string };
+
+/** Gera o link de primeiro acesso de um jogador sem conta. O banco confere se quem pede é admin. */
+export async function createInviteAction(userId: string): Promise<InviteResult> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data: token, error } = await supabase.rpc("create_player_invite", { p_user_id: uuidSchema.parse(userId) });
+  if (error?.code === "42501") return { ok: false, message: "Só o admin gera o link." };
+  if (error?.code === "23514") {
+    revalidatePath("/", "layout");
+    return { ok: false, message: "Esse jogador já está ativo." };
+  }
+  if (error || !token) {
+    console.error("create_player_invite falhou:", error?.message);
+    return { ok: false, message: "Não deu para gerar o link. Tente de novo." };
+  }
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3100";
+  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https");
+  return { ok: true, url: `${proto}://${host}/primeiro-acesso/${token}` };
+}
 
 // ------------------------------------------------------- admin da pelada ----
 

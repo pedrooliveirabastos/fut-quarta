@@ -107,7 +107,7 @@ test("admin do sistema cria a pelada, vincula o jogador e marca o fut", async ({
   // ---- admin do sistema cria um usuário, que entra com a senha provisória
   const createdEmail = `criado.${run}@teste.com`;
   await page.goto("/usuarios");
-  await page.getByLabel("Nome").fill(`Criado ${tag}`);
+  await page.getByLabel("Nome", { exact: true }).fill(`Criado ${tag}`);
   await page.getByLabel("E-mail").fill(createdEmail);
   await page.getByLabel("Senha provisória").fill(password);
   await page.getByRole("button", { name: "Criar usuário" }).click();

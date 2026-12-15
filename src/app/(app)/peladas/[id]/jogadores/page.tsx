@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Form from "next/form";
 import { notFound } from "next/navigation";
+import { InviteLink } from "@/components/invite-link";
 import { LinhaLista, Lista } from "@/components/lista";
 import { Conteudo, TopoPagina } from "@/components/topo-campo";
 import { buttonClass, campoClass, cx, Secao } from "@/components/ui";
@@ -24,7 +25,7 @@ export default async function PlayersPage({ params, searchParams }: PageProps<"/
   const supabase = await createClient();
 
   const [members, phones, others] = await Promise.all([
-    supabase.from("group_members").select("user_id, role, profile:profiles!inner(display_name)").eq("group_id", session.groupId),
+    supabase.from("group_members").select("user_id, role, profile:profiles!inner(display_name, activated_at)").eq("group_id", session.groupId),
     // o RLS só entrega o celular dos outros para admin
     supabase.from("profile_phones").select("user_id, phone"),
     // um a mais para saber se há próxima página
@@ -35,7 +36,7 @@ export default async function PlayersPage({ params, searchParams }: PageProps<"/
 
   const phoneOf = new Map(phones.data!.map((p) => [p.user_id, p.phone]));
   const rows = members
-    .data!.map((m) => ({ userId: m.user_id, role: m.role, name: m.profile.display_name }))
+    .data!.map((m) => ({ userId: m.user_id, role: m.role, name: m.profile.display_name, active: m.profile.activated_at !== null }))
     .sort((a, b) => a.name.localeCompare(b.name));
   const available = others.data!;
 
@@ -60,7 +61,7 @@ export default async function PlayersPage({ params, searchParams }: PageProps<"/
                 <li key={r.userId}>
                   <LinhaLista
                     titulo={r.name}
-                    apoio={[r.role === "admin" ? "admin" : "jogador", phoneOf.get(r.userId)].filter(Boolean).join(", ")}
+                    apoio={[r.role === "admin" ? "admin" : "jogador", r.active ? undefined : "sem conta", phoneOf.get(r.userId)].filter(Boolean).join(", ")}
                     estado={
                       // tirar ou remover um admin é só com o admin do sistema
                       r.userId !== session.userId && (r.role === "player" || session.isSystemAdmin) ? (
@@ -68,6 +69,7 @@ export default async function PlayersPage({ params, searchParams }: PageProps<"/
                       ) : undefined
                     }
                   />
+                  {!r.active && <InviteLink userId={r.userId} name={r.name} />}
                 </li>
               ))}
             </Lista>

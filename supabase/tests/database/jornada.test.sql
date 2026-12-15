@@ -79,7 +79,7 @@ select throws_ok($$ insert into public.votes (pelada_id, voter_id, category, ath
 select pg_temp.login('a1');
 select public.close_pelada(pg_temp.id('pelada'));
 select pg_temp.login('b1');
-select lives_ok($$ insert into public.votes (pelada_id, voter_id, category, athlete_id) values (pg_temp.id('pelada'), auth.uid(), 'bagre', pg_temp.id('guest')) $$, 'quem jogou vota, inclusive em convidado');
+select lives_ok($$ insert into public.votes (pelada_id, voter_id, category, athlete_id) values (pg_temp.id('pelada'), auth.uid(), 'bagre', pg_temp.id('guest')) $$, 'quem jogou vota, inclusive em jogador sem conta');
 select throws_ok($$ insert into public.votes (pelada_id, voter_id, category, athlete_id) values (pg_temp.id('pelada'), auth.uid(), 'mvp', pg_temp.id('b1')) $$, '42501', null, 'não vota em si mesmo');
 select throws_ok($$ insert into public.votes (pelada_id, voter_id, category, athlete_id) values (pg_temp.id('pelada'), '10000000-0000-0000-0000-0000000000a1', 'mvp', pg_temp.id('b2')) $$, '42501', null, 'não vota em nome de outro');
 select pg_temp.login('b3');

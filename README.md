@@ -73,6 +73,12 @@ vitórias ÷ partidas na linha (o ranking pede no mínimo 5); goleiro não ganha
 Todo mundo é jogador. **Ativo** tem conta (e-mail e senha) e entra no app; **inativo** ainda não tem conta,
 mas joga, aparece no ranking e pode ser votado. Só o ativo vota.
 
+Para ativar: o admin abre **Jogadores** (da pelada) ou **Usuários** (admin do sistema), toca em
+**Gerar link** no jogador "sem conta" e manda o link pelo WhatsApp. O link vale 7 dias e abre uma só
+vez; nele a pessoa escolhe e-mail e senha e já entra. A conta é criada só nesse momento, com o mesmo id
+do jogador, então o histórico dela continua. Quem toca em "Logando pela primeira vez?" na tela de
+entrada vê as instruções.
+
 ## Segurança (camadas)
 
 1. **Banco (RLS)**: a regra de verdade. Funções auxiliares em schema `private` (fora da API),

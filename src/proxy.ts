@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 // Só para quem NÃO está logado (logado é mandado para "/").
 const PUBLIC_ROUTES = ["/login", "/cadastro", "/esqueci-senha"];
 // Abertas para os dois casos (o link do e-mail pode ser aberto já logado).
-const OPEN_ROUTES = ["/redefinir-senha"];
+const OPEN_ROUTES = ["/redefinir-senha", "/primeiro-acesso"];
 
 const matches = (pathname: string, routes: string[]) =>
   routes.some((r) => pathname === r || pathname.startsWith(`${r}/`));
