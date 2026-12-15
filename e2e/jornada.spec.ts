@@ -11,9 +11,10 @@ function sql(command: string) {
 const run = Date.now();
 const tag = String(run % 100000);
 const password = "senhaForte123";
-const adminName = `Capitao ${tag}`;
-const playerName = `Boleiro ${tag}`;
-const guests = [`Visita Um ${tag}`, `Visita Dois ${tag}`, `Visita Tres ${tag}`];
+const adminName = `Capitao${tag}`;
+const playerName = `Boleiro${tag}`;
+// jogadores criados na hora (sem conta): o apelido é o que aparece nas listas
+const guests = [`VisitaUm${tag}`, `VisitaDois${tag}`, `VisitaTres${tag}`];
 
 async function signUp(page: Page, name: string, email: string) {
   await page.goto("/cadastro");
@@ -67,8 +68,9 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
     await expect(box).toBeEnabled();
   }
   for (const guest of guests) {
-    await page.getByLabel("Alguém de fora?").fill(guest);
-    await page.getByRole("button", { name: "Adicionar" }).click();
+    await page.getByLabel("Nome", { exact: true }).fill(`Nome ${guest}`);
+    await page.getByLabel("Apelido", { exact: true }).fill(guest);
+    await page.getByRole("button", { name: "Criar", exact: true }).click();
     await expect(page.getByRole("checkbox", { name: guest, exact: true })).toBeChecked();
   }
   await page.getByRole("button", { name: `${guests[2]} é goleiro` }).click();
@@ -166,14 +168,13 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
   await page.getByRole("button", { name: "Encerrar e mostrar resultado" }).click();
   await expect(page.getByRole("region", { name: "Prêmios" }).getByText("MVP")).toBeVisible();
 
-  // ---- estatísticas: as minhas e o ranking (convidado fica fora)
+  // ---- estatísticas: as minhas e o ranking
   await page.goto("/estatisticas");
   await expect(page.getByRole("region", { name: "Frequência" })).toContainText("1 de 1 dia de fut");
   await page.getByRole("link", { name: "Das peladas" }).click();
   await expect(page).toHaveURL(/aba=peladas/);
   await expect(page.getByLabel("Pelada", { exact: true })).toHaveCount(0); // uma só: sem filtro
   await expect(page.getByRole("link", { name: new RegExp(adminName) })).toBeVisible();
-  await expect(page.getByText(guests[0])).toHaveCount(0);
   // só quem tem MVP aparece quando o filtro é MVP
   await page.getByText("Filtros").click();
   await page.getByRole("link", { name: "MVP", exact: true }).click();
@@ -184,12 +185,12 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
 
   // ---- perfil: apelido, celular e regras
   await page.goto("/perfil/editar");
-  await page.getByLabel("Apelido").fill(`Cap ${tag}`);
+  await page.getByLabel("Apelido").fill(`Cap${tag}`);
   await page.getByLabel("Celular (opcional)").fill("(61) 99999-0000");
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page.getByText("Perfil atualizado!")).toBeVisible();
   await page.goto("/perfil");
-  await expect(page.getByRole("link", { name: /Apelido/ })).toContainText(`Cap ${tag}`);
+  await expect(page.getByRole("link", { name: /Apelido/ })).toContainText(`Cap${tag}`);
   await page.goto(grupoUrl);
   await page.getByRole("link", { name: /Regras do fut/ }).click();
   await page.getByRole("button", { name: "Aumentar Duração" }).click();

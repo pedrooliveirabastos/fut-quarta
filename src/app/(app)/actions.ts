@@ -9,6 +9,7 @@ import { fromZodError, pickValues, type ActionState } from "@/lib/action-state";
 import {
   changePasswordSchema,
   displayNameSchema,
+  nicknameSchema,
   phoneSchema,
   rulesSchema,
   roleSchema,
@@ -150,7 +151,7 @@ export async function updateProfileAction(_prev: ActionState, formData: FormData
 async function updateProfile(formData: FormData): Promise<ActionState> {
   const session = await requireUser();
   const parsed = z
-    .object({ displayName: displayNameSchema, nickname: displayNameSchema, phone: phoneSchema })
+    .object({ displayName: displayNameSchema, nickname: nicknameSchema, phone: phoneSchema })
     .safeParse({
       displayName: formData.get("displayName"),
       nickname: formData.get("nickname"),

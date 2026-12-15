@@ -4,13 +4,15 @@ import { useState } from "react";
 import { Chip } from "@/components/chip";
 import { buttonClass, campoClass, cx, FormMessage } from "@/components/ui";
 import { useAction } from "@/components/use-action";
-import { addGuestAction, setGoalkeeperAction, setPresentAction } from "../actions";
+import { NICKNAME_CHARS } from "@/lib/validation/schemas";
+import { createPlayerAction, setGoalkeeperAction, setPresentAction } from "../actions";
 
-type Athlete = { id: string; name: string; isGuest: boolean; present: boolean; isGoalkeeper: boolean };
+type Athlete = { id: string; name: string; present: boolean; isGoalkeeper: boolean };
 
 export function PresenceEditor({ peladaId, athletes }: { peladaId: string; athletes: Athlete[] }) {
   const { run, pending, error } = useAction();
-  const [guest, setGuest] = useState("");
+  const [name, setName] = useState("");
+  const [nickname, setNickname] = useState("");
 
   const list = (title: string, items: Athlete[]) =>
     items.length > 0 && (
@@ -48,31 +50,52 @@ export function PresenceEditor({ peladaId, athletes }: { peladaId: string; athle
   return (
     <div className="flex flex-col gap-6">
       <FormMessage message={error} />
-      {list("Jogadores", athletes.filter((a) => !a.isGuest))}
-      {list("Convidados", athletes.filter((a) => a.isGuest))}
+      {list("Jogadores", athletes)}
       <form
         className="flex flex-col gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          run(() => addGuestAction(peladaId, guest), () => setGuest(""));
+          run(() => createPlayerAction(peladaId, name, nickname), () => {
+            setName("");
+            setNickname("");
+          });
         }}
       >
-        <label htmlFor="guest" className="tipo-apoio font-medium">
-          Alguém de fora?
+        <p className="tipo-apoio font-medium">Jogador novo?</p>
+        <label htmlFor="player-name" className="sr-only">
+          Nome
         </label>
+        <input
+          id="player-name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={40}
+          placeholder="Nome"
+          className={cx(campoClass, "min-w-0 border-texto-apoio")}
+        />
         <div className="flex gap-2">
+          <label htmlFor="player-nickname" className="sr-only">
+            Apelido
+          </label>
           <input
-            id="guest"
-            value={guest}
-            onChange={(e) => setGuest(e.target.value)}
+            id="player-nickname"
+            value={nickname}
+            onChange={(e) => setNickname(e.target.value.replace(new RegExp(`[^${NICKNAME_CHARS}]`, "g"), ""))}
             maxLength={40}
-            placeholder="Nome do convidado"
+            autoCapitalize="none"
+            autoCorrect="off"
+            placeholder="Apelido (sem espaço)"
             className={cx(campoClass, "min-w-0 flex-1 border-texto-apoio")}
           />
-          <button type="submit" disabled={pending || guest.trim().length < 2} className={buttonClass("compact")}>
-            Adicionar
+          <button
+            type="submit"
+            disabled={pending || name.trim().length < 2 || nickname.length < 2}
+            className={buttonClass("compact")}
+          >
+            Criar
           </button>
         </div>
+        <p className="tipo-apoio text-texto-apoio">Fica vinculado a esta pelada e entra na lista do dia.</p>
       </form>
     </div>
   );

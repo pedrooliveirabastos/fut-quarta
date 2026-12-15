@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
 import { requirePeladaAdmin, requireUser } from "@/lib/auth/session";
+import { displayNameSchema, nicknameSchema } from "@/lib/validation/schemas";
 import { createClient } from "@/lib/supabase/server";
 import { drawByTiers, drawRandom } from "@/lib/jornada/draw";
 import { getGames, getPresence } from "@/lib/jornada/data";
@@ -71,22 +72,34 @@ export async function setGoalkeeperAction(peladaId: string, athleteId: string, v
   return done(error);
 }
 
-export async function addGuestAction(peladaId: string, rawName: string): Promise<Result> {
+// Jogador novo: nasce inativo (sem conta), vinculado a esta pelada, e já entra na lista do dia.
+export async function createPlayerAction(peladaId: string, rawName: string, rawNickname: string): Promise<Result> {
   const { session, supabase } = await dayAdmin(peladaId);
-  const name = z.string().trim().min(2).max(40).safeParse(rawName.replace(/\s+/g, " "));
-  if (!name.success) return { ok: false, message: "O nome do convidado precisa ter de 2 a 40 letras." };
+  const parsed = z
+    .object({ name: displayNameSchema, nickname: nicknameSchema })
+    .safeParse({ name: rawName, nickname: rawNickname });
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Confira o nome e o apelido." };
 
-  const { data, error } = await supabase
-    .from("athletes")
-    .insert({ group_id: session.groupId, name: name.data, is_guest: true })
-    .select("id")
-    .single();
-  if (error?.code === "23505") return { ok: false, message: "Esse convidado já existe. Escolha na lista." };
-  if (error?.code === "FQ001") {
-    return { ok: false, message: "Essa pessoa tem conta. Marque em Jogadores ou adicione em Jogadores na tela da pelada." };
+  const { data: userId, error } = await supabase.rpc("create_player", {
+    p_group_id: session.groupId,
+    p_name: parsed.data.name,
+    p_nickname: parsed.data.nickname,
+  });
+  if (error?.code === "23505") {
+    // o banco diz qual dos dois repetiu; o índice único (corrida) fala o nome da coluna
+    const nick = error.details === "nickname" || error.message.includes("nickname");
+    return { ok: false, message: nick ? "Esse apelido já existe. Escolha outro." : "Esse nome já existe. Escolha outro." };
   }
-  if (error || !data) return done(error);
-  return setPresentAction(peladaId, data.id, true);
+  if (error || !userId) return done(error);
+
+  const { data: athlete, error: athleteError } = await supabase
+    .from("athletes")
+    .select("id")
+    .eq("group_id", session.groupId)
+    .eq("user_id", userId)
+    .single();
+  if (athleteError || !athlete) return done(athleteError);
+  return setPresentAction(peladaId, athlete.id, true);
 }
 
 // ---------------------------------------------------------------- times ----

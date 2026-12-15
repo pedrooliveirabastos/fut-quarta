@@ -22,7 +22,7 @@ export default async function AthletePage({ params, searchParams }: PageProps<"/
 
   // o RLS só entrega atletas das peladas que eu vejo
   const [athlete, day] = await Promise.all([
-    supabase.from("athletes").select("name, is_guest, group_id, group:groups!inner(name)").eq("id", athleteId).maybeSingle(),
+    supabase.from("athletes").select("name, group_id, group:groups!inner(name)").eq("id", athleteId).maybeSingle(),
     dayId ? supabase.from("peladas").select("day").eq("id", dayId).maybeSingle() : null,
   ]);
   const error = athlete.error ?? day?.error;
@@ -42,7 +42,6 @@ export default async function AthletePage({ params, searchParams }: PageProps<"/
       <TopoPagina titulo={athlete.data.name} voltar={{ href: `/estatisticas?${back}`, label: "Estatísticas" }}>
         <p className="tipo-texto">
           {athlete.data.group.name}, {day?.data ? formatDayShort(day.data.day) : range.label}
-          {athlete.data.is_guest && ", convidado"}
         </p>
       </TopoPagina>
       <Conteudo>

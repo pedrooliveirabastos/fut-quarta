@@ -32,8 +32,8 @@ select is((select count(*)::int from public.athletes where group_id = pg_temp.id
 
 -- admin monta a pelada
 select pg_temp.login('a1');
-select lives_ok($$ insert into public.athletes (group_id, name, is_guest) values (pg_temp.id('group'), 'Convidado Zé', true) $$, 'admin cria convidado');
-insert into t select 'guest', id from public.athletes where group_id = pg_temp.id('group') and is_guest;
+select lives_ok($$ insert into t values ('novo', public.create_player(pg_temp.id('group'), 'Jogador Zé', 'JogadorZe')) $$, 'admin cria jogador');
+insert into t select 'guest', id from public.athletes where group_id = pg_temp.id('group') and user_id = pg_temp.id('novo');
 insert into public.peladas (group_id, day) values (pg_temp.id('group'), '2026-12-16');
 insert into t select 'pelada', id from public.peladas where group_id = pg_temp.id('group');
 select lives_ok($$
@@ -47,7 +47,7 @@ update public.peladas set team_count = 2 where id = pg_temp.id('pelada');
 
 -- jogador não mexe em nada
 select pg_temp.login('b1');
-select throws_ok($$ insert into public.athletes (group_id, name, is_guest) values (pg_temp.id('group'), 'Intruso', true) $$, '42501', null, 'jogador NÃO cria convidado');
+select throws_ok($$ select public.create_player(pg_temp.id('group'), 'Intruso Teste', 'IntrusoTeste') $$, '42501', null, 'jogador NÃO cria jogador');
 select throws_ok($$ insert into public.pelada_players (pelada_id, athlete_id) values (pg_temp.id('pelada'), pg_temp.id('b3')) $$, '42501', null, 'jogador NÃO altera presença');
 select throws_ok($$ select public.start_game(pg_temp.id('pelada'), 1::smallint, 2::smallint) $$, '23514', null, 'jogador NÃO começa partida');
 
