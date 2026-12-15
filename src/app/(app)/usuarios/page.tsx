@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { InviteLink } from "@/components/invite-link";
 import { LinhaLista, Lista } from "@/components/lista";
+import { PlayerAdmin } from "@/components/player-admin";
 import { Conteudo, TopoPagina } from "@/components/topo-campo";
 import { Secao } from "@/components/ui";
 import { VerMais } from "@/components/ver-mais";
@@ -21,6 +21,10 @@ export default async function UsersPage({ searchParams }: PageProps<"/usuarios">
     .order("display_name")
     .range(0, shown - 1);
   if (error) throw new Error("Falha ao carregar os usuários", { cause: error });
+  const inactive = data.filter((u) => !u.activated_at).map((u) => u.id);
+  const invited = inactive.length ? await supabase.rpc("invited_players", { p_ids: inactive }) : null;
+  if (invited?.error) throw new Error("Falha ao carregar os links", { cause: invited.error });
+  const withLink = new Set(invited?.data ?? []);
 
   return (
     <>
@@ -38,7 +42,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/usuarios">
                     titulo={u.display_name}
                     apoio={[u.nickname !== u.display_name ? u.nickname : undefined, u.activated_at ? "ativo" : "sem conta"].filter(Boolean).join(", ")}
                   />
-                  {!u.activated_at && <InviteLink userId={u.id} name={u.display_name} />}
+                  {!u.activated_at && <PlayerAdmin userId={u.id} name={u.display_name} nickname={u.nickname} invited={withLink.has(u.id)} />}
                 </li>
               ))}
             </Lista>

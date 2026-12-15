@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { requirePeladaAdmin, requireSystemAdmin, requireUser } from "@/lib/auth/session";
 import { createUser } from "@/lib/supabase/admin";
+import { createPlayer, parsePlayer, playerError } from "@/lib/jornada/players";
 import { createClient } from "@/lib/supabase/server";
 import { fromZodError, pickValues, type ActionState } from "@/lib/action-state";
 import {
@@ -43,6 +44,53 @@ export async function createInviteAction(userId: string): Promise<InviteResult> 
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3100";
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https");
   return { ok: true, url: `${proto}://${host}/primeiro-acesso/${token}` };
+}
+
+/** Cancela o link de primeiro acesso. O banco confere se quem pede é admin. */
+export async function revokeInviteAction(userId: string): Promise<InviteResult> {
+  await requireUser();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("revoke_player_invite", { p_user_id: uuidSchema.parse(userId) });
+  if (error?.code === "42501") return { ok: false, message: "Só o admin cancela o link." };
+  if (error) {
+    console.error("revoke_player_invite falhou:", error.message);
+    return { ok: false, message: "Não deu para cancelar o link. Tente de novo." };
+  }
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+// ------------------------------------------------- jogador sem conta ----
+
+/** Admin corrige nome e apelido de quem ainda não tem conta. */
+export async function updatePlayerAction(userId: string, rawName: string, rawNickname: string): Promise<InviteResult> {
+  await requireUser();
+  const player = parsePlayer(rawName, rawNickname);
+  if (!player.ok) return player;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("update_player", {
+    p_user_id: uuidSchema.parse(userId),
+    p_name: player.name,
+    p_nickname: player.nickname,
+  });
+  if (error) {
+    const known = playerError(error);
+    if (known) return known;
+    console.error("update_player falhou:", error.message);
+    return { ok: false, message: "Não deu para salvar. Tente de novo." };
+  }
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** Cria o jogador (sem conta) já vinculado à pelada, fora do dia de fut. */
+export async function createGroupPlayerAction(groupId: string, rawName: string, rawNickname: string): Promise<InviteResult> {
+  const session = await requirePeladaAdmin(uuidSchema.parse(groupId));
+  const supabase = await createClient();
+  const created = await createPlayer(supabase, session.groupId, rawName, rawNickname);
+  if (!created.ok) return created;
+  revalidatePath("/", "layout");
+  return { ok: true };
 }
 
 // ------------------------------------------------------- admin da pelada ----

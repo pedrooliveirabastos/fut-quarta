@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Form from "next/form";
 import { notFound } from "next/navigation";
-import { InviteLink } from "@/components/invite-link";
 import { LinhaLista, Lista } from "@/components/lista";
+import { NewPlayerForm } from "@/components/new-player-form";
+import { PlayerAdmin } from "@/components/player-admin";
 import { Conteudo, TopoPagina } from "@/components/topo-campo";
 import { buttonClass, campoClass, cx, Secao } from "@/components/ui";
 import { VerMais } from "@/components/ver-mais";
@@ -25,7 +26,7 @@ export default async function PlayersPage({ params, searchParams }: PageProps<"/
   const supabase = await createClient();
 
   const [members, phones, others] = await Promise.all([
-    supabase.from("group_members").select("user_id, role, profile:profiles!inner(display_name, activated_at)").eq("group_id", session.groupId),
+    supabase.from("group_members").select("user_id, role, profile:profiles!inner(display_name, nickname, activated_at)").eq("group_id", session.groupId),
     // o RLS só entrega o celular dos outros para admin
     supabase.from("profile_phones").select("user_id, phone"),
     // um a mais para saber se há próxima página
@@ -36,9 +37,13 @@ export default async function PlayersPage({ params, searchParams }: PageProps<"/
 
   const phoneOf = new Map(phones.data!.map((p) => [p.user_id, p.phone]));
   const rows = members
-    .data!.map((m) => ({ userId: m.user_id, role: m.role, name: m.profile.display_name, active: m.profile.activated_at !== null }))
+    .data!.map((m) => ({ userId: m.user_id, role: m.role, name: m.profile.display_name, nickname: m.profile.nickname, active: m.profile.activated_at !== null }))
     .sort((a, b) => a.name.localeCompare(b.name));
   const available = others.data!;
+  const inactive = rows.filter((r) => !r.active).map((r) => r.userId);
+  const invited = inactive.length ? await supabase.rpc("invited_players", { p_ids: inactive }) : null;
+  if (invited?.error) throw new Error("Falha ao carregar os links", { cause: invited.error });
+  const withLink = new Set(invited?.data ?? []);
 
   const href = (patch: { n?: number; u?: number }) => {
     const p = new URLSearchParams();
@@ -69,7 +74,7 @@ export default async function PlayersPage({ params, searchParams }: PageProps<"/
                       ) : undefined
                     }
                   />
-                  {!r.active && <InviteLink userId={r.userId} name={r.name} />}
+                  {!r.active && <PlayerAdmin userId={r.userId} name={r.name} nickname={r.nickname} invited={withLink.has(r.userId)} />}
                 </li>
               ))}
             </Lista>
@@ -80,7 +85,11 @@ export default async function PlayersPage({ params, searchParams }: PageProps<"/
             )}
           </Secao>
 
-          <Secao titulo="Adicionar jogador">
+          <Secao titulo="Jogador novo">
+            <NewPlayerForm groupId={session.groupId} />
+          </Secao>
+
+          <Secao titulo="Adicionar jogador que já existe">
             <Form action="" scroll={false} replace className="flex gap-2">
               <input
                 type="search"

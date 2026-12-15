@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
 import { requirePeladaAdmin, requireUser } from "@/lib/auth/session";
-import { displayNameSchema, nicknameSchema } from "@/lib/validation/schemas";
+import { createPlayer } from "@/lib/jornada/players";
 import { createClient } from "@/lib/supabase/server";
 import { drawByTiers, drawRandom } from "@/lib/jornada/draw";
 import { getGames, getPresence } from "@/lib/jornada/data";
@@ -75,30 +75,16 @@ export async function setGoalkeeperAction(peladaId: string, athleteId: string, v
 // Jogador novo: nasce inativo (sem conta), vinculado a esta pelada, e já entra na lista do dia.
 export async function createPlayerAction(peladaId: string, rawName: string, rawNickname: string): Promise<Result> {
   const { session, supabase } = await dayAdmin(peladaId);
-  const parsed = z
-    .object({ name: displayNameSchema, nickname: nicknameSchema })
-    .safeParse({ name: rawName, nickname: rawNickname });
-  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Confira o nome e o apelido." };
+  const created = await createPlayer(supabase, session.groupId, rawName, rawNickname);
+  if (!created.ok) return created;
 
-  const { data: userId, error } = await supabase.rpc("create_player", {
-    p_group_id: session.groupId,
-    p_name: parsed.data.name,
-    p_nickname: parsed.data.nickname,
-  });
-  if (error?.code === "23505") {
-    // o banco diz qual dos dois repetiu; o índice único (corrida) fala o nome da coluna
-    const nick = error.details === "nickname" || error.message.includes("nickname");
-    return { ok: false, message: nick ? "Esse apelido já existe. Escolha outro." : "Esse nome já existe. Escolha outro." };
-  }
-  if (error || !userId) return done(error);
-
-  const { data: athlete, error: athleteError } = await supabase
+  const { data: athlete, error } = await supabase
     .from("athletes")
     .select("id")
     .eq("group_id", session.groupId)
-    .eq("user_id", userId)
+    .eq("user_id", created.userId)
     .single();
-  if (athleteError || !athlete) return done(athleteError);
+  if (error || !athlete) return done(error);
   return setPresentAction(peladaId, athlete.id, true);
 }
 

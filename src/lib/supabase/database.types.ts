@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "athletes": {
                   Row: {
-                    "created_at": string,"group_id": string,"id": string,"name": string,"user_id": string | null
+                    "created_at": string,"group_id": string,"id": string,"is_guest": boolean | null,"name": string,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"group_id": string,"id"?: string,"name": string,"user_id"?: string | null
+                    "created_at"?: string,"group_id": string,"id"?: string,"is_guest"?: never,"name": string,"user_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"group_id"?: string,"id"?: string,"name"?: string,"user_id"?: string | null
+                    "created_at"?: string,"group_id"?: string,"id"?: string,"is_guest"?: never,"name"?: string,"user_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -484,6 +484,9 @@ isOneToOne: false
 "end_game":
 { Args: { "p_game_id": string }; Returns: undefined
                            },
+"invited_players":
+{ Args: { "p_ids": (string)[] }; Returns: string[]
+                           },
 "is_system_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -494,6 +497,9 @@ isOneToOne: false
 { Args: { "p_token": string }; Returns: {
               "display_name": string,"nickname": string,"user_id": string
             }[]
+                           },
+"revoke_player_invite":
+{ Args: { "p_user_id": string }; Returns: undefined
                            },
 "save_push_subscription":
 { Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string }; Returns: undefined
@@ -506,6 +512,9 @@ isOneToOne: false
                            },
 "toggle_timer":
 { Args: { "p_game_id": string }; Returns: undefined
+                           },
+"update_player":
+{ Args: { "p_name": string,"p_nickname": string,"p_user_id": string }; Returns: undefined
                            },
 "users_to_add":
 { Args: { "p_group_id": string,"p_limit"?: number,"p_search"?: string }; Returns: {

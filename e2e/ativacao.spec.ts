@@ -74,7 +74,12 @@ test("jogador sem conta recebe um link, escolhe e-mail e senha e vira ativo", as
 
   // ---- o jogador abre o link, escolhe e-mail e senha e entra
   const player = await (await browser.newContext()).newPage();
-  await player.goto(url);
+  await player.goto("/login");
+  await player.getByRole("link", { name: "Logando pela primeira vez?" }).click();
+  await player.getByLabel("Já tem o link? Cole aqui").fill("link qualquer");
+  await expect(player.getByRole("button", { name: "Abrir" })).toBeDisabled();
+  await player.getByLabel("Já tem o link? Cole aqui").fill(`veja: ${url} obrigado`);
+  await player.getByRole("button", { name: "Abrir" }).click();
   await expect(player.getByText(nickname)).toBeVisible();
   await player.getByLabel("E-mail").fill(`ativa.jogador.${run}@teste.com`);
   await player.getByLabel("Senha", { exact: true }).fill("curta");
@@ -105,4 +110,52 @@ test("jogador sem conta recebe um link, escolhe e-mail e senha e vira ativo", as
   await expect(row).toBeVisible();
   await expect(row.getByText(/sem conta/)).toHaveCount(0);
   await expect(page.getByRole("button", { name: new RegExp(`link.*${fullName}`) })).toHaveCount(0);
+});
+
+test("admin cria jogador na tela de jogadores, corrige o nome e cancela o link", async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  const email = `edita.admin.${run}@teste.com`;
+  await signUp(page, `Admin Edita ${tag}`, email);
+  sql(`select private.bootstrap_admin('${email}')`);
+  await page.reload();
+  await page.getByRole("link", { name: "Jogadores" }).click();
+  await expect(page).toHaveURL(/\/jogadores$/);
+  await page.goto(`${page.url()}?n=500`); // o banco local acumula jogadores de outras execuções
+
+  // ---- cria sem conta, direto na pelada
+  const wrong = `Beltrano Erro ${tag}`;
+  await page.getByLabel("Nome do jogador novo").fill(wrong);
+  await page.getByLabel("Apelido do jogador novo").fill(`BeltranoErro${tag}`);
+  await page.getByRole("button", { name: "Criar", exact: true }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: wrong }).getByText(/sem conta/)).toBeVisible();
+
+  // ---- corrige o nome e o apelido (e não deixa repetir)
+  await page.getByRole("button", { name: `Editar ${wrong}` }).click();
+  await page.getByLabel(`Nome de ${wrong}`).fill(`Admin Edita ${tag}`);
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await expect(page.getByText("Esse nome já existe. Escolha outro.")).toBeVisible();
+  const right = `Beltrano Certo ${tag}`;
+  await page.getByLabel(`Nome de ${wrong}`).fill(right);
+  await page.getByLabel(`Apelido de ${wrong}`).fill(`BeltranoCerto${tag}`);
+  await page.getByRole("button", { name: "Salvar" }).click();
+  const row = page.getByRole("listitem").filter({ hasText: right });
+  await expect(row).toBeVisible();
+  await expect(page.getByText(wrong)).toHaveCount(0);
+
+  // ---- gera e cancela o link
+  await page.getByRole("button", { name: `Gerar link para ${right}` }).click();
+  const url = await page.getByLabel(`Link de primeiro acesso de ${right}`).inputValue();
+  await page.getByRole("button", { name: `Cancelar o link de ${right}` }).click();
+  await expect(page.getByRole("button", { name: `Cancelar o link de ${right}` })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: `Gerar link para ${right}` })).toBeVisible();
+  const other = await (await browser.newContext()).newPage();
+  await other.goto(url);
+  await expect(other.getByText(/Esse link não vale mais/)).toBeVisible();
+
+  // ---- o aviso de link ativo sobrevive à recarga da página
+  await page.getByRole("button", { name: `Gerar link para ${right}` }).click();
+  await expect(page.getByLabel(`Link de primeiro acesso de ${right}`)).toBeVisible();
+  await page.reload();
+  await expect(row.getByText("Já existe um link ativo. Para copiar de novo, gere outro.")).toBeVisible();
+  await expect(page.getByRole("button", { name: `Cancelar o link de ${right}` })).toBeVisible();
 });
