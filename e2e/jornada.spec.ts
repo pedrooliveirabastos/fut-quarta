@@ -49,7 +49,7 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
   await expect(page).toHaveURL(/\/jogadores$/);
   const grupoUrl = page.url().replace(/\/jogadores$/, "");
   await page.getByLabel("Buscar por nome ou apelido").fill(playerName);
-  await page.getByRole("button", { name: "Buscar" }).click();
+  await page.getByRole("button", { name: "Buscar jogador que já existe" }).click();
   await page.getByRole("button", { name: `Adicionar ${playerName}` }).click();
   await expect(page.getByLabel("Buscar por nome ou apelido")).toBeVisible();
   await expect(page.getByRole("button", { name: `Adicionar ${playerName}` })).toHaveCount(0);
@@ -175,6 +175,14 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
   await expect(page).toHaveURL(/aba=peladas/);
   await expect(page.getByLabel("Pelada", { exact: true })).toHaveCount(0); // uma só: sem filtro
   await expect(page.getByRole("link", { name: new RegExp(adminName) })).toBeVisible();
+  // busca por nome no ranking: mantém a posição de quem aparece
+  await page.getByLabel("Buscar atleta por nome").fill(playerName.toLowerCase());
+  await page.getByRole("button", { name: "Buscar", exact: true }).click();
+  await expect(page.getByRole("link", { name: new RegExp(playerName) })).toBeVisible();
+  await expect(page.getByRole("link", { name: new RegExp(adminName) })).toHaveCount(0);
+  await page.getByLabel("Buscar atleta por nome").fill("");
+  await page.getByRole("button", { name: "Buscar", exact: true }).click();
+  await expect(page.getByRole("link", { name: new RegExp(adminName) })).toBeVisible();
   // só quem tem MVP aparece quando o filtro é MVP
   await page.getByText("Filtros").click();
   await page.getByRole("link", { name: "MVP", exact: true }).click();
@@ -193,11 +201,11 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
   await expect(page.getByRole("link", { name: /Apelido/ })).toContainText(`Cap${tag}`);
   await page.goto(grupoUrl);
   await page.getByRole("link", { name: /Regras do fut/ }).click();
-  await page.getByRole("button", { name: "Aumentar Duração" }).click();
+  await page.getByRole("button", { name: "Aumentar Duração", exact: true }).click();
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page.getByText("Regras salvas!")).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("group", { name: "Duração" }).locator("output")).toHaveText("11'");
+  await expect(page.getByRole("group", { name: "Duração", exact: true }).locator("output")).toHaveText("11'");
 
   // jogador não vê as telas de admin
   await player.goto(`${grupoUrl}/regras`);

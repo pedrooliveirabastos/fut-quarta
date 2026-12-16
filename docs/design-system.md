@@ -26,6 +26,8 @@ código. Se houver conflito, vale a identidade. Nomes e números do PDF são exe
 | Tela logada | `<TopoPagina titulo voltar>` seguido de `<Conteudo>` e `<Secao titulo>`. Com número no círculo: `<Topo titulo numero legenda>` |
 | Tela de entrada | `<Abertura>` (só o login) ou `<TelaEntrada>` ([telas-entrada.tsx](../src/components/telas-entrada.tsx)) |
 | Lista | `<Lista>` e `<LinhaLista>` ([lista.tsx](../src/components/lista.tsx)) |
+| Lista longa de pessoas | `<LinhaFolha>` e `<Detalhe>` ([linha-folha.tsx](../src/components/linha-folha.tsx)): linha de uma só linha que abre a folha com detalhes e ações |
+| Paginação | `<PaginacaoRodape>` ([paginacao-rodape.tsx](../src/components/paginacao-rodape.tsx)) e `pageNumber` ([paginacao.ts](../src/lib/paginacao.ts)): barra fixa no rodapé, total de itens e "2 de 5" |
 | Topo com meio-campo | `<MeioCampo>` dentro de um bloco `bg-musgo overflow-hidden` ([topo-campo.tsx](../src/components/topo-campo.tsx)) |
 | Ícone | `<Icone nome="gol" tamanho={32} />` ([icone.tsx](../src/components/icone.tsx)) |
 | Logo | `<Logo />` (só no login). No topo das telas, `<MarcaQ />` na linha do título, na outra ponta |
@@ -38,6 +40,10 @@ Em fundo musgo, marque o bloco com `sobre-musgo` para o foco de teclado ficar br
 `npm run identidade`. Os arquivos em `public/identidade/` são gerados.
 
 ## Estrutura de uma tela
+
+- **Topo fixo:** `<TopoPagina>` fica preso no alto da tela (`sticky`) com o voltar, o título, o Q e o meio-campo, enquanto o conteúdo rola por baixo. O voltar fica colado no título. Telas de entrada (`<TelaEntrada>`) não rolam e não fixam.
+- **Lista com paginação:** a página vem do endereço (`?p=2`). A barra `<PaginacaoRodape>` fica fixa no rodapé, mostra o total de itens e, com mais de uma página, anterior, "2 de 5" e próxima. Nas telas com abas, passe `comAbas` para a barra ficar acima delas. Sem "Ver mais" nem rolagem infinita.
+- **Folha de detalhes:** toque numa linha de pessoa abre uma folha na base (mesmo desenho do "Sair": borda musgo, sem escurecer o fundo) com os dados e as ações; "Fechar" ou toque fora fecha.
 
 - **Com lista:** topo musgo (título e número principal no círculo), meio-campo, lista sobre branco.
   A tela de Peladas ([page.tsx](../src/app/(app)/page.tsx)) é a referência.

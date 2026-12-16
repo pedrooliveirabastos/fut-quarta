@@ -2,9 +2,10 @@ import Link from "next/link";
 import { Icone, type NomeIcone } from "@/components/icone";
 import { Lista } from "@/components/lista";
 import { buttonClass, cx } from "@/components/ui";
-import { VerMais } from "@/components/ver-mais";
+import { PaginacaoRodape } from "@/components/paginacao-rodape";
 import type { PeladaContext } from "@/lib/auth/session";
 import { formatDayShort, today } from "@/lib/datetime";
+import { PAGE_SIZE, pageNumber } from "@/lib/paginacao";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -13,14 +14,18 @@ import { createClient } from "@/lib/supabase/server";
  */
 export async function DiasDaPelada({
   session,
-  shown,
+  page: pageParam,
   href,
   destaque = true,
+  comAbas = false,
 }: {
   session: PeladaContext;
-  shown: number;
-  /** Endereço da tela, para o "Ver mais". */
-  href: string;
+  /** Página pedida no endereço (?p=). */
+  page: unknown;
+  /** Endereço da tela em cada página dos dias anteriores. */
+  href: (page: number) => string;
+  /** A tela mostra as abas na base (a paginação sobe para ficar acima delas). */
+  comAbas?: boolean;
   /** false quando a tela já tem outro botão principal. */
   destaque?: boolean;
 }) {
@@ -40,6 +45,7 @@ export async function DiasDaPelada({
   const featured = next ?? open[0];
   const later = days.filter((d) => d.day > hoje && d.id !== featured?.id).reverse();
   const previous = days.filter((d) => d.day <= hoje && d.id !== featured?.id);
+  const page = pageNumber(pageParam, previous.length, PAGE_SIZE);
 
   return (
     <>
@@ -66,8 +72,7 @@ export async function DiasDaPelada({
       )}
 
       {later.length > 0 && <DayList title="Depois" days={later} />}
-      {previous.length > 0 && <DayList title="Anteriores" days={previous.slice(0, shown)} />}
-      {previous.length > shown && <VerMais href={`${href}?n=${shown + 10}`} />}
+      {previous.length > 0 && <DayList title="Anteriores" days={previous.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)} />}
 
       {days.length === 0 && (
         <p className="tipo-texto text-texto-apoio">
@@ -85,6 +90,18 @@ export async function DiasDaPelada({
             Novo dia de fut
           </Link>
         </>
+      )}
+
+      {previous.length > 0 && (
+        <PaginacaoRodape
+          total={previous.length}
+          page={page}
+          size={PAGE_SIZE}
+          href={href}
+          singular="dia anterior"
+          plural="dias anteriores"
+          comAbas={comAbas}
+        />
       )}
     </>
   );

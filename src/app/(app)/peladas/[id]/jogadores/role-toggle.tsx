@@ -21,7 +21,7 @@ export function MemberActions({ groupId, userId, name, role }: { groupId: string
   const next = role === "admin" ? "player" : "admin";
 
   return (
-    <div className="flex shrink-0 flex-col items-end gap-1">
+    <div className="flex flex-col items-start gap-1">
       <div className="flex gap-2">
         <button
           type="button"

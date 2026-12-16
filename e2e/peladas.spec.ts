@@ -49,9 +49,14 @@ test("admin do sistema cria a pelada, vincula o jogador e marca o fut", async ({
   // ---- vincular o jogador
   await page.getByRole("link", { name: "Jogadores" }).click();
   await page.getByLabel("Buscar por nome ou apelido").fill(playerName);
-  await page.getByRole("button", { name: "Buscar" }).click();
+  await page.getByRole("button", { name: "Buscar jogador que já existe" }).click();
   await page.getByRole("button", { name: `Adicionar ${playerName}` }).click();
-  await expect(page.getByRole("button", { name: `Remover ${playerName}` })).toBeVisible();
+  // o jogador entra na lista da pelada; as ações dele ficam na folha que a linha abre
+  const row = page.getByRole("button", { name: new RegExp(playerName.replace(/ /g, "")) });
+  await expect(row).toBeVisible();
+  await row.click();
+  await expect(page.getByRole("dialog").getByRole("button", { name: new RegExp(`^Remover `) })).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Fechar" }).click();
 
   // ---- dia de fut
   await page.goto(peladaUrl);

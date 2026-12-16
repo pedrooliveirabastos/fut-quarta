@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "athletes": {
                   Row: {
-                    "created_at": string,"group_id": string,"id": string,"is_guest": boolean | null,"name": string,"user_id": string | null
+                    "created_at": string,"group_id": string,"id": string,"name": string,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"group_id": string,"id"?: string,"is_guest"?: never,"name": string,"user_id"?: string | null
+                    "created_at"?: string,"group_id": string,"id"?: string,"name": string,"user_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"group_id"?: string,"id"?: string,"is_guest"?: never,"name"?: string,"user_id"?: string | null
+                    "created_at"?: string,"group_id"?: string,"id"?: string,"name"?: string,"user_id"?: string | null
                   }
                   Relationships: [
                     {
