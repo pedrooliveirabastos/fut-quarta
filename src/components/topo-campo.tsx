@@ -44,7 +44,8 @@ export function Voltar({ href, label }: { href: string; label: string }) {
 
 /**
  * Topo das telas da jornada: link de voltar (só nas telas de dentro), título à
- * esquerda, o Q na outra ponta da linha e o meio-campo.
+ * esquerda, o Q na outra ponta da linha e o meio-campo. Fica fixo no alto da tela
+ * enquanto a lista rola por baixo.
  */
 export function TopoPagina({
   titulo,
@@ -59,17 +60,17 @@ export function TopoPagina({
   menor?: boolean;
 }) {
   return (
-    <div className="sobre-musgo overflow-hidden bg-musgo pt-safe text-branco">
-      <div className="mx-auto flex w-full max-w-[480px] flex-col items-start px-tela pt-4 pb-6">
+    <header className="sobre-musgo sticky top-0 z-20 bg-musgo pt-safe text-branco">
+      <div className="mx-auto flex w-full max-w-[480px] flex-col items-start px-tela pt-1 pb-4">
         {voltar && <Voltar {...voltar} />}
-        <div className={`flex w-full items-center justify-between gap-4 ${voltar ? "mt-4" : "mt-2"}`}>
+        <div className={`flex w-full items-center justify-between gap-4 ${voltar ? "" : "mt-2"}`}>
           <h1 className={menor ? "tipo-time" : "tipo-abertura"}>{titulo}</h1>
           <MarcaQ className={menor ? "-mr-1.5 size-11" : "-mr-2 size-13"} />
         </div>
         {children}
       </div>
       <MeioCampo />
-    </div>
+    </header>
   );
 }
 
