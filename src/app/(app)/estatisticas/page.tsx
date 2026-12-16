@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Form from "next/form";
 import Link from "next/link";
 import { AthleteCard } from "@/components/athlete-card";
 import { chipClass } from "@/components/chip";
@@ -6,7 +7,7 @@ import { FiltroSelect } from "@/components/filtro-select";
 import type { NomeIcone } from "@/components/icone";
 import { ResumoAtleta } from "@/components/resumo-atleta";
 import { Conteudo, TopoPagina } from "@/components/topo-campo";
-import { campoClass, cx } from "@/components/ui";
+import { buttonClass, campoClass, cx } from "@/components/ui";
 import { PaginacaoRodape } from "@/components/paginacao-rodape";
 import { requireUser, type SessionContext } from "@/lib/auth/session";
 import { formatDayShort, today } from "@/lib/datetime";
@@ -56,17 +57,21 @@ const METRICS: Metric[] = [
 type Filters = { aba: "minhas" | "peladas"; pelada?: string; dia?: string; periodo: string; ordem: string };
 
 /** Endereço da tela com os filtros; o que está no padrão fica de fora. */
-function hrefFor(f: Filters, page?: number) {
+function hrefFor(f: Filters, page?: number, q?: string) {
   const p = new URLSearchParams();
   if (f.aba === "peladas") p.set("aba", f.aba);
   if (f.pelada) p.set("pelada", f.pelada);
   if (f.dia) p.set("dia", f.dia);
   if (f.periodo !== "geral") p.set("periodo", f.periodo);
   if (f.aba === "peladas" && f.ordem !== "gols") p.set("ordem", f.ordem);
+  if (q) p.set("q", q);
   if (page && page > 1) p.set("p", String(page));
   const query = p.toString();
   return query ? `/estatisticas?${query}` : "/estatisticas";
 }
+
+// busca sem acento e sem diferenciar maiúscula
+const key = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 const text = (value: unknown) => (typeof value === "string" ? value : undefined);
 
@@ -207,7 +212,10 @@ export default async function StatsPage({ searchParams }: PageProps<"/estatistic
                 cut={cut}
                 metric={metric}
                 page={query.p}
-                hrefPage={(n) => hrefFor(filters, n)}
+                q={text(query.q)?.trim().slice(0, 40) ?? ""}
+                // a busca leva junto os filtros de hoje
+                hidden={[...new URL(hrefFor(filters), "http://x").searchParams.entries()]}
+                hrefPage={(n, q) => hrefFor(filters, n, q)}
                 period={period}
               />
             )}
@@ -239,6 +247,8 @@ async function Ranking({
   cut,
   metric,
   page: pageParam,
+  q,
+  hidden,
   hrefPage,
   period,
 }: {
@@ -247,7 +257,9 @@ async function Ranking({
   cut: Cut;
   metric: Metric;
   page: unknown;
-  hrefPage: (page: number) => string;
+  q: string;
+  hidden: [string, string][];
+  hrefPage: (page: number, q?: string) => string;
   period: string;
 }) {
   const supabase = await createClient();
@@ -296,22 +308,43 @@ async function Ranking({
     metric.key === "frequencia"
       ? `${r.days} de ${r.eligible} ${r.eligible === 1 ? "dia" : "dias"}`
       : `${r.games} ${r.games === 1 ? "partida" : "partidas"}, ${r.days} ${r.days === 1 ? "dia" : "dias"}`;
-  const page = pageNumber(pageParam, ranking.length, PAGE_SIZE);
+  // a posição é a do ranking inteiro, mesmo quando a busca mostra só alguns
+  const term = key(q);
+  const listed = ranking
+    .map((r, i) => ({ ...r, position: i + 1 }))
+    .filter((r) => !term || key(r.name).includes(term));
+  const page = pageNumber(pageParam, listed.length, PAGE_SIZE);
   const offset = (page - 1) * PAGE_SIZE;
   const detailQuery = new URLSearchParams({ periodo: period, ...(cut.dayId ? { dia: cut.dayId } : {}) });
 
   return (
     <>
       {byRate && <p className="tipo-apoio text-texto-apoio">Entra quem jogou pelo menos {MIN_GAMES} partidas na linha.</p>}
-      {ranking.length === 0 ? (
-        <p className="tipo-texto text-texto-apoio">Ninguém para mostrar com esses filtros.</p>
+      <Form action="/estatisticas" scroll={false} replace className="flex gap-2">
+        {hidden.map(([name, value]) => (
+          <input key={name} type="hidden" name={name} value={value} />
+        ))}
+        <input
+          type="search"
+          name="q"
+          defaultValue={q}
+          aria-label="Buscar atleta por nome"
+          placeholder="Buscar atleta"
+          className={cx(campoClass, "min-w-0 flex-1 border-texto-apoio")}
+        />
+        <button type="submit" className={buttonClass("compact")}>
+          Buscar
+        </button>
+      </Form>
+      {listed.length === 0 ? (
+        <p className="tipo-texto text-texto-apoio">{ranking.length === 0 ? "Ninguém para mostrar com esses filtros." : "Ninguém com esse nome nesse ranking."}</p>
       ) : (
         <ol className="flex flex-col gap-3">
-          {ranking.slice(offset, offset + PAGE_SIZE).map((r, i) => (
+          {listed.slice(offset, offset + PAGE_SIZE).map((r) => (
             <li key={r.id}>
               <Link href={`/estatisticas/${r.id}?${detailQuery}`} className="block">
                 <AthleteCard
-                  position={offset + i + 1}
+                  position={r.position}
                   name={r.userId === session.userId ? `${r.name} (você)` : r.name}
                   detail={detail(r)}
                   icon={metric.icon}
@@ -323,7 +356,7 @@ async function Ranking({
           ))}
         </ol>
       )}
-      <PaginacaoRodape total={ranking.length} page={page} size={PAGE_SIZE} href={hrefPage} singular="atleta" plural="atletas" comAbas />
+      <PaginacaoRodape total={listed.length} page={page} size={PAGE_SIZE} href={(n) => hrefPage(n, q)} singular="atleta" plural="atletas" comAbas />
     </>
   );
 }
