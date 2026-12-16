@@ -193,11 +193,11 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
   await expect(page.getByRole("link", { name: /Apelido/ })).toContainText(`Cap${tag}`);
   await page.goto(grupoUrl);
   await page.getByRole("link", { name: /Regras do fut/ }).click();
-  await page.getByRole("button", { name: "Aumentar Duração" }).click();
+  await page.getByRole("button", { name: "Aumentar Duração", exact: true }).click();
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page.getByText("Regras salvas!")).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("group", { name: "Duração" }).locator("output")).toHaveText("11'");
+  await expect(page.getByRole("group", { name: "Duração", exact: true }).locator("output")).toHaveText("11'");
 
   // jogador não vê as telas de admin
   await player.goto(`${grupoUrl}/regras`);

@@ -1,14 +1,15 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { requirePelada, requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { formatDayShort, today } from "@/lib/datetime";
-import { shownCount } from "@/lib/paginacao";
+import { PAGE_SIZE } from "@/lib/paginacao";
 import { Icone } from "@/components/icone";
 import { buttonClass, cx } from "@/components/ui";
 import { Lista } from "@/components/lista";
 import { Notificacoes } from "@/components/notificacoes";
 import { TopoPagina } from "@/components/topo-campo";
-import { VerMais } from "@/components/ver-mais";
+import { PaginacaoRodape } from "@/components/paginacao-rodape";
 import { DiasDaPelada } from "./dias-da-pelada";
 
 /**
@@ -17,12 +18,13 @@ import { DiasDaPelada } from "./dias-da-pelada";
  */
 export default async function HomePage({ searchParams }: PageProps<"/">) {
   const session = await requireUser();
+  const query = await searchParams;
   const supabase = await createClient();
-  const shown = shownCount((await searchParams).n);
+  const page = Math.max(1, Math.trunc(Number(query.p)) || 1);
   const hoje = today();
 
   const [groups, voting, mine] = await Promise.all([
-    supabase.from("groups").select("id, name", { count: "exact" }).order("name").range(0, shown - 1),
+    supabase.from("groups").select("id, name", { count: "exact" }).order("name").range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1),
     supabase
       .from("peladas")
       .select("id, day, group:groups!inner(name), pelada_players(athlete_id)")
@@ -31,6 +33,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       .order("day", { ascending: false }),
     supabase.from("athletes").select("id").eq("user_id", session.userId),
   ]);
+  // página além da última: volta para a primeira
+  if (groups.error?.code === "PGRST103") redirect("/");
   const error = groups.error ?? voting.error ?? mine.error;
   if (error) throw new Error("Falha ao carregar as peladas", { cause: error });
   const list = groups.data!;
@@ -79,7 +83,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         <Notificacoes variant="convite" />
 
         {only ? (
-          <DiasDaPelada session={only} shown={shown} href="/" destaque={!pendingVote} />
+          <DiasDaPelada session={only} page={query.p} href={(n) => (n > 1 ? `/?p=${n}` : "/")} destaque={!pendingVote} comAbas />
         ) : list.length === 0 ? (
           <p className="tipo-texto text-texto-apoio">
             {session.isSystemAdmin
@@ -108,7 +112,17 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             })}
           </Lista>
         )}
-        {!only && (groups.count ?? 0) > list.length && <VerMais href={`/?n=${shown + 10}`} />}
+        {!only && list.length > 0 && (
+          <PaginacaoRodape
+            total={groups.count ?? list.length}
+            page={page}
+            size={PAGE_SIZE}
+            href={(n) => (n > 1 ? `/?p=${n}` : "/")}
+            singular="pelada"
+            plural="peladas"
+            comAbas
+          />
+        )}
 
         {session.isSystemAdmin && list.length === 0 && (
           <Link href="/peladas/nova" className={cx(buttonClass(pendingVote ? "ghost" : "primary"), "mt-auto w-full shrink-0")}>

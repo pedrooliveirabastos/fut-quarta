@@ -7,12 +7,12 @@ import type { NomeIcone } from "@/components/icone";
 import { ResumoAtleta } from "@/components/resumo-atleta";
 import { Conteudo, TopoPagina } from "@/components/topo-campo";
 import { campoClass, cx } from "@/components/ui";
-import { VerMais } from "@/components/ver-mais";
+import { PaginacaoRodape } from "@/components/paginacao-rodape";
 import { requireUser, type SessionContext } from "@/lib/auth/session";
 import { formatDayShort, today } from "@/lib/datetime";
 import { getSummary } from "@/lib/jornada/estatisticas";
 import { parsePeriod, PERIODS, periodRange, winRate } from "@/lib/jornada/periods";
-import { PAGE_SIZE, shownCount } from "@/lib/paginacao";
+import { PAGE_SIZE, pageNumber } from "@/lib/paginacao";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Estatísticas" };
@@ -56,14 +56,14 @@ const METRICS: Metric[] = [
 type Filters = { aba: "minhas" | "peladas"; pelada?: string; dia?: string; periodo: string; ordem: string };
 
 /** Endereço da tela com os filtros; o que está no padrão fica de fora. */
-function hrefFor(f: Filters, n?: number) {
+function hrefFor(f: Filters, page?: number) {
   const p = new URLSearchParams();
   if (f.aba === "peladas") p.set("aba", f.aba);
   if (f.pelada) p.set("pelada", f.pelada);
   if (f.dia) p.set("dia", f.dia);
   if (f.periodo !== "geral") p.set("periodo", f.periodo);
   if (f.aba === "peladas" && f.ordem !== "gols") p.set("ordem", f.ordem);
-  if (n) p.set("n", String(n));
+  if (page && page > 1) p.set("p", String(page));
   const query = p.toString();
   return query ? `/estatisticas?${query}` : "/estatisticas";
 }
@@ -206,8 +206,8 @@ export default async function StatsPage({ searchParams }: PageProps<"/estatistic
                 groupId={group!.id}
                 cut={cut}
                 metric={metric}
-                shown={shownCount(query.n)}
-                more={hrefFor(filters, shownCount(query.n) + PAGE_SIZE)}
+                page={query.p}
+                hrefPage={(n) => hrefFor(filters, n)}
                 period={period}
               />
             )}
@@ -238,16 +238,16 @@ async function Ranking({
   groupId,
   cut,
   metric,
-  shown,
-  more,
+  page: pageParam,
+  hrefPage,
   period,
 }: {
   session: SessionContext;
   groupId: string;
   cut: Cut;
   metric: Metric;
-  shown: number;
-  more: string;
+  page: unknown;
+  hrefPage: (page: number) => string;
   period: string;
 }) {
   const supabase = await createClient();
@@ -296,6 +296,8 @@ async function Ranking({
     metric.key === "frequencia"
       ? `${r.days} de ${r.eligible} ${r.eligible === 1 ? "dia" : "dias"}`
       : `${r.games} ${r.games === 1 ? "partida" : "partidas"}, ${r.days} ${r.days === 1 ? "dia" : "dias"}`;
+  const page = pageNumber(pageParam, ranking.length, PAGE_SIZE);
+  const offset = (page - 1) * PAGE_SIZE;
   const detailQuery = new URLSearchParams({ periodo: period, ...(cut.dayId ? { dia: cut.dayId } : {}) });
 
   return (
@@ -305,11 +307,11 @@ async function Ranking({
         <p className="tipo-texto text-texto-apoio">Ninguém para mostrar com esses filtros.</p>
       ) : (
         <ol className="flex flex-col gap-3">
-          {ranking.slice(0, shown).map((r, i) => (
+          {ranking.slice(offset, offset + PAGE_SIZE).map((r, i) => (
             <li key={r.id}>
               <Link href={`/estatisticas/${r.id}?${detailQuery}`} className="block">
                 <AthleteCard
-                  position={i + 1}
+                  position={offset + i + 1}
                   name={r.userId === session.userId ? `${r.name} (você)` : r.name}
                   detail={detail(r)}
                   icon={metric.icon}
@@ -321,8 +323,7 @@ async function Ranking({
           ))}
         </ol>
       )}
-      {ranking.length > shown && <VerMais href={more} />}
-      <div className="pb-4" />
+      <PaginacaoRodape total={ranking.length} page={page} size={PAGE_SIZE} href={hrefPage} singular="atleta" plural="atletas" comAbas />
     </>
   );
 }
