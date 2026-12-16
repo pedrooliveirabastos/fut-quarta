@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Conteudo, TopoPagina } from "@/components/topo-campo";
 import { formatDayMonth } from "@/lib/datetime";
 import { getGames, getPelada } from "@/lib/jornada/data";
+import type { GoalkeeperMode, TieRule } from "@/lib/validation/schemas";
 import { saveDayRulesAction } from "../../../actions";
 import { RulesForm } from "../../../peladas/[id]/regras/rules-form";
 
@@ -24,9 +25,11 @@ export default async function DayRulesPage({ params }: PageProps<"/dias/[id]/reg
           <RulesForm
             initial={{
               durationMin: pelada.duration_min,
+              firstDurationMin: pelada.first_duration_min,
               goalLimit: pelada.goal_limit,
               firstGoalLimit: pelada.first_goal_limit,
-              tieRule: pelada.tie_rule as "choose" | "both_out",
+              tieRule: pelada.tie_rule as TieRule,
+              goalkeeperMode: pelada.goalkeeper_mode as GoalkeeperMode,
             }}
             save={saveDayRulesAction.bind(null, id)}
             note="Vale só para este dia e não muda depois que o jogo começa."

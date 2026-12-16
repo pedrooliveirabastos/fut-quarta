@@ -112,9 +112,18 @@ export const phoneSchema = z
   .trim()
   .regex(/^([0-9 ()+-]{8,20})?$/, "Use só números, espaço, parênteses, + ou hífen (8 a 20)");
 
+export const tieRuleSchema = z.enum(["choose", "both_out", "longest"]);
+export type TieRule = z.infer<typeof tieRuleSchema>;
+
+export const goalkeeperModeSchema = z.enum(["fixed", "team"]);
+export type GoalkeeperMode = z.infer<typeof goalkeeperModeSchema>;
+
 export const rulesSchema = z.object({
   durationMin: z.number().int().min(1).max(60),
+  /** Vazio = a primeira partida dura o mesmo que as demais. */
+  firstDurationMin: z.number().int().min(1).max(60).nullable(),
   goalLimit: z.number().int().min(1).max(20),
   firstGoalLimit: z.number().int().min(1).max(20),
-  tieRule: z.enum(["choose", "both_out"]),
+  tieRule: tieRuleSchema,
+  goalkeeperMode: goalkeeperModeSchema,
 });

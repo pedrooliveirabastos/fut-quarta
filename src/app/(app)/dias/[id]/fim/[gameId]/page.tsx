@@ -49,7 +49,7 @@ export default async function GameEndPage({ params }: PageProps<"/dias/[id]/fim/
         </div>
 
         {tieForm ? (
-          <TieForm gameId={game.id} teams={[game.teamA, game.teamB]} allowBothOut={pelada.team_count >= 4} defaultBothOut={pelada.tie_rule === "both_out"} />
+          <TieForm gameId={game.id} teams={[game.teamA, game.teamB]} allowBothOut={pelada.team_count >= 4} defaultBothOut={pelada.tie_rule === "both_out"} sameStreak={pelada.tie_rule === "longest"} />
         ) : (
           <>
             {!undecided && isLast && pelada.status === "open" && (
@@ -65,7 +65,7 @@ export default async function GameEndPage({ params }: PageProps<"/dias/[id]/fim/
                     ? "Os mesmos times continuam."
                     : game.stays === 0
                       ? "Os dois times saem."
-                      : `${draw ? "" : "Quem ganha fica. "}O ${teamName(leaving[0])} sai.`}
+                      : `${draw ? (pelada.tie_rule === "longest" ? "Empate: sai quem está há mais tempo. " : "") : "Quem ganha fica. "}O ${teamName(leaving[0])} sai.`}
                 </p>
               </div>
             )}
