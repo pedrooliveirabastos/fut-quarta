@@ -158,7 +158,7 @@ export async function Summary({
                     detail={
                       s.field_games
                         ? `${s.games} ${s.games === 1 ? "partida" : "partidas"}, ${winRate(s.wins, s.field_games)}%, ${s.assists} assist.`
-                        : `goleiro, ${s.clean_sheets} sem sofrer gol, ${s.penalty_saves} pênaltis`
+                        : `goleiro, ${s.gk_wins}V ${s.gk_draws}E ${s.gk_losses}D, ${s.clean_sheets} sem sofrer gol, ${s.penalty_saves} pênaltis`
                     }
                     icon="gol"
                     iconLabel="Gols"
