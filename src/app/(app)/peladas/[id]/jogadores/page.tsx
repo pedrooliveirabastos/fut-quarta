@@ -4,13 +4,12 @@ import { notFound } from "next/navigation";
 import { Detalhe, LinhaFolha } from "@/components/linha-folha";
 import { LinhaLista, Lista } from "@/components/lista";
 import { NewPlayerForm } from "@/components/new-player-form";
-import { PaginacaoRodape } from "@/components/paginacao-rodape";
+import { Paginacao, PaginacaoRodape } from "@/components/paginacao-rodape";
 import { PlayerAdmin } from "@/components/player-admin";
 import { Conteudo, TopoPagina } from "@/components/topo-campo";
 import { buttonClass, campoClass, cx, Secao } from "@/components/ui";
-import { VerMais } from "@/components/ver-mais";
 import { requirePeladaAdmin } from "@/lib/auth/session";
-import { PAGE_SIZE, pageNumber, shownCount } from "@/lib/paginacao";
+import { pageNumber } from "@/lib/paginacao";
 import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/validation/schemas";
 import { AddMember, MemberActions } from "./role-toggle";
@@ -18,6 +17,9 @@ import { AddMember, MemberActions } from "./role-toggle";
 export const metadata: Metadata = { title: "Jogadores" };
 
 const SIZE = 20;
+const ADD_SIZE = 10;
+// teto da função users_to_add: a lista de quem pode entrar é paginada aqui, na tela
+const ADD_MAX = 500;
 // busca sem acento e sem diferenciar maiúscula
 const key = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
@@ -26,7 +28,6 @@ export default async function PlayersPage({ params, searchParams }: PageProps<"/
   if (!uuidSchema.safeParse(id).success) notFound();
   const session = await requirePeladaAdmin(id);
   const query = await searchParams;
-  const shownUsers = shownCount(query.u);
   const search = typeof query.q === "string" ? query.q.trim().slice(0, 40) : "";
   const find = typeof query.m === "string" ? query.m.trim().slice(0, 40) : "";
   const supabase = await createClient();
@@ -35,8 +36,7 @@ export default async function PlayersPage({ params, searchParams }: PageProps<"/
     supabase.from("group_members").select("user_id, role, profile:profiles!inner(display_name, nickname, activated_at)").eq("group_id", session.groupId),
     // o RLS só entrega o celular dos outros para admin
     supabase.from("profile_phones").select("user_id, phone"),
-    // um a mais para saber se há próxima página
-    supabase.rpc("users_to_add", { p_group_id: session.groupId, p_search: search, p_limit: shownUsers + 1 }),
+    supabase.rpc("users_to_add", { p_group_id: session.groupId, p_search: search, p_limit: ADD_MAX }),
   ]);
   const error = members.error ?? phones.error ?? others.error;
   if (error) throw new Error("Falha ao carregar os jogadores", { cause: error });
@@ -58,20 +58,23 @@ export default async function PlayersPage({ params, searchParams }: PageProps<"/
   const page = pageNumber(query.p, filtered.length, SIZE);
   const visible = filtered.slice((page - 1) * SIZE, page * SIZE);
 
+  const addPage = pageNumber(query.a, available.length, ADD_SIZE);
+  const addVisible = available.slice((addPage - 1) * ADD_SIZE, addPage * ADD_SIZE);
+
   // links vivos só dos jogadores sem conta que aparecem nesta página
   const inactive = visible.filter((r) => !r.active).map((r) => r.userId);
   const invited = inactive.length ? await supabase.rpc("invited_players", { p_ids: inactive }) : null;
   if (invited?.error) throw new Error("Falha ao carregar os links", { cause: invited.error });
   const withLink = new Set(invited?.data ?? []);
 
-  const href = (patch: { p?: number; u?: number }) => {
+  const href = (patch: { p?: number; a?: number }) => {
     const p = new URLSearchParams();
     if (find) p.set("m", find);
     if (search) p.set("q", search);
     const pg = patch.p ?? page;
-    const u = patch.u ?? shownUsers;
+    const a = patch.a ?? addPage;
     if (pg > 1) p.set("p", String(pg));
-    if (u > PAGE_SIZE) p.set("u", String(u));
+    if (a > 1) p.set("a", String(a));
     const qs = p.toString();
     return `/peladas/${session.groupId}/jogadores${qs ? `?${qs}` : ""}`;
   };
@@ -87,12 +90,12 @@ export default async function PlayersPage({ params, searchParams }: PageProps<"/
                 type="search"
                 name="m"
                 defaultValue={find}
-                aria-label="Filtrar a lista por nome ou apelido"
-                placeholder="Filtrar a lista"
+                aria-label="Buscar na pelada por nome ou apelido"
+                placeholder="Buscar na pelada"
                 className={cx(campoClass, "min-w-0 flex-1 border-texto-apoio")}
               />
-              <button type="submit" className={buttonClass("compact")}>
-                Filtrar
+              <button type="submit" aria-label="Buscar na pelada" className={buttonClass("compact")}>
+                Buscar
               </button>
             </Form>
             {filtered.length === 0 ? (
@@ -134,7 +137,7 @@ export default async function PlayersPage({ params, searchParams }: PageProps<"/
                 placeholder="Nome ou apelido"
                 className={cx(campoClass, "min-w-0 flex-1 border-texto-apoio")}
               />
-              <button type="submit" className={buttonClass("compact")}>
+              <button type="submit" aria-label="Buscar jogador que já existe" className={buttonClass("compact")}>
                 Buscar
               </button>
             </Form>
@@ -144,7 +147,7 @@ export default async function PlayersPage({ params, searchParams }: PageProps<"/
               </p>
             ) : (
               <Lista>
-                {available.slice(0, shownUsers).map((u) => (
+                {addVisible.map((u) => (
                   <li key={u.user_id}>
                     <LinhaLista
                       titulo={u.display_name}
@@ -155,10 +158,16 @@ export default async function PlayersPage({ params, searchParams }: PageProps<"/
                 ))}
               </Lista>
             )}
-            {available.length > shownUsers && (
-              <div className="mt-4">
-                <VerMais href={href({ u: shownUsers + PAGE_SIZE })} />
-              </div>
+            {available.length > 0 && (
+              <Paginacao
+                label="Paginação de quem pode entrar"
+                total={available.length}
+                page={addPage}
+                size={ADD_SIZE}
+                href={(n) => href({ a: n })}
+                singular="jogador"
+                plural="jogadores"
+              />
             )}
           </Secao>
         </div>

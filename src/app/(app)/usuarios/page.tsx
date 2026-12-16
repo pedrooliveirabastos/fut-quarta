@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import Form from "next/form";
 import { Detalhe, LinhaFolha } from "@/components/linha-folha";
 import { Lista } from "@/components/lista";
 import { PaginacaoRodape } from "@/components/paginacao-rodape";
 import { PlayerAdmin } from "@/components/player-admin";
 import { Conteudo, TopoPagina } from "@/components/topo-campo";
-import { Secao } from "@/components/ui";
+import { buttonClass, campoClass, cx, Secao } from "@/components/ui";
 import { requireSystemAdmin } from "@/lib/auth/session";
 import { pageNumber } from "@/lib/paginacao";
 import { createClient } from "@/lib/supabase/server";
@@ -13,24 +14,27 @@ import { NewUserForm } from "./new-user-form";
 export const metadata: Metadata = { title: "Usuários" };
 
 const SIZE = 20;
+// busca sem acento e sem diferenciar maiúscula
+const key = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 export default async function UsersPage({ searchParams }: PageProps<"/usuarios">) {
   await requireSystemAdmin();
   const query = await searchParams;
   const supabase = await createClient();
 
-  // o total vem primeiro: assim a página pedida nunca passa da última
-  const counted = await supabase.from("profiles").select("id", { count: "exact", head: true });
-  if (counted.error) throw new Error("Falha ao contar os usuários", { cause: counted.error });
-  const total = counted.count ?? 0;
-  const page = pageNumber(query.p, total, SIZE);
-
-  const { data, error } = await supabase
+  // são poucas dezenas de pessoas: busca (sem acento, sem diferenciar caixa) e página são feitas aqui
+  const { data: all, error } = await supabase
     .from("profiles")
     .select("id, display_name, nickname, activated_at")
     .order("display_name")
-    .range((page - 1) * SIZE, page * SIZE - 1);
+    .range(0, 999);
   if (error) throw new Error("Falha ao carregar os usuários", { cause: error });
+  const search = typeof query.q === "string" ? query.q.trim().slice(0, 40) : "";
+  const term = key(search);
+  const found = term ? all.filter((u) => key(u.display_name).includes(term) || key(u.nickname).includes(term)) : all;
+  const total = found.length;
+  const page = pageNumber(query.p, total, SIZE);
+  const data = found.slice((page - 1) * SIZE, page * SIZE);
   const inactive = data.filter((u) => !u.activated_at).map((u) => u.id);
   const invited = inactive.length ? await supabase.rpc("invited_players", { p_ids: inactive }) : null;
   if (invited?.error) throw new Error("Falha ao carregar os links", { cause: invited.error });
@@ -44,7 +48,21 @@ export default async function UsersPage({ searchParams }: PageProps<"/usuarios">
           <Secao titulo="Novo usuário">
             <NewUserForm />
           </Secao>
-          <Secao titulo={`Jogadores (${total})`}>
+          <Secao titulo={`Jogadores (${all.length})`}>
+            <Form action="" scroll={false} replace className="mb-2 flex gap-2">
+              <input
+                type="search"
+                name="q"
+                defaultValue={search}
+                aria-label="Buscar usuário por nome ou apelido"
+                placeholder="Nome ou apelido"
+                className={cx(campoClass, "min-w-0 flex-1 border-texto-apoio")}
+              />
+              <button type="submit" className={buttonClass("compact")}>
+                Buscar
+              </button>
+            </Form>
+            {total === 0 && <p className="tipo-apoio text-texto-apoio">Ninguém com esse nome.</p>}
             <Lista>
               {data.map((u) => (
                 <li key={u.id}>
@@ -63,7 +81,13 @@ export default async function UsersPage({ searchParams }: PageProps<"/usuarios">
         total={total}
         page={page}
         size={SIZE}
-        href={(n) => (n > 1 ? `/usuarios?p=${n}` : "/usuarios")}
+        href={(n) => {
+          const p = new URLSearchParams();
+          if (search) p.set("q", search);
+          if (n > 1) p.set("p", String(n));
+          const qs = p.toString();
+          return qs ? `/usuarios?${qs}` : "/usuarios";
+        }}
         singular="jogador"
         plural="jogadores"
       />
