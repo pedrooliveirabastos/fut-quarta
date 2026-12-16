@@ -450,7 +450,7 @@ isOneToOne: false
                            },
 "athlete_stats":
 { Args: { "p_from"?: string,"p_group_id": string,"p_pelada_id"?: string,"p_to"?: string }; Returns: {
-              "assists": number,"athlete_id": string,"clean_sheets": number,"days": number,"draws": number,"field_games": number,"games": number,"goals": number,"losses": number,"name": string,"penalty_saves": number,"user_id": string,"wins": number
+              "assists": number,"athlete_id": string,"clean_sheets": number,"days": number,"draws": number,"field_assists": number,"field_games": number,"field_goals": number,"games": number,"gk_assists": number,"gk_draws": number,"gk_games": number,"gk_goals": number,"gk_losses": number,"gk_wins": number,"goals": number,"losses": number,"name": string,"penalty_saves": number,"user_id": string,"wins": number
             }[]
                            },
 "awards":

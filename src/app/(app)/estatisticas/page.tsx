@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AthleteCard } from "@/components/athlete-card";
 import { chipClass } from "@/components/chip";
 import { FiltroSelect } from "@/components/filtro-select";
+import { FuncaoToggle } from "@/components/funcao-toggle";
 import type { NomeIcone } from "@/components/icone";
 import { ResumoAtleta } from "@/components/resumo-atleta";
 import { Conteudo, TopoPagina } from "@/components/topo-campo";
@@ -11,7 +12,7 @@ import { buttonClass, campoClass, cx } from "@/components/ui";
 import { PaginacaoRodape } from "@/components/paginacao-rodape";
 import { requireUser, type SessionContext } from "@/lib/auth/session";
 import { formatDayShort, today } from "@/lib/datetime";
-import { getSummary } from "@/lib/jornada/estatisticas";
+import { getSummary, type Funcao } from "@/lib/jornada/estatisticas";
 import { parsePeriod, PERIODS, periodRange, winRate } from "@/lib/jornada/periods";
 import { PAGE_SIZE, pageNumber } from "@/lib/paginacao";
 import { createClient } from "@/lib/supabase/server";
@@ -20,14 +21,16 @@ export const metadata: Metadata = { title: "Estatísticas" };
 
 const MIN_GAMES = 5;
 
+/** Números do atleta na função escolhida (linha ou goleiro). */
 type Row = {
   id: string;
   name: string;
   games: number;
-  fieldGames: number;
   wins: number;
   goals: number;
   assists: number;
+  cleanSheets: number;
+  penaltySaves: number;
   days: number;
   eligible: number;
   mvp: number;
@@ -44,17 +47,26 @@ type Metric = {
   onlyAboveZero?: boolean;
 };
 
-const METRICS: Metric[] = [
+const FIELD_METRICS: Metric[] = [
   { key: "gols", label: "Gols", icon: "gol", value: (r) => r.goals, onlyAboveZero: true },
   { key: "assistencias", label: "Assistências", icon: "assistencia", value: (r) => r.assists, onlyAboveZero: true },
   { key: "mvp", label: "MVP", icon: "mvp", value: (r) => r.mvp, onlyAboveZero: true },
   { key: "bagre", label: "Bagre", icon: "bagre", value: (r) => r.bagre, onlyAboveZero: true },
   { key: "frequencia", label: "Frequência", icon: "assiduo", value: (r) => winRate(r.days, r.eligible), percent: true },
   { key: "vitorias", label: "Vitórias", icon: "vitoria", value: (r) => r.wins },
-  { key: "aproveitamento", label: "Aproveitamento", icon: "vitoria", value: (r) => winRate(r.wins, r.fieldGames), percent: true },
+  { key: "aproveitamento", label: "Aproveitamento", icon: "vitoria", value: (r) => winRate(r.wins, r.games), percent: true },
 ];
 
-type Filters = { aba: "minhas" | "peladas"; pelada?: string; dia?: string; periodo: string; ordem: string };
+const GOALKEEPER_METRICS: Metric[] = [
+  { key: "semgol", label: "Sem sofrer gol", icon: "muralha", value: (r) => r.cleanSheets, onlyAboveZero: true },
+  { key: "penaltis", label: "Pênaltis pegos", icon: "penalti", value: (r) => r.penaltySaves, onlyAboveZero: true },
+  { key: "vitorias", label: "Vitórias", icon: "vitoria", value: (r) => r.wins },
+  { key: "aproveitamento", label: "Aproveitamento", icon: "vitoria", value: (r) => winRate(r.wins, r.games), percent: true },
+];
+
+const metricsOf = (funcao: Funcao) => (funcao === "goleiro" ? GOALKEEPER_METRICS : FIELD_METRICS);
+
+type Filters = { aba: "minhas" | "peladas"; funcao: Funcao; pelada?: string; dia?: string; periodo: string; ordem: string };
 
 /** Endereço da tela com os filtros; o que está no padrão fica de fora. */
 function hrefFor(f: Filters, page?: number, q?: string) {
@@ -63,7 +75,8 @@ function hrefFor(f: Filters, page?: number, q?: string) {
   if (f.pelada) p.set("pelada", f.pelada);
   if (f.dia) p.set("dia", f.dia);
   if (f.periodo !== "geral") p.set("periodo", f.periodo);
-  if (f.aba === "peladas" && f.ordem !== "gols") p.set("ordem", f.ordem);
+  if (f.funcao === "goleiro") p.set("funcao", f.funcao);
+  if (f.aba === "peladas" && f.ordem !== metricsOf(f.funcao)[0].key) p.set("ordem", f.ordem);
   if (q) p.set("q", q);
   if (page && page > 1) p.set("p", String(page));
   const query = p.toString();
@@ -111,9 +124,11 @@ export default async function StatsPage({ searchParams }: PageProps<"/estatistic
   }
   const day = days.find((d) => d.id === query.dia);
 
-  const metric = METRICS.find((m) => m.key === query.ordem) ?? METRICS[0];
+  const funcao: Funcao = query.funcao === "goleiro" ? "goleiro" : "linha";
+  const metrics = metricsOf(funcao);
+  const metric = metrics.find((m) => m.key === query.ordem) ?? metrics[0];
   const period = parsePeriod(text(query.periodo) ?? "geral");
-  const filters: Filters = { aba, pelada: chosen?.id, dia: day?.id, periodo: period, ordem: metric.key };
+  const filters: Filters = { aba, funcao, pelada: chosen?.id, dia: day?.id, periodo: period, ordem: metric.key };
   const range = periodRange(period, today());
   const cut = day ? { dayId: day.id } : { from: range.from, to: range.to };
 
@@ -186,7 +201,7 @@ export default async function StatsPage({ searchParams }: PageProps<"/estatistic
                   </FilterGroup>
                   {aba === "peladas" && (
                     <FilterGroup title="Mostrar">
-                      {METRICS.map((m) => (
+                      {metrics.map((m) => (
                         <Link key={m.key} href={hrefFor({ ...filters, ordem: m.key })} scroll={false} aria-current={m.key === metric.key ? "true" : undefined} className={chipClass(m.key === metric.key)}>
                           {m.label}
                         </Link>
@@ -204,6 +219,8 @@ export default async function StatsPage({ searchParams }: PageProps<"/estatistic
                   return id ? [{ groupId: g.id, athleteId: id }] : [];
                 })}
                 cut={cut}
+                funcao={funcao}
+                hrefFuncao={(f) => hrefFor({ ...filters, funcao: f, ordem: metricsOf(f)[0].key })}
               />
             ) : (
               <Ranking
@@ -211,6 +228,8 @@ export default async function StatsPage({ searchParams }: PageProps<"/estatistic
                 groupId={group!.id}
                 cut={cut}
                 metric={metric}
+                funcao={funcao}
+                hrefFuncao={(f) => hrefFor({ ...filters, funcao: f, ordem: metricsOf(f)[0].key })}
                 page={query.p}
                 q={text(query.q)?.trim().slice(0, 40) ?? ""}
                 // a busca leva junto os filtros de hoje
@@ -237,8 +256,20 @@ function FilterGroup({ title, children }: { title: string; children: React.React
 
 type Cut = { dayId?: string; from?: string; to?: string };
 
-async function Mine({ entries, cut }: { entries: { groupId: string; athleteId: string }[]; cut: Cut }) {
-  return <ResumoAtleta summary={await getSummary(entries, cut)} />;
+async function Mine({
+  entries,
+  cut,
+  funcao,
+  hrefFuncao,
+}: {
+  entries: { groupId: string; athleteId: string }[];
+  cut: Cut;
+  funcao: Funcao;
+  hrefFuncao: (funcao: Funcao) => string;
+}) {
+  const summary = await getSummary(entries, cut);
+  // quem nunca foi goleiro não tem o que ver como goleiro
+  return <ResumoAtleta summary={summary} funcao={summary.everGoalkeeper ? funcao : "linha"} hrefFuncao={hrefFuncao} />;
 }
 
 async function Ranking({
@@ -246,6 +277,8 @@ async function Ranking({
   groupId,
   cut,
   metric,
+  funcao,
+  hrefFuncao,
   page: pageParam,
   q,
   hidden,
@@ -256,6 +289,8 @@ async function Ranking({
   groupId: string;
   cut: Cut;
   metric: Metric;
+  funcao: Funcao;
+  hrefFuncao: (funcao: Funcao) => string;
   page: unknown;
   q: string;
   hidden: [string, string][];
@@ -286,11 +321,12 @@ async function Ranking({
         id: a.id,
         userId: a.user_id,
         name: a.name,
-        games: s?.games ?? 0,
-        fieldGames: s?.field_games ?? 0,
-        wins: s?.wins ?? 0,
-        goals: s?.goals ?? 0,
-        assists: s?.assists ?? 0,
+        games: (funcao === "goleiro" ? s?.gk_games : s?.field_games) ?? 0,
+        wins: (funcao === "goleiro" ? s?.gk_wins : s?.wins) ?? 0,
+        goals: (funcao === "goleiro" ? s?.gk_goals : s?.field_goals) ?? 0,
+        assists: (funcao === "goleiro" ? s?.gk_assists : s?.field_assists) ?? 0,
+        cleanSheets: funcao === "goleiro" ? (s?.clean_sheets ?? 0) : 0,
+        penaltySaves: funcao === "goleiro" ? (s?.penalty_saves ?? 0) : 0,
         days: d?.days ?? 0,
         eligible: d?.eligible_days ?? 0,
         mvp: awardCount(a.id, "mvp"),
@@ -299,7 +335,8 @@ async function Ranking({
     })
     .filter((r) => {
       if (metric.onlyAboveZero) return metric.value(r) > 0;
-      if (byRate) return r.fieldGames >= MIN_GAMES;
+      if (byRate) return r.games >= MIN_GAMES;
+      if (metric.key === "frequencia") return r.days > 0;
       return r.games > 0;
     })
     .sort((a, b) => metric.value(b) - metric.value(a) || b.games - a.games || a.name.localeCompare(b.name));
@@ -315,11 +352,16 @@ async function Ranking({
     .filter((r) => !term || key(r.name).includes(term));
   const page = pageNumber(pageParam, listed.length, PAGE_SIZE);
   const offset = (page - 1) * PAGE_SIZE;
-  const detailQuery = new URLSearchParams({ periodo: period, ...(cut.dayId ? { dia: cut.dayId } : {}) });
+  const detailQuery = new URLSearchParams({ periodo: period, ...(cut.dayId ? { dia: cut.dayId } : {}), ...(funcao === "goleiro" ? { funcao } : {}) });
 
   return (
     <>
-      {byRate && <p className="tipo-apoio text-texto-apoio">Entra quem jogou pelo menos {MIN_GAMES} partidas na linha.</p>}
+      <FuncaoToggle funcao={funcao} href={hrefFuncao} />
+      {byRate && (
+        <p className="tipo-apoio text-texto-apoio">
+          Entra quem jogou pelo menos {MIN_GAMES} partidas {funcao === "goleiro" ? "de goleiro" : "na linha"}.
+        </p>
+      )}
       <Form action="/estatisticas" scroll={false} replace className="flex gap-2">
         {hidden.map(([name, value]) => (
           <input key={name} type="hidden" name={name} value={value} />

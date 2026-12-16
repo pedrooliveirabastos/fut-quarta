@@ -4,7 +4,7 @@ import { ResumoAtleta } from "@/components/resumo-atleta";
 import { Conteudo, TopoPagina } from "@/components/topo-campo";
 import { requireUser } from "@/lib/auth/session";
 import { formatDayShort, today } from "@/lib/datetime";
-import { getSummary } from "@/lib/jornada/estatisticas";
+import { getSummary, type Funcao } from "@/lib/jornada/estatisticas";
 import { parsePeriod, periodRange } from "@/lib/jornada/periods";
 import { createClient } from "@/lib/supabase/server";
 import { uuidSchema } from "@/lib/validation/schemas";
@@ -17,6 +17,7 @@ export default async function AthletePage({ params, searchParams }: PageProps<"/
   if (!uuidSchema.safeParse(athleteId).success) notFound();
   const query = await searchParams;
   const period = parsePeriod(typeof query.periodo === "string" ? query.periodo : "geral");
+  const funcao: Funcao = query.funcao === "goleiro" ? "goleiro" : "linha";
   const dayId = uuidSchema.safeParse(query.dia).data;
   const supabase = await createClient();
 
@@ -34,8 +35,16 @@ export default async function AthletePage({ params, searchParams }: PageProps<"/
     [{ groupId: athlete.data.group_id, athleteId }],
     day?.data ? { dayId } : { from: range.from, to: range.to },
   );
+  const shown: Funcao = summary.everGoalkeeper ? funcao : "linha";
+  const own = (f: Funcao) => {
+    const p = new URLSearchParams({ periodo: period });
+    if (day?.data) p.set("dia", dayId!);
+    if (f === "goleiro") p.set("funcao", f);
+    return `/estatisticas/${athleteId}?${p}`;
+  };
   const back = new URLSearchParams({ aba: "peladas", pelada: athlete.data.group_id, periodo: period });
   if (day?.data) back.set("dia", dayId!);
+  if (shown === "goleiro") back.set("funcao", shown);
 
   return (
     <>
@@ -45,7 +54,7 @@ export default async function AthletePage({ params, searchParams }: PageProps<"/
         </p>
       </TopoPagina>
       <Conteudo>
-        <ResumoAtleta summary={summary} />
+        <ResumoAtleta summary={summary} funcao={shown} hrefFuncao={own} />
       </Conteudo>
     </>
   );
