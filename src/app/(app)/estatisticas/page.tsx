@@ -253,8 +253,7 @@ async function Ranking({
   const supabase = await createClient();
   const args = { p_group_id: groupId, p_from: cut.from, p_to: cut.to, p_pelada_id: cut.dayId };
   const [athletes, stats, days, awards] = await Promise.all([
-    // convidado fica fora do ranking
-    supabase.from("athletes").select("id, name, user_id").eq("group_id", groupId).eq("is_guest", false),
+    supabase.from("athletes").select("id, name, user_id").eq("group_id", groupId),
     supabase.rpc("athlete_stats", args),
     supabase.rpc("athlete_days", args),
     supabase.rpc("awards", args),

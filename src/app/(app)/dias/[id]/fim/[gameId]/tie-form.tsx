@@ -6,7 +6,7 @@ import { buttonClass, cx, FormMessage } from "@/components/ui";
 import { useAction } from "@/components/use-action";
 import { decideTieAction } from "../../actions";
 
-export function TieForm({ gameId, teams, allowBothOut, defaultBothOut }: { gameId: string; teams: [number, number]; allowBothOut: boolean; defaultBothOut: boolean }) {
+export function TieForm({ gameId, teams, allowBothOut, defaultBothOut, sameStreak }: { gameId: string; teams: [number, number]; allowBothOut: boolean; defaultBothOut: boolean; sameStreak: boolean }) {
   const [choice, setChoice] = useState<number | undefined>(allowBothOut && defaultBothOut ? 0 : undefined);
   const { run, pending, error } = useAction();
   const option = (selected: boolean) =>
@@ -18,7 +18,7 @@ export function TieForm({ gameId, teams, allowBothOut, defaultBothOut }: { gameI
   return (
     <div className="flex flex-1 flex-col gap-3">
       <h2 className="tipo-time">Quem fica?</h2>
-      <p className="tipo-apoio">Decidido no par ou ímpar.</p>
+      <p className="tipo-apoio">{sameStreak ? "Os dois times jogaram o mesmo número de partidas seguidas. Decidam no par ou ímpar." : "Decidido no par ou ímpar."}</p>
       <div className="grid grid-cols-2 gap-3">
         {teams.map((t) => (
           <button key={t} type="button" aria-pressed={choice === t} className={option(choice === t)} onClick={() => setChoice(t)}>

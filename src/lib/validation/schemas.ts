@@ -22,6 +22,16 @@ export const displayNameSchema = z
   .max(40, "O nome pode ter no máximo 40 caracteres")
   .regex(/^[\p{L}\p{N} .'-]+$/u, "Use apenas letras, números, espaço, ponto, apóstrofo ou hífen");
 
+// Apelido = username: letras (com acento) e números, sem espaço nem símbolo.
+// A mesma regra está no banco (profiles_nickname_valido).
+export const NICKNAME_CHARS = "0-9A-Za-zÀ-ÖØ-öø-ÿ";
+export const nicknameSchema = z
+  .string()
+  .trim()
+  .min(2, "O apelido precisa ter pelo menos 2 caracteres")
+  .max(40, "O apelido pode ter no máximo 40 caracteres")
+  .regex(new RegExp(`^[${NICKNAME_CHARS}]+$`), "O apelido só aceita letras e números, sem espaço");
+
 const captchaToken = z.string().max(4096).optional();
 
 export const signUpSchema = z.object({
@@ -45,6 +55,18 @@ export const changePasswordSchema = z
   .refine((d) => d.newPassword !== d.currentPassword, {
     path: ["newPassword"],
     error: "A nova senha precisa ser diferente da atual",
+  });
+
+export const activatePlayerSchema = z
+  .object({
+    token: z.string().regex(/^[0-9a-f]{64}$/, "Link inválido"),
+    email,
+    password,
+    confirmPassword: z.string(),
+  })
+  .refine((d) => d.password === d.confirmPassword, {
+    path: ["confirmPassword"],
+    error: "As senhas não conferem",
   });
 
 export const forgotPasswordSchema = z.object({
@@ -90,9 +112,18 @@ export const phoneSchema = z
   .trim()
   .regex(/^([0-9 ()+-]{8,20})?$/, "Use só números, espaço, parênteses, + ou hífen (8 a 20)");
 
+export const tieRuleSchema = z.enum(["choose", "both_out", "longest"]);
+export type TieRule = z.infer<typeof tieRuleSchema>;
+
+export const goalkeeperModeSchema = z.enum(["fixed", "team"]);
+export type GoalkeeperMode = z.infer<typeof goalkeeperModeSchema>;
+
 export const rulesSchema = z.object({
   durationMin: z.number().int().min(1).max(60),
+  /** Vazio = a primeira partida dura o mesmo que as demais. */
+  firstDurationMin: z.number().int().min(1).max(60).nullable(),
   goalLimit: z.number().int().min(1).max(20),
   firstGoalLimit: z.number().int().min(1).max(20),
-  tieRule: z.enum(["choose", "both_out"]),
+  tieRule: tieRuleSchema,
+  goalkeeperMode: goalkeeperModeSchema,
 });

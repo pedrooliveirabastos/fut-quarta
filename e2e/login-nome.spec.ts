@@ -48,10 +48,10 @@ test("nome é único e serve para entrar, assim como o e-mail", async ({ page })
 
   // e pelo apelido, depois de trocado
   await page.goto("/perfil/editar");
-  await page.getByLabel("Apelido").fill(`Joca ${tag}`);
+  await page.getByLabel("Apelido").fill(`Joca${tag}`);
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page.getByRole("status")).toBeVisible();
-  await login(page, `joca ${tag}`);
+  await login(page, `joca${tag}`);
   await expect(page).toHaveURL(/\/$/);
 
   // senha errada e nome inexistente têm a MESMA resposta

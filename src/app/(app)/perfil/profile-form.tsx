@@ -22,7 +22,7 @@ export function ProfileForm({ displayName, nickname, phone }: { displayName: str
       <Field
         label="Apelido"
         name="nickname"
-        hint="Aparece nas listas e nos times. Não pode repetir."
+        hint="Aparece nas listas e nos times. Só letras e números, sem espaço. Não pode repetir."
         defaultValue={state.values?.nickname ?? nickname}
         maxLength={40}
         required

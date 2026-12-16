@@ -40,7 +40,7 @@ não se repetem.
 ## Como funciona
 
 1. O admin do sistema cria a pelada (e vira admin dela) e vincula os jogadores.
-2. O admin cria o dia de fut, marca quem foi (jogadores e convidados) e quem é goleiro. O dia copia
+2. O admin cria o dia de fut, marca quem foi e quem é goleiro. Jogador novo é criado ali mesmo, com nome e apelido, e já fica vinculado à pelada. O dia copia
    as regras da pelada, que podem ser ajustadas até a primeira partida.
 3. Monta os times: sorteio, tiers (do melhor para o pior) ou na mão. Goleiro fica fora.
 4. Joga pelo placar ao vivo: gol, assistência, pênalti defendido, substituição. Quem ganha fica.
@@ -68,8 +68,18 @@ on conflict (key) do update set value = excluded.value;
 ```
 
 Contas: frequência = dias em que jogou ÷ dias de fut desde que entrou na pelada; aproveitamento =
-vitórias ÷ partidas na linha (o ranking pede no mínimo 5); goleiro não ganha vitória nem derrota;
-convidado fica fora do ranking.
+vitórias ÷ partidas na linha (o ranking pede no mínimo 5); goleiro não ganha vitória nem derrota.
+
+Todo mundo é jogador. **Ativo** tem conta (e-mail e senha) e entra no app; **inativo** ainda não tem conta,
+mas joga, aparece no ranking e pode ser votado. Só o ativo vota.
+
+Para ativar: o admin abre **Jogadores** (da pelada) ou **Usuários** (admin do sistema), toca em
+**Gerar link** no jogador "sem conta" e manda o link pelo WhatsApp. O link vale 7 dias e abre uma só
+vez; nele a pessoa escolhe e-mail e senha e já entra. A conta é criada só nesse momento, com o mesmo id
+do jogador, então o histórico dela continua. Quem toca em "Logando pela primeira vez?" na tela de
+entrada vê as instruções e pode colar o link ali. Enquanto o jogador não tem conta, o admin também
+**edita** o nome e o apelido dele e **cancela** o link; jogador novo pode ser criado na tela
+Jogadores ou na lista de presença do dia.
 
 ## Segurança (camadas)
 
@@ -91,7 +101,7 @@ convidado fica fora do ranking.
 ## Login
 
 Por **nome, apelido ou e-mail**. Nomes e apelidos são únicos, ignorando maiúsculas, acentos e espaços
-repetidos. Convidado não pode usar o nome nem o apelido de uma conta.
+repetidos. O apelido é um username: letras (com acento) e números, sem espaço nem símbolo.
 
 ## Rodando
 
