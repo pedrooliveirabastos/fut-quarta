@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { elapsedAt, formatClock } from "./clock";
-import { drawByTiers, drawRandom, type RankedPlayer } from "./draw";
+import { drawByTiers, drawGoalkeepers, drawRandom, type RankedPlayer } from "./draw";
+import { goalkeeperSlots } from "./goalkeepers";
 import { periodRange, winRate } from "./periods";
 import { nextMatchup } from "./rotation";
 
@@ -27,27 +28,67 @@ const byTeam = (draw: { id: string; team: number }[]) =>
 
 describe("sorteio", () => {
   const players: RankedPlayer[] = [
-    { id: "rafa", tier: 1, order: 1 },
-    { id: "binho", tier: 1, order: 2 },
-    { id: "gui", tier: 1, order: 3 },
-    { id: "pedro", tier: 2, order: 1 },
-    { id: "juninho", tier: 2, order: 2 },
-    { id: "vitor", tier: 2, order: 3 },
+    { id: "rafa", tier: 1 },
+    { id: "binho", tier: 1 },
+    { id: "gui", tier: 1 },
+    { id: "pedro", tier: 2 },
+    { id: "juninho", tier: 2 },
+    { id: "vitor", tier: 2 },
   ];
-  it("distribui em zigue-zague pela ordem de habilidade", () => {
-    expect(byTeam(drawByTiers(players, 3))).toEqual([["rafa", "vitor"], ["binho", "juninho"], ["gui", "pedro"]]);
-  });
-  it("ao sortear de novo, cada time continua com um de cada tier", () => {
+  it("cada time fica com um jogador de cada tier", () => {
     for (let i = 0; i < 50; i++) {
-      for (const team of byTeam(drawByTiers(players, 3, true))) {
+      for (const team of byTeam(drawByTiers(players, 3))) {
         expect(team.filter((id) => ["rafa", "binho", "gui"].includes(id))).toHaveLength(1);
         expect(team).toHaveLength(2);
       }
     }
   });
+  it("sobra de tier vai para os times menores", () => {
+    const uneven: RankedPlayer[] = [
+      ...["a1", "a2", "a3", "a4"].map((id) => ({ id, tier: 1 })),
+      ...["b1", "b2", "b3"].map((id) => ({ id, tier: 2 })),
+    ];
+    for (let i = 0; i < 50; i++) {
+      const teams = byTeam(drawByTiers(uneven, 3));
+      expect(teams.map((t) => t.length).sort()).toEqual([2, 2, 3]);
+      for (const team of teams) expect(team.filter((id) => id.startsWith("b"))).toHaveLength(1);
+    }
+  });
   it("times diferem em no máximo um jogador", () => {
     const sizes = byTeam(drawRandom(Array.from({ length: 14 }, (_, i) => `p${i}`), 3)).map((t) => t.length);
     expect(sizes.sort()).toEqual([4, 5, 5]);
+  });
+});
+
+describe("goleiros", () => {
+  const k = (athleteId: string, gkSlot: number | null = null) => ({ athleteId, gkSlot });
+  it("gol vazio recebe o primeiro goleiro sem gol, por ordem de chegada", () => {
+    const { gol1, gol2, reserve } = goalkeeperSlots([k("a"), k("b"), k("c")]);
+    expect([gol1?.athleteId, gol2?.athleteId, reserve.map((r) => r.athleteId)]).toEqual(["a", "b", ["c"]]);
+  });
+  it("respeita o gol já escolhido", () => {
+    const { gol1, gol2, reserve } = goalkeeperSlots([k("a"), k("b", 1), k("c", 2)]);
+    expect([gol1?.athleteId, gol2?.athleteId, reserve.map((r) => r.athleteId)]).toEqual(["b", "c", ["a"]]);
+  });
+  it("com um goleiro só, o outro gol fica vazio", () => {
+    const { gol1, gol2 } = goalkeeperSlots([k("a")]);
+    expect([gol1?.athleteId, gol2]).toEqual(["a", null]);
+  });
+  it("no modo do time, cada time recebe no máximo um goleiro", () => {
+    for (let i = 0; i < 30; i++) {
+      const draw = drawGoalkeepers(["g1", "g2", "g3", "g4"], 3);
+      expect(draw).toHaveLength(3);
+      expect(new Set(draw.map((d) => d.team)).size).toBe(3);
+    }
+  });
+  it("o goleiro conta no tamanho do time ao sortear a linha", () => {
+    for (let i = 0; i < 30; i++) {
+      // time 1 já tem goleiro: com 7 de linha, ele fica com 2 de linha e os outros com 2 ou 3
+      const draw = drawRandom(Array.from({ length: 7 }, (_, n) => `p${n}`), 3, Math.random, [1, 0, 0]);
+      const sizes = [1, 2, 3].map((t) => draw.filter((d) => d.team === t).length);
+      expect(sizes[0]).toBe(2);
+      expect(sizes.reduce((a, b) => a + b)).toBe(7);
+    }
   });
 });
 

@@ -1,10 +1,12 @@
 import { Colete, teamName } from "@/components/colete";
 import type { Present } from "@/lib/jornada/data";
+import type { GoalkeeperMode } from "@/lib/validation/schemas";
 
-/** Times lado a lado, com a cor do colete. */
-export function TeamPreview({ presence, teamCount }: { presence: Present[]; teamCount: number }) {
+/** Times lado a lado, com a cor do colete. No modo fixo, goleiro não pertence a time. */
+export function TeamPreview({ presence, teamCount, goalkeeperMode = "fixed" }: { presence: Present[]; teamCount: number; goalkeeperMode?: GoalkeeperMode }) {
   const teams = Array.from({ length: teamCount }, (_, i) => i + 1);
-  const without = presence.filter((p) => !p.isGoalkeeper && p.team === null);
+  const members = presence.filter((p) => goalkeeperMode === "team" || !p.isGoalkeeper);
+  const without = members.filter((p) => p.team === null);
 
   return (
     <div className="flex flex-col gap-3">
@@ -16,11 +18,12 @@ export function TeamPreview({ presence, teamCount }: { presence: Present[]; team
               {teamName(t)}
             </h3>
             <ul className="tipo-texto mt-1">
-              {presence
+              {members
                 .filter((p) => p.team === t)
                 .map((p) => (
                   <li key={p.athleteId} className="break-words">
                     {p.name}
+                    {p.isGoalkeeper && <span className="tipo-apoio text-texto-apoio"> (goleiro)</span>}
                   </li>
                 ))}
             </ul>

@@ -1,4 +1,4 @@
-export type RankedPlayer = { id: string; tier: number | null; order: number | null };
+export type RankedPlayer = { id: string; tier: number | null };
 export type Draw = { id: string; team: number }[];
 type Random = () => number;
 
@@ -11,43 +11,47 @@ function shuffle<T>(items: T[], random: Random): T[] {
   return out;
 }
 
-/** Sorteio simples: embaralha e distribui um para cada time. */
-export function drawRandom(ids: string[], teamCount: number, random: Random = Math.random): Draw {
-  return shuffle(ids, random).map((id, i) => ({ id, team: (i % teamCount) + 1 }));
+/** Sorteio simples: embaralha e distribui, deixando os times com o mesmo número de jogadores. */
+export function drawRandom(ids: string[], teamCount: number, random: Random = Math.random, load: number[] = []): Draw {
+  return drawByTiers(ids.map((id) => ({ id, tier: null })), teamCount, random, load);
+}
+
+/** Goleiros no modo "do time": no máximo um por time; os que passam do número de times ficam de fora. */
+export function drawGoalkeepers(ids: string[], teamCount: number, random: Random = Math.random): Draw {
+  const teams = shuffle(Array.from({ length: teamCount }, (_, i) => i + 1), random);
+  return shuffle(ids, random)
+    .slice(0, teamCount)
+    .map((id, i) => ({ id, team: teams[i] }));
 }
 
 /**
- * Sorteio por tiers: ordena do melhor para o pior e distribui em zigue-zague
- * (1º, 2º, 3º, 3º, 2º, 1º...). Com `reshuffle`, troca vizinhos do mesmo tier
- * (habilidade parecida) e embaralha qual time recebe qual grupo.
- * Quem ficou sem tier entra no fim, em ordem aleatória.
+ * Sorteio por tiers: cada tier é espalhado entre os times, um jogador de cada tier
+ * por time. Quando o tier não divide certo, os que sobram vão para os times com
+ * menos jogadores, então os times diferem em no máximo um jogador.
+ * Quem ficou sem tier conta como um tier à parte, no fim.
+ * `load`: jogadores que cada time já tem (ex.: goleiros), contados para equilibrar.
  */
-export function drawByTiers(
-  players: RankedPlayer[],
-  teamCount: number,
-  reshuffle = false,
-  random: Random = Math.random,
-): Draw {
-  const ranked = players
-    .filter((p) => p.tier !== null)
-    .sort((a, b) => a.tier! - b.tier! || (a.order ?? 0) - (b.order ?? 0));
-  const rest = shuffle(players.filter((p) => p.tier === null), random);
-
-  if (reshuffle) {
-    for (let i = 0; i + 1 < ranked.length; i++) {
-      if (ranked[i].tier === ranked[i + 1].tier && random() < 0.5) {
-        [ranked[i], ranked[i + 1]] = [ranked[i + 1], ranked[i]];
-        i++; // cada jogador troca no máximo uma vez
-      }
-    }
+export function drawByTiers(players: RankedPlayer[], teamCount: number, random: Random = Math.random, load: number[] = []): Draw {
+  const tiers = new Map<number, string[]>();
+  for (const p of players) {
+    const key = p.tier ?? Number.POSITIVE_INFINITY;
+    tiers.set(key, [...(tiers.get(key) ?? []), p.id]);
   }
 
-  const labels = Array.from({ length: teamCount }, (_, i) => i + 1);
-  const teams = reshuffle ? shuffle(labels, random) : labels;
+  const total = Array.from({ length: teamCount }, (_, t) => load[t] ?? 0);
+  const draw: Draw = [];
 
-  return [...ranked, ...rest].map((p, i) => {
-    const column = i % teamCount;
-    const forward = Math.floor(i / teamCount) % 2 === 0;
-    return { id: p.id, team: teams[forward ? column : teamCount - 1 - column] };
-  });
+  for (const key of [...tiers.keys()].sort((a, b) => a - b)) {
+    const inTier = Array<number>(teamCount).fill(0);
+    for (const id of shuffle(tiers.get(key)!, random)) {
+      // menos jogadores deste tier, depois menos jogadores no total; empate no sorteio
+      const best = Math.min(...inTier.map((n, t) => n * 1000 + total[t]));
+      const options = inTier.flatMap((n, t) => (n * 1000 + total[t] === best ? [t] : []));
+      const team = options[Math.floor(random() * options.length)];
+      inTier[team]++;
+      total[team]++;
+      draw.push({ id, team: team + 1 });
+    }
+  }
+  return draw;
 }

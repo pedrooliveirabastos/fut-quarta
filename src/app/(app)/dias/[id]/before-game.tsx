@@ -6,10 +6,19 @@ import { Conteudo, TopoPagina } from "@/components/topo-campo";
 import { formatDayMonth } from "@/lib/datetime";
 import { renderId } from "@/lib/render-id";
 import type { Present } from "@/lib/jornada/data";
+import type { GoalkeeperMode, TieRule } from "@/lib/validation/schemas";
 import { deletePeladaAction } from "./actions";
+import { GoalkeeperSection } from "./goalkeeper-section";
 import { StartButton } from "./start-button";
 import { TeamBuilder } from "./team-builder";
 import { TeamPreview } from "./team-preview";
+import { TierSection } from "./tier-section";
+
+const TIE_TEXT: Record<TieRule, string> = {
+  choose: "no empate escolhe quem fica",
+  longest: "no empate sai quem está há mais tempo",
+  both_out: "no empate os dois saem",
+};
 
 /** Tela "Antes do jogo": presença e times. */
 export async function BeforeGame({
@@ -23,15 +32,18 @@ export async function BeforeGame({
     day: string;
     team_count: number;
     duration_min: number;
+    first_duration_min: number | null;
     goal_limit: number;
     first_goal_limit: number;
     tie_rule: string;
+    goalkeeper_mode: string;
   };
   group: { id: string; name: string };
   presence: Present[];
   isAdmin: boolean;
 }) {
   const { id: peladaId, day, team_count: teamCount } = pelada;
+  const goalkeeperMode = pelada.goalkeeper_mode as GoalkeeperMode;
   return (
     <>
       <TopoPagina titulo={`Fut de ${formatDayMonth(day)}`} voltar={{ href: `/peladas/${group.id}`, label: group.name }} />
@@ -65,8 +77,9 @@ export async function BeforeGame({
             <div>
               <h2 className="tipo-texto font-semibold">Regras do dia</h2>
               <p className="tipo-apoio text-texto-apoio">
-                {pelada.duration_min} min, {pelada.goal_limit} gols (1ª partida: {pelada.first_goal_limit}),{" "}
-                {pelada.tie_rule === "both_out" ? "no empate os dois saem" : "no empate escolhe quem fica"}
+                {pelada.duration_min} min
+                {pelada.first_duration_min !== null && ` (1ª partida: ${pelada.first_duration_min})`}, {pelada.goal_limit} gols (1ª partida:{" "}
+                {pelada.first_goal_limit}), {TIE_TEXT[pelada.tie_rule as TieRule] ?? TIE_TEXT.choose}, {goalkeeperMode === "team" ? "goleiros acompanham o time" : "goleiros fixos nos lados"}
               </p>
             </div>
             {isAdmin && (
@@ -79,7 +92,9 @@ export async function BeforeGame({
 
         {isAdmin ? (
           <>
-            <TeamBuilder peladaId={peladaId} teamCount={teamCount} presence={presence} />
+            {goalkeeperMode === "fixed" && <GoalkeeperSection peladaId={peladaId} presence={presence} />}
+            <TierSection peladaId={peladaId} presence={presence} />
+            <TeamBuilder peladaId={peladaId} day={day} teamCount={teamCount} presence={presence} goalkeeperMode={goalkeeperMode} />
             <StartButton peladaId={peladaId} label="Começar" />
             <div className="pb-8">
               <ConfirmButton
@@ -93,7 +108,7 @@ export async function BeforeGame({
         ) : (
           <>
             <AutoRefresh peladaId={peladaId} renderId={await renderId()} seconds={15} />
-            {presence.some((p) => p.team !== null) && <TeamPreview presence={presence} teamCount={teamCount} />}
+            {presence.some((p) => p.team !== null) && <TeamPreview presence={presence} teamCount={teamCount} goalkeeperMode={goalkeeperMode} />}
           </>
         )}
       </Conteudo>

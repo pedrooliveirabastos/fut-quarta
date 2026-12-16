@@ -9,6 +9,7 @@ import { TopoPagina, Voltar } from "@/components/topo-campo";
 import { buttonClass, cx, FormMessage } from "@/components/ui";
 import { useAction } from "@/components/use-action";
 import type { Game, Present } from "@/lib/jornada/data";
+import type { GoalkeeperMode } from "@/lib/validation/schemas";
 import { elapsedAt, formatClock } from "@/lib/jornada/clock";
 import {
   addGoalAction,
@@ -34,6 +35,7 @@ export function LiveGame({
   serverNow,
   isAdmin,
   renderId,
+  goalkeeperMode,
 }: {
   peladaId: string;
   game: Game;
@@ -41,6 +43,7 @@ export function LiveGame({
   serverNow: number;
   isAdmin: boolean;
   renderId?: string;
+  goalkeeperMode: GoalkeeperMode;
 }) {
   const [panel, setPanel] = useState<Panel>({ type: "campo" });
   const [dismissed, setDismissed] = useState("");
@@ -97,7 +100,12 @@ export function LiveGame({
   if (panel.type === "goleiro") {
     const keeper = onField.find((p) => p.team === panel.team && p.isGoalkeeper);
     // goleiros primeiro
-    const options = [...bench].sort((a, b) => Number(b.isGoalkeeper) - Number(a.isGoalkeeper));
+    // modo fixo: o goleiro do outro gol também pode vir para cá, e os dois trocam de lado
+    const otherKeeper = goalkeeperMode === "fixed" && keeper ? onField.find((p) => p.isGoalkeeper && p.team !== panel.team) : undefined;
+    const options = [
+      ...(otherKeeper ? [{ athleteId: otherKeeper.athleteId, name: `${otherKeeper.name} (troca de gol)`, isGoalkeeper: true }] : []),
+      ...[...bench].sort((a, b) => Number(b.isGoalkeeper) - Number(a.isGoalkeeper)),
+    ];
     return (
       <>
         <TopoPagina titulo={`Gol do ${teamName(panel.team)}`}>

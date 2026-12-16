@@ -261,9 +261,12 @@ async function updateProfile(formData: FormData): Promise<ActionState> {
 type Saved = { ok: boolean; message?: string };
 const columns = (rules: z.infer<typeof rulesSchema>) => ({
   duration_min: rules.durationMin,
+  // igual à duração das demais = sem duração própria (acompanha se a padrão mudar)
+  first_duration_min: rules.firstDurationMin === rules.durationMin ? null : rules.firstDurationMin,
   goal_limit: rules.goalLimit,
   first_goal_limit: rules.firstGoalLimit,
   tie_rule: rules.tieRule,
+  goalkeeper_mode: rules.goalkeeperMode,
 });
 
 /** Modelo da pelada: vale para os dias criados daqui para frente. */

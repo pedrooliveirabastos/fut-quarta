@@ -2,7 +2,7 @@ import "server-only";
 import { notFound } from "next/navigation";
 import { requirePelada, requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { uuidSchema } from "@/lib/validation/schemas";
+import { type GoalkeeperMode, type TieRule, uuidSchema } from "@/lib/validation/schemas";
 
 // Leitura das peladas. O RLS garante que só membros do grupo enxergam.
 
@@ -25,7 +25,7 @@ export async function getPelada(id: string) {
     requireUser(),
     supabase
       .from("peladas")
-      .select("id, day, status, team_count, voting_closes_at, group_id, duration_min, goal_limit, first_goal_limit, tie_rule")
+      .select("id, day, status, team_count, voting_closes_at, group_id, duration_min, first_duration_min, goal_limit, first_goal_limit, tie_rule, goalkeeper_mode")
       .eq("id", id)
       .maybeSingle(),
   ]);
@@ -41,6 +41,7 @@ export type Present = {
   name: string;
   userId: string | null;
   isGoalkeeper: boolean;
+  gkSlot: number | null;
   tier: number | null;
   tierOrder: number | null;
   team: number | null;
@@ -51,7 +52,7 @@ export async function getPresence(peladaId: string): Promise<Present[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("pelada_players")
-    .select("athlete_id, is_goalkeeper, tier, tier_order, team_no, athlete:athletes!inner(name, user_id)")
+    .select("athlete_id, is_goalkeeper, gk_slot, tier, tier_order, team_no, athlete:athletes!inner(name, user_id)")
     .eq("pelada_id", peladaId)
     .order("added_at");
   if (error) fail("a presença", error);
@@ -60,6 +61,7 @@ export async function getPresence(peladaId: string): Promise<Present[]> {
     name: p.athlete.name,
     userId: p.athlete.user_id,
     isGoalkeeper: p.is_goalkeeper,
+    gkSlot: p.gk_slot,
     tier: p.tier,
     tierOrder: p.tier_order,
     team: p.team_no,
@@ -149,9 +151,11 @@ export async function getRules(groupId: string) {
   if (error) fail("as regras", error);
   return {
     durationMin: data?.duration_min ?? 10,
+    firstDurationMin: data?.first_duration_min ?? null,
     goalLimit: data?.goal_limit ?? 2,
     firstGoalLimit: data?.first_goal_limit ?? 3,
-    tieRule: (data?.tie_rule ?? "choose") as "choose" | "both_out",
+    tieRule: (data?.tie_rule ?? "choose") as TieRule,
+    goalkeeperMode: (data?.goalkeeper_mode ?? "fixed") as GoalkeeperMode,
   };
 }
 

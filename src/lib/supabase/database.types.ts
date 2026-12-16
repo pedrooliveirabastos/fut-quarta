@@ -155,14 +155,14 @@ isOneToOne: false
                   ]
                 },"group_rules": {
                   Row: {
-                    "duration_min": number,"first_goal_limit": number,"goal_limit": number,"group_id": string,"tie_rule": string
+                    "duration_min": number,"first_duration_min": number | null,"goalkeeper_mode": string,"first_goal_limit": number,"goal_limit": number,"group_id": string,"tie_rule": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "duration_min"?: number,"first_goal_limit"?: number,"goal_limit"?: number,"group_id": string,"tie_rule"?: string
+                    "duration_min"?: number,"first_duration_min"?: number | null,"goalkeeper_mode"?: string,"first_goal_limit"?: number,"goal_limit"?: number,"group_id": string,"tie_rule"?: string
                   }
                   Update: {
-                    "duration_min"?: number,"first_goal_limit"?: number,"goal_limit"?: number,"group_id"?: string,"tie_rule"?: string
+                    "duration_min"?: number,"first_duration_min"?: number | null,"goalkeeper_mode"?: string,"first_goal_limit"?: number,"goal_limit"?: number,"group_id"?: string,"tie_rule"?: string
                   }
                   Relationships: [
                     {
@@ -267,14 +267,14 @@ isOneToOne: false
                   ]
                 },"pelada_players": {
                   Row: {
-                    "added_at": string,"athlete_id": string,"is_goalkeeper": boolean,"pelada_id": string,"team_no": number | null,"tier": number | null,"tier_order": number | null
+                    "added_at": string,"athlete_id": string,"gk_slot": number | null,"is_goalkeeper": boolean,"pelada_id": string,"team_no": number | null,"tier": number | null,"tier_order": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "added_at"?: string,"athlete_id": string,"is_goalkeeper"?: boolean,"pelada_id": string,"team_no"?: number | null,"tier"?: number | null,"tier_order"?: number | null
+                    "added_at"?: string,"athlete_id": string,"gk_slot"?: number | null,"is_goalkeeper"?: boolean,"pelada_id": string,"team_no"?: number | null,"tier"?: number | null,"tier_order"?: number | null
                   }
                   Update: {
-                    "added_at"?: string,"athlete_id"?: string,"is_goalkeeper"?: boolean,"pelada_id"?: string,"team_no"?: number | null,"tier"?: number | null,"tier_order"?: number | null
+                    "added_at"?: string,"athlete_id"?: string,"gk_slot"?: number | null,"is_goalkeeper"?: boolean,"pelada_id"?: string,"team_no"?: number | null,"tier"?: number | null,"tier_order"?: number | null
                   }
                   Relationships: [
                     {
@@ -293,14 +293,14 @@ isOneToOne: false
                   ]
                 },"peladas": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"day": string,"duration_min": number,"first_goal_limit": number,"goal_limit": number,"group_id": string,"id": string,"status": Database["public"]['Enums']["pelada_status"],"team_count": number,"tie_rule": string,"updated_at": string,"voting_closes_at": string | null
+                    "created_at": string,"created_by": string | null,"day": string,"duration_min": number,"first_duration_min": number | null,"goalkeeper_mode": string,"first_goal_limit": number,"goal_limit": number,"group_id": string,"id": string,"status": Database["public"]['Enums']["pelada_status"],"team_count": number,"tie_rule": string,"updated_at": string,"voting_closes_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"day": string,"duration_min"?: number,"first_goal_limit"?: number,"goal_limit"?: number,"group_id": string,"id"?: string,"status"?: Database["public"]['Enums']["pelada_status"],"team_count"?: number,"tie_rule"?: string,"updated_at"?: string,"voting_closes_at"?: string | null
+                    "created_at"?: string,"created_by"?: string | null,"day": string,"duration_min"?: number,"first_duration_min"?: number | null,"goalkeeper_mode"?: string,"first_goal_limit"?: number,"goal_limit"?: number,"group_id": string,"id"?: string,"status"?: Database["public"]['Enums']["pelada_status"],"team_count"?: number,"tie_rule"?: string,"updated_at"?: string,"voting_closes_at"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"day"?: string,"duration_min"?: number,"first_goal_limit"?: number,"goal_limit"?: number,"group_id"?: string,"id"?: string,"status"?: Database["public"]['Enums']["pelada_status"],"team_count"?: number,"tie_rule"?: string,"updated_at"?: string,"voting_closes_at"?: string | null
+                    "created_at"?: string,"created_by"?: string | null,"day"?: string,"duration_min"?: number,"first_duration_min"?: number | null,"goalkeeper_mode"?: string,"first_goal_limit"?: number,"goal_limit"?: number,"group_id"?: string,"id"?: string,"status"?: Database["public"]['Enums']["pelada_status"],"team_count"?: number,"tie_rule"?: string,"updated_at"?: string,"voting_closes_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -480,6 +480,12 @@ isOneToOne: false
                            },
 "display_name_taken":
 { Args: { "p_name": string }; Returns: boolean
+                           },
+"fill_goalkeeper_slots":
+{ Args: { "p_pelada_id": string }; Returns: undefined
+                           },
+"set_goalkeeper_slot":
+{ Args: { "p_athlete_id": string,"p_pelada_id": string,"p_slot": number }; Returns: undefined
                            },
 "end_game":
 { Args: { "p_game_id": string }; Returns: undefined

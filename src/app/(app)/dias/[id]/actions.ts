@@ -7,7 +7,7 @@ import { z } from "zod";
 import { requirePeladaAdmin, requireUser } from "@/lib/auth/session";
 import { createPlayer } from "@/lib/jornada/players";
 import { createClient } from "@/lib/supabase/server";
-import { drawByTiers, drawRandom } from "@/lib/jornada/draw";
+import { drawByTiers, drawGoalkeepers, drawRandom } from "@/lib/jornada/draw";
 import { getGames, getPresence } from "@/lib/jornada/data";
 import { nextMatchup } from "@/lib/jornada/rotation";
 import { sendNotifications } from "@/lib/notificacoes/enviar";
@@ -17,6 +17,7 @@ import type { Result } from "@/components/use-action";
 
 const id = z.uuid();
 const team = z.number().int().min(1).max(6);
+const MISSING_TIER = "Coloque todos os jogadores em um tier antes de sortear.";
 const FAIL: Result = { ok: false, message: "Não deu certo. Recarregue a página e tente de novo." };
 
 function done(error: unknown): Result {
@@ -67,8 +68,19 @@ export async function setGoalkeeperAction(peladaId: string, athleteId: string, v
   const { error } = await supabase
     .from("pelada_players")
     // goleiro fica fora dos times e dos tiers
-    .update(value ? { is_goalkeeper: true, team_no: null, tier: null, tier_order: null } : { is_goalkeeper: false })
+    .update(value ? { is_goalkeeper: true, team_no: null, tier: null, tier_order: null, gk_slot: null } : { is_goalkeeper: false, gk_slot: null })
     .match({ pelada_id: id.parse(peladaId), athlete_id: id.parse(athleteId) });
+  return done(error);
+}
+
+/** Modo fixo: põe o goleiro em um gol; quem estava lá troca de lugar com ele. */
+export async function setGoalkeeperSlotAction(peladaId: string, athleteId: string, slot: 1 | 2): Promise<Result> {
+  const { supabase } = await dayAdmin(peladaId);
+  const { error } = await supabase.rpc("set_goalkeeper_slot", {
+    p_pelada_id: id.parse(peladaId),
+    p_athlete_id: id.parse(athleteId),
+    p_slot: z.union([z.literal(1), z.literal(2)]).parse(slot),
+  });
   return done(error);
 }
 
@@ -103,6 +115,11 @@ export async function setTeamCountAction(peladaId: string, count: number): Promi
 
 export async function setTeamAction(peladaId: string, athleteId: string, teamNo: number | null): Promise<Result> {
   const { supabase } = await dayAdmin(peladaId);
+  // com tiers, todo mundo precisa ter um antes de montar os times
+  const line = (await getPresence(id.parse(peladaId))).filter((p) => !p.isGoalkeeper);
+  if (line.some((p) => p.tier !== null) && line.some((p) => p.tier === null)) {
+    return { ok: false, message: MISSING_TIER.replace("sortear", "montar os times") };
+  }
   const { error } = await supabase
     .from("pelada_players")
     .update({ team_no: teamNo === null ? null : team.parse(teamNo) })
@@ -133,23 +150,34 @@ export async function saveTiersAction(peladaId: string, tiers: string[][]): Prom
   return done(results.find((r) => r.error)?.error);
 }
 
-export async function drawTeamsAction(peladaId: string, useTiers: boolean, reshuffle: boolean): Promise<Result> {
+/**
+ * Sorteia os times. Com tiers, cada time recebe um jogador de cada tier. No modo "goleiro
+ * acompanha o time", os goleiros são sorteados primeiro (um por time) e contam no tamanho.
+ */
+export async function drawTeamsAction(peladaId: string): Promise<Result> {
   const { supabase } = await dayAdmin(peladaId);
   const pid = id.parse(peladaId);
-  const { data: pelada, error } = await supabase.from("peladas").select("team_count").eq("id", pid).single();
+  const { data: pelada, error } = await supabase.from("peladas").select("team_count, goalkeeper_mode").eq("id", pid).single();
   if (error) return done(error);
 
-  const players = (await getPresence(pid)).filter((p) => !p.isGoalkeeper);
+  const presence = await getPresence(pid);
+  const players = presence.filter((p) => !p.isGoalkeeper);
   if (players.length < pelada.team_count) {
     return { ok: false, message: "Adicione pelo menos um jogador de linha para cada time." };
   }
-  const draw = useTiers
-    ? drawByTiers(
-        players.map((p) => ({ id: p.athleteId, tier: p.tier, order: p.tierOrder })),
-        pelada.team_count,
-        reshuffle,
-      )
-    : drawRandom(players.map((p) => p.athleteId), pelada.team_count);
+  const tiered = players.some((p) => p.tier !== null);
+  if (tiered && players.some((p) => p.tier === null)) return { ok: false, message: MISSING_TIER };
+
+  const keepers = pelada.goalkeeper_mode === "team" ? drawGoalkeepers(presence.filter((p) => p.isGoalkeeper).map((p) => p.athleteId), pelada.team_count) : [];
+  const load = Array.from({ length: pelada.team_count }, (_, t) => keepers.filter((k) => k.team === t + 1).length);
+  const lineDraw = tiered
+    ? drawByTiers(players.map((p) => ({ id: p.athleteId, tier: p.tier })), pelada.team_count, Math.random, load)
+    : drawRandom(players.map((p) => p.athleteId), pelada.team_count, Math.random, load);
+  const draw = [...keepers, ...lineDraw];
+
+  // sorteio novo: goleiro que ficou de fora não guarda o time do sorteio anterior
+  const reset = await supabase.from("pelada_players").update({ team_no: null }).eq("pelada_id", pid).eq("is_goalkeeper", true);
+  if (reset.error) return done(reset.error);
 
   const results = await Promise.all(
     Array.from({ length: pelada.team_count }, (_, i) => i + 1).map((t) =>
@@ -255,7 +283,19 @@ export async function addGoalkeeperAction(gameId: string, teamNo: number, athlet
     is_goalkeeper: true,
     is_out: false,
   });
-  return done(error);
+  if (error) return done(error);
+
+  // modo fixo: o goleiro que entrou passa a ser o do gol daquele lado (1 = primeiro time)
+  const { data: game } = await supabase.from("games").select("pelada_id, team_a, peladas!inner(goalkeeper_mode)").eq("id", id.parse(gameId)).single();
+  if (game?.peladas.goalkeeper_mode === "fixed") {
+    const slot = teamNo === game.team_a ? 1 : 2;
+    const keeper = { pelada_id: game.pelada_id, athlete_id: athleteId };
+    const freed = await supabase.from("pelada_players").update({ gk_slot: null }).or(`gk_slot.eq.${slot},athlete_id.eq.${id.parse(athleteId)}`).eq("pelada_id", game.pelada_id);
+    if (freed.error) return done(freed.error);
+    const set = await supabase.from("pelada_players").update({ gk_slot: slot }).match(keeper).eq("is_goalkeeper", true);
+    return done(set.error);
+  }
+  return done(null);
 }
 
 export async function endGameAction(peladaId: string, gameId: string): Promise<Result> {
