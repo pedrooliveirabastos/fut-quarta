@@ -15,7 +15,7 @@ grant update (goalkeeper_mode) on public.peladas to authenticated;
 alter table public.pelada_players drop constraint pelada_players_check;
 alter table public.pelada_players
   add column gk_slot smallint check (gk_slot in (1, 2)),
-  add constraint pelada_players_gk_slot_check check (gk_slot is null or is_goalkeeper);
+  add constraint pelada_players_gk_slot_goleiro_check check (gk_slot is null or is_goalkeeper);
 create unique index pelada_players_gk_slot_key on public.pelada_players (pelada_id, gk_slot)
   where gk_slot is not null;
 
