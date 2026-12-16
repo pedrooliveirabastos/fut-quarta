@@ -1,5 +1,6 @@
-import type { Summary } from "@/lib/jornada/estatisticas";
+import type { Funcao, Summary } from "@/lib/jornada/estatisticas";
 import { winRate } from "@/lib/jornada/periods";
+import { FuncaoToggle } from "./funcao-toggle";
 import { Icone, type NomeIcone } from "./icone";
 import { cx } from "./ui";
 
@@ -16,27 +17,28 @@ const RESULTS = {
   D: { label: "Derrota", className: "border-2 border-quase-preto" },
 };
 
-/** Números de um jogador no recorte escolhido. */
-export function ResumoAtleta({ summary: s }: { summary: Summary }) {
+/** Números de um jogador no recorte escolhido. Quem já foi goleiro vê a troca Linha / Goleiro. */
+export function ResumoAtleta({ summary: s, funcao, hrefFuncao }: { summary: Summary; funcao: Funcao; hrefFuncao: (funcao: Funcao) => string }) {
   const frequency = winRate(s.days, s.eligibleDays);
-  const goalkeeper = s.games > s.fieldGames;
+  const role = funcao === "goleiro" ? s.goalkeeper : s.field;
   const cards: { icon: NomeIcone; label: string; value: string | number }[] = [
-    { icon: "jogos", label: "Partidas", value: s.games },
-    { icon: "vitoria", label: "Vitórias", value: s.wins },
-    { icon: "empate", label: "Empates", value: s.draws },
-    { icon: "derrota", label: "Derrotas", value: s.losses },
-    { icon: "gol", label: "Gols", value: s.goals },
-    { icon: "assistencia", label: "Assist.", value: s.assists },
-    ...(goalkeeper
+    { icon: "jogos", label: "Partidas", value: role.games },
+    { icon: "vitoria", label: "Vitórias", value: role.wins },
+    { icon: "empate", label: "Empates", value: role.draws },
+    { icon: "derrota", label: "Derrotas", value: role.losses },
+    { icon: "gol", label: "Gols", value: role.goals },
+    { icon: "assistencia", label: "Assist.", value: role.assists },
+    ...(funcao === "goleiro"
       ? [
-          { icon: "muralha" as const, label: "Sem sofrer gol", value: s.cleanSheets },
-          { icon: "penalti" as const, label: "Pênaltis pegos", value: s.penaltySaves },
+          { icon: "muralha" as const, label: "Sem sofrer gol", value: role.cleanSheets },
+          { icon: "penalti" as const, label: "Pênaltis pegos", value: role.penaltySaves },
         ]
       : []),
   ];
 
   return (
     <>
+      {s.everGoalkeeper && <FuncaoToggle funcao={funcao} href={hrefFuncao} />}
       <section aria-label="Frequência" className="flex items-center gap-4 rounded-2xl border-2 border-musgo px-4 py-3">
         <span className="text-musgo">
           <Icone nome="assiduo" tamanho={32} />
@@ -61,7 +63,7 @@ export function ResumoAtleta({ summary: s }: { summary: Summary }) {
         ))}
       </ul>
       <p className="tipo-texto">
-        Aproveitamento: <span className="font-semibold">{winRate(s.wins, s.fieldGames)}%</span> de vitórias nas partidas na linha.
+        Aproveitamento: <span className="font-semibold">{winRate(role.wins, role.games)}%</span> de vitórias {funcao === "goleiro" ? "nas partidas de goleiro" : "nas partidas na linha"}.
       </p>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <h2 className="tipo-texto font-semibold">Prêmios</h2>
@@ -77,8 +79,8 @@ export function ResumoAtleta({ summary: s }: { summary: Summary }) {
       </div>
       <div className="flex flex-wrap items-center gap-3 pb-8">
         <h2 className="tipo-texto mr-2 font-semibold">Últimos</h2>
-        {s.results.length === 0 && <span className="tipo-apoio text-texto-apoio">Nenhuma partida.</span>}
-        {s.results.map((r, i) => (
+        {role.results.length === 0 && <span className="tipo-apoio text-texto-apoio">Nenhuma partida.</span>}
+        {role.results.map((r, i) => (
           <span key={i} className={cx("tipo-botao flex size-9 items-center justify-center rounded-full", RESULTS[r].className)}>
             <span aria-hidden>{r}</span>
             <span className="sr-only">{RESULTS[r].label}</span>

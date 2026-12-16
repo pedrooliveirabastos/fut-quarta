@@ -47,7 +47,7 @@ Em fundo musgo, marque o bloco com `sobre-musgo` para o foco de teclado ficar br
 
 - **Com lista:** topo musgo (título e número principal no círculo), meio-campo, lista sobre branco.
   A tela de Peladas ([page.tsx](../src/app/(app)/page.tsx)) é a referência.
-- **Jornada:** três abas (Peladas, Estatísticas, Perfil). As telas de dentro (`/peladas/...`, `/estatisticas/...`, `/perfil/...`) não mostram as abas e usam o "voltar" no topo.
+- **Jornada:** três abas (Peladas, Estatísticas, Perfil). As telas de dentro (`/peladas/...`, `/estatisticas/...`, `/perfil/...`) não mostram as abas e usam o "voltar" no topo. A troca de função das estatísticas (Linha / Goleiro) é `FuncaoToggle`, feita com os chips existentes.
 - **Conteúdo:** coluna de até 480px, centralizada, com `px-tela`.
 - **Abertura** (login): Q branco gigante cortado pela borda, texto curto fora dele.
 

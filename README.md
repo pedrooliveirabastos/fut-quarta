@@ -47,7 +47,8 @@ não se repetem.
 5. Encerra o dia, o que abre a votação por 24 horas. O voto é secreto.
 
 Estatísticas têm duas abas: **Minhas** (só os seus números) e **Das peladas** (ranking), com filtro por
-pelada, dia de fut e período.
+pelada, dia de fut e período. Quem já foi goleiro em alguma pelada ganha a troca **Linha / Goleiro**; o ranking
+também tem a visão de goleiros (sem sofrer gol, pênaltis pegos, vitórias e aproveitamento).
 
 ## Notificações
 
@@ -68,7 +69,8 @@ on conflict (key) do update set value = excluded.value;
 ```
 
 Contas: frequência = dias em que jogou ÷ dias de fut desde que entrou na pelada; aproveitamento =
-vitórias ÷ partidas na linha (o ranking pede no mínimo 5); goleiro não ganha vitória nem derrota.
+vitórias ÷ partidas na função, linha ou goleiro (o ranking pede no mínimo 5). Cada partida conta na função que o jogador
+tinha nela; o resultado do goleiro é o do time que ele defendeu.
 
 Todo mundo é jogador. **Ativo** tem conta (e-mail e senha) e entra no app; **inativo** ainda não tem conta,
 mas joga, aparece no ranking e pode ser votado. Só o ativo vota.
