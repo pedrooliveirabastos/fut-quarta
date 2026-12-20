@@ -246,43 +246,51 @@ const goalInput = z.object({
   atMs: z.number().int().min(0).max(36_000_000),
 });
 
+/**
+ * Quem não está na partida (alguém que completou o time) entra por este time, sem tirar
+ * ninguém. Só entra quem está na lista do dia. Devolve o erro a mostrar, ou null.
+ */
+async function completeTeam(supabase: Awaited<ReturnType<typeof createClient>>, gameId: string, teamNo: number, involved: string[]): Promise<Result | null> {
+  if (involved.length === 0) return null;
+  const { data: rows, error: readError } = await supabase
+    .from("game_players")
+    .select("athlete_id, team_no, is_out")
+    .eq("game_id", gameId)
+    .in("athlete_id", involved);
+  if (readError) return done(readError);
+  const plan = planFillIns(
+    rows.map((r) => ({ athleteId: r.athlete_id, team: r.team_no, isOut: r.is_out })),
+    teamNo,
+    involved,
+  );
+  if ("error" in plan) return { ok: false, message: plan.error };
+  if (plan.add.length > 0) {
+    const { data: game, error: gameError } = await supabase.from("games").select("pelada_id").eq("id", gameId).single();
+    if (gameError) return done(gameError);
+    // só entra quem está na lista do dia (quem não está, adiciona em "Editar lista" antes)
+    const listed = await supabase.from("pelada_players").select("athlete_id").eq("pelada_id", game.pelada_id).in("athlete_id", plan.add);
+    if (listed.error) return done(listed.error);
+    if (listed.data.length < plan.add.length) {
+      return { ok: false, message: "Esse jogador não está na lista do dia. Adicione em Editar lista antes." };
+    }
+    const joined = await supabase
+      .from("game_players")
+      .upsert(plan.add.map((athlete_id) => ({ game_id: gameId, athlete_id, team_no: teamNo, is_goalkeeper: false, is_out: false })), {
+        onConflict: "game_id,athlete_id",
+      });
+    if (joined.error) return done(joined.error);
+  }
+  return null;
+}
+
 export async function addGoalAction(input: z.infer<typeof goalInput>): Promise<Result> {
   const { supabase } = await gameAdmin(input.gameId);
   const g = goalInput.parse(input);
   const assistId = g.scorerId && g.assistId !== g.scorerId ? g.assistId : null;
 
-  // quem não está na partida (alguém que completou o time) entra por este time, sem tirar ninguém
   const involved = [g.scorerId, assistId].filter((x): x is string => x !== null);
-  if (involved.length > 0) {
-    const { data: rows, error: readError } = await supabase
-      .from("game_players")
-      .select("athlete_id, team_no, is_out")
-      .eq("game_id", g.gameId)
-      .in("athlete_id", involved);
-    if (readError) return done(readError);
-    const plan = planFillIns(
-      rows.map((r) => ({ athleteId: r.athlete_id, team: r.team_no, isOut: r.is_out })),
-      g.team,
-      involved,
-    );
-    if ("error" in plan) return { ok: false, message: plan.error };
-    if (plan.add.length > 0) {
-      const { data: game, error: gameError } = await supabase.from("games").select("pelada_id").eq("id", g.gameId).single();
-      if (gameError) return done(gameError);
-      // só entra quem está na lista do dia (quem não está, adiciona em "Editar lista" antes)
-      const listed = await supabase.from("pelada_players").select("athlete_id").eq("pelada_id", game.pelada_id).in("athlete_id", plan.add);
-      if (listed.error) return done(listed.error);
-      if (listed.data.length < plan.add.length) {
-        return { ok: false, message: "Esse jogador não está na lista do dia. Adicione em Editar lista antes." };
-      }
-      const joined = await supabase
-        .from("game_players")
-        .upsert(plan.add.map((athlete_id) => ({ game_id: g.gameId, athlete_id, team_no: g.team, is_goalkeeper: false, is_out: false })), {
-          onConflict: "game_id,athlete_id",
-        });
-      if (joined.error) return done(joined.error);
-    }
-  }
+  const filled = await completeTeam(supabase, g.gameId, g.team, involved);
+  if (filled) return filled;
 
   const { error } = await supabase.from("game_events").insert({
     game_id: g.gameId,
@@ -304,6 +312,32 @@ export async function penaltySaveAction(gameId: string, teamNo: number, goalkeep
     athlete_id: id.parse(goalkeeperId),
     at_ms: z.number().int().min(0).parse(atMs),
   });
+  return done(error);
+}
+
+const goalEdit = z.object({ eventId: z.number().int(), scorerId: id.nullable(), assistId: id.nullable() });
+
+/**
+ * Corrige quem fez o gol e quem deu a assistência (durante ou depois da partida). Minuto,
+ * time e ordem do lance não mudam, então o placar e o vencedor continuam valendo.
+ */
+export async function updateGoalAction(input: z.infer<typeof goalEdit>): Promise<Result> {
+  const { supabase } = await eventAdmin(input.eventId);
+  const g = goalEdit.parse(input);
+
+  const { data: event, error: readError } = await supabase.from("game_events").select("game_id, kind, team_no").eq("id", g.eventId).single();
+  if (readError) return done(readError);
+  if (event.kind === "penalty_save") return { ok: false, message: "Só gol pode ser corrigido. Para um pênalti, apague e lance de novo." };
+
+  // gol contra não tem autor nem assistência; assistência não pode ser de quem fez o gol
+  const assistId = g.scorerId && g.assistId !== g.scorerId ? g.assistId : null;
+  const filled = await completeTeam(supabase, event.game_id, event.team_no, [g.scorerId, assistId].filter((x): x is string => x !== null));
+  if (filled) return filled;
+
+  const { error } = await supabase
+    .from("game_events")
+    .update({ kind: g.scorerId ? "goal" : "own_goal", athlete_id: g.scorerId, assist_id: assistId })
+    .eq("id", g.eventId);
   return done(error);
 }
 
