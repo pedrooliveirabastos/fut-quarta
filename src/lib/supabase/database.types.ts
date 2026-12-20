@@ -443,7 +443,16 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "athlete_days":
+            "add_game_minute":
+{ Args: { "p_game_id": string }; Returns: undefined
+                           },
+"swap_sides":
+{ Args: { "p_game_id": string }; Returns: undefined
+                           },
+"set_tiers":
+{ Args: { "p_pelada_id": string,"p_tiers": Json }; Returns: undefined
+                           },
+"athlete_days":
 { Args: { "p_from"?: string,"p_group_id": string,"p_pelada_id"?: string,"p_to"?: string }; Returns: {
               "athlete_id": string,"days": number,"eligible_days": number
             }[]

@@ -10,14 +10,16 @@ import { buttonClass, cx, FormMessage } from "@/components/ui";
 import { useAction } from "@/components/use-action";
 import type { Game, Present } from "@/lib/jornada/data";
 import type { GoalkeeperMode } from "@/lib/validation/schemas";
-import { elapsedAt, formatClock } from "@/lib/jornada/clock";
+import { elapsedAt, formatClock, formatRemaining } from "@/lib/jornada/clock";
 import {
+  addGameMinuteAction,
   addGoalAction,
   addGoalkeeperAction,
   deleteEventAction,
   endGameAction,
   penaltySaveAction,
   substituteAction,
+  swapSidesAction,
   toggleTimerAction,
 } from "../actions";
 import { GoalForm } from "../goal-form";
@@ -53,6 +55,10 @@ export function LiveGame({
   const elapsedNow = useGameClock(game, serverNow);
   const timeUp = useTimeUp(game, elapsedNow);
   const running = game.runningSince !== null;
+  // a partida nasce parada: só conta depois que o admin toca em "Iniciar partida"
+  const notStarted = !running && game.elapsedMs === 0;
+  const limitMs = game.durationS * 1000;
+  const remainingNow = useCallback(() => Math.max(0, limitMs - elapsedNow()), [limitMs, elapsedNow]);
 
   const onField = game.players.filter((p) => !p.isOut);
   const name = (id: string | null) => game.players.find((p) => p.athleteId === id)?.name ?? "";
@@ -64,7 +70,8 @@ export function LiveGame({
     : timeUp
       ? "O tempo acabou."
       : "";
-  const alertKey = reason ? `${reason}${game.scoreA}-${game.scoreB}` : "";
+  // o limite entra na chave: depois de um "+1 min", o aviso volta quando o tempo acabar de novo
+  const alertKey = reason ? `${reason}${game.scoreA}-${game.scoreB}-${game.durationS}` : "";
   const showAlert = isAdmin && (ending || (alertKey !== "" && alertKey !== dismissed));
 
   if (panel.type === "gol") {
@@ -79,6 +86,7 @@ export function LiveGame({
           <GoalForm
             team={panel.team}
             players={onField.filter((p) => p.team === panel.team).map((p) => ({ id: p.athleteId, name: p.name }))}
+            others={presence.filter((p) => !game.players.some((g) => g.athleteId === p.athleteId)).map((p) => ({ id: p.athleteId, name: p.name }))}
             pending={pending}
             error={error}
             onCancel={back}
@@ -220,8 +228,8 @@ export function LiveGame({
               running ? "bg-folha text-quase-preto" : "bg-musgo-claro text-branco",
             )}
           >
-            <Cronometro elapsedNow={elapsedNow} />
-            {!running && <span className="tipo-apoio font-sans">parado</span>}
+            <Cronometro remainingNow={remainingNow} />
+            {!running && <span className="tipo-apoio font-sans">{notStarted ? "pronta" : "parado"}</span>}
           </div>
         </div>
 
@@ -235,6 +243,11 @@ export function LiveGame({
               <button type="button" disabled={pending} className={cx(buttonClass("primary"), "w-full")} onClick={() => run(() => endGameAction(peladaId, game.id))}>
                 {pending ? "Encerrando…" : "Encerrar partida"}
               </button>
+              {timeUp && !winner && (
+                <button type="button" disabled={pending} className={cx(buttonClass("ghost"), "w-full")} onClick={() => run(() => addGameMinuteAction(game.id))}>
+                  Mais 1 minuto
+                </button>
+              )}
               <button
                 type="button"
                 className={cx(buttonClass("ghost"), "w-full")}
@@ -264,17 +277,33 @@ export function LiveGame({
                 )}
               </div>
               {isAdmin && (
-                <div className="grid grid-cols-3 gap-2">
-                  <button type="button" disabled={pending} className={sheetButton} onClick={() => run(() => toggleTimerAction(game.id))}>
-                    {running ? "Pausar" : "Retomar"}
-                  </button>
-                  <button type="button" className={sheetButton} onClick={() => setPanel({ type: "trocar" })}>
-                    Trocar
-                  </button>
-                  <button type="button" className={sheetButton} onClick={() => setEnding(true)}>
-                    Encerrar
-                  </button>
-                </div>
+                <>
+                  {notStarted ? (
+                    <button type="button" disabled={pending} className={cx(buttonClass("primary"), "w-full")} onClick={() => run(() => toggleTimerAction(game.id))}>
+                      Iniciar partida
+                    </button>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2">
+                      <button type="button" disabled={pending} className={sheetButton} onClick={() => run(() => toggleTimerAction(game.id))}>
+                        {running ? "Pausar" : "Retomar"}
+                      </button>
+                      <button type="button" disabled={pending} className={sheetButton} onClick={() => run(() => addGameMinuteAction(game.id))}>
+                        +1 min
+                      </button>
+                    </div>
+                  )}
+                  <div className="grid grid-cols-3 gap-2">
+                    <button type="button" className={sheetButton} onClick={() => setPanel({ type: "trocar" })}>
+                      Substituir
+                    </button>
+                    <button type="button" disabled={pending} className={sheetButton} onClick={() => run(() => swapSidesAction(game.id))}>
+                      Trocar lados
+                    </button>
+                    <button type="button" className={sheetButton} onClick={() => setEnding(true)}>
+                      Encerrar
+                    </button>
+                  </div>
+                </>
               )}
             </>
           )}
@@ -323,18 +352,18 @@ function useTimeUp(game: Game, elapsedNow: () => number) {
   return timeUp;
 }
 
-/** Só este pedaço redesenha a cada tique, e só quando o texto muda. */
-function Cronometro({ elapsedNow }: { elapsedNow: () => number }) {
-  const [text, setText] = useState(() => formatClock(elapsedNow()));
+/** Só este pedaço redesenha a cada tique, e só quando o texto muda. Mostra o tempo que falta. */
+function Cronometro({ remainingNow }: { remainingNow: () => number }) {
+  const [text, setText] = useState(() => formatRemaining(remainingNow()));
   useEffect(() => {
-    const tick = () => setText(formatClock(elapsedNow()));
+    const tick = () => setText(formatRemaining(remainingNow()));
     const first = setTimeout(tick, 0);
     const id = setInterval(tick, 500);
     return () => {
       clearTimeout(first);
       clearInterval(id);
     };
-  }, [elapsedNow]);
+  }, [remainingNow]);
   return text;
 }
 

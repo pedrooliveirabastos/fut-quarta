@@ -9,6 +9,7 @@ import { createPlayer } from "@/lib/jornada/players";
 import { createClient } from "@/lib/supabase/server";
 import { drawByTiers, drawGoalkeepers, drawRandom } from "@/lib/jornada/draw";
 import { getGames, getPresence } from "@/lib/jornada/data";
+import { planFillIns } from "@/lib/jornada/fill-in";
 import { nextMatchup } from "@/lib/jornada/rotation";
 import { sendNotifications } from "@/lib/notificacoes/enviar";
 import type { Result } from "@/components/use-action";
@@ -106,6 +107,10 @@ export async function setTeamCountAction(peladaId: string, count: number): Promi
   const { supabase } = await dayAdmin(peladaId);
   const n = z.number().int().min(2).max(6).parse(count);
   const pid = id.parse(peladaId);
+  // com o dia em andamento, não dá para tirar um time que já jogou (quebraria a fila de quem entra)
+  const used = await supabase.from("games").select("id", { count: "exact", head: true }).eq("pelada_id", pid).or(`team_a.gt.${n},team_b.gt.${n}`);
+  if (used.error) return done(used.error);
+  if ((used.count ?? 0) > 0) return { ok: false, message: "Esse time já jogou hoje. Não dá para tirar o time." };
   const { error } = await supabase.from("peladas").update({ team_count: n }).eq("id", pid);
   if (error) return done(error);
   // quem estava em um time que deixou de existir volta a ficar sem time
@@ -114,9 +119,10 @@ export async function setTeamCountAction(peladaId: string, count: number): Promi
 }
 
 export async function setTeamAction(peladaId: string, athleteId: string, teamNo: number | null): Promise<Result> {
-  const { supabase } = await dayAdmin(peladaId);
+  // a leitura da presença não depende da checagem de papel: as duas andam juntas
+  const [{ supabase }, presence] = await Promise.all([dayAdmin(peladaId), getPresence(id.parse(peladaId))]);
   // com tiers, todo mundo precisa ter um antes de montar os times
-  const line = (await getPresence(id.parse(peladaId))).filter((p) => !p.isGoalkeeper);
+  const line = presence.filter((p) => !p.isGoalkeeper);
   if (line.some((p) => p.tier !== null) && line.some((p) => p.tier === null)) {
     return { ok: false, message: MISSING_TIER.replace("sortear", "montar os times") };
   }
@@ -129,25 +135,11 @@ export async function setTeamAction(peladaId: string, athleteId: string, teamNo:
 
 const tierList = z.array(z.array(id).max(60)).max(20);
 
-/** Grava os tiers (cada lista em ordem do melhor para o pior). */
+/** Grava os tiers (cada lista em ordem do melhor para o pior), numa chamada só. */
 export async function saveTiersAction(peladaId: string, tiers: string[][]): Promise<Result> {
   const { supabase } = await dayAdmin(peladaId);
-  const pid = id.parse(peladaId);
-  const parsed = tierList.parse(tiers);
-  const cleared = await supabase.from("pelada_players").update({ tier: null, tier_order: null }).eq("pelada_id", pid);
-  if (cleared.error) return done(cleared.error);
-
-  const results = await Promise.all(
-    parsed.flatMap((ids, t) =>
-      ids.map((athleteId, order) =>
-        supabase
-          .from("pelada_players")
-          .update({ tier: t + 1, tier_order: order + 1 })
-          .match({ pelada_id: pid, athlete_id: athleteId }),
-      ),
-    ),
-  );
-  return done(results.find((r) => r.error)?.error);
+  const { error } = await supabase.rpc("set_tiers", { p_pelada_id: id.parse(peladaId), p_tiers: tierList.parse(tiers) });
+  return done(error);
 }
 
 /**
@@ -223,6 +215,21 @@ export async function toggleTimerAction(gameId: string): Promise<Result> {
   return done(error);
 }
 
+/** +1 minuto no tempo da partida em andamento. */
+export async function addGameMinuteAction(gameId: string): Promise<Result> {
+  const { supabase } = await gameAdmin(gameId);
+  const { error } = await supabase.rpc("add_game_minute", { p_game_id: id.parse(gameId) });
+  return done(error);
+}
+
+/** Troca os lados do campo; com goleiro fixo, o goleiro fica no gol. */
+export async function swapSidesAction(gameId: string): Promise<Result> {
+  const { supabase } = await gameAdmin(gameId);
+  const { error } = await supabase.rpc("swap_sides", { p_game_id: id.parse(gameId) });
+  if (error?.code === "23514") return { ok: false, message: error.message };
+  return done(error);
+}
+
 const goalInput = z.object({
   gameId: id,
   team,
@@ -234,12 +241,46 @@ const goalInput = z.object({
 export async function addGoalAction(input: z.infer<typeof goalInput>): Promise<Result> {
   const { supabase } = await gameAdmin(input.gameId);
   const g = goalInput.parse(input);
+  const assistId = g.scorerId && g.assistId !== g.scorerId ? g.assistId : null;
+
+  // quem não está na partida (alguém que completou o time) entra por este time, sem tirar ninguém
+  const involved = [g.scorerId, assistId].filter((x): x is string => x !== null);
+  if (involved.length > 0) {
+    const { data: rows, error: readError } = await supabase
+      .from("game_players")
+      .select("athlete_id, team_no, is_out")
+      .eq("game_id", g.gameId)
+      .in("athlete_id", involved);
+    if (readError) return done(readError);
+    const plan = planFillIns(
+      rows.map((r) => ({ athleteId: r.athlete_id, team: r.team_no, isOut: r.is_out })),
+      g.team,
+      involved,
+    );
+    if ("error" in plan) return { ok: false, message: plan.error };
+    if (plan.add.length > 0) {
+      const { data: game, error: gameError } = await supabase.from("games").select("pelada_id").eq("id", g.gameId).single();
+      if (gameError) return done(gameError);
+      // entra na lista do dia também: quem jogou pode votar
+      const listed = await supabase
+        .from("pelada_players")
+        .upsert(plan.add.map((athlete_id) => ({ pelada_id: game.pelada_id, athlete_id })), { onConflict: "pelada_id,athlete_id", ignoreDuplicates: true });
+      if (listed.error) return done(listed.error);
+      const joined = await supabase
+        .from("game_players")
+        .upsert(plan.add.map((athlete_id) => ({ game_id: g.gameId, athlete_id, team_no: g.team, is_goalkeeper: false, is_out: false })), {
+          onConflict: "game_id,athlete_id",
+        });
+      if (joined.error) return done(joined.error);
+    }
+  }
+
   const { error } = await supabase.from("game_events").insert({
     game_id: g.gameId,
     kind: g.scorerId ? "goal" : "own_goal",
     team_no: g.team,
     athlete_id: g.scorerId,
-    assist_id: g.scorerId && g.assistId !== g.scorerId ? g.assistId : null,
+    assist_id: assistId,
     at_ms: g.atMs,
   });
   return done(error);
