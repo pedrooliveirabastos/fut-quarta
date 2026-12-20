@@ -16,7 +16,7 @@ export default async function EditGamePage({ params }: PageProps<"/dias/[id]/par
 
   return (
     <>
-      <TopoPagina titulo={`Partida ${game.number}`} voltar={{ href: `/dias/${id}`, label: "Dia" }}>
+      <TopoPagina titulo={`Partida ${game.number}`} voltar={game.ended ? { href: `/dias/${id}`, label: "Dia" } : { href: `/dias/${id}/jogo`, label: "Jogo" }}>
         <p className="tipo-tela">
           {teamName(game.teamA)} {game.scoreA} x {game.scoreB} {teamName(game.teamB)}
         </p>

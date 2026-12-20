@@ -9,13 +9,36 @@ import { FormMessage } from "@/components/ui";
 import { useAction } from "@/components/use-action";
 import type { Game, Present } from "@/lib/jornada/data";
 import { formatClock } from "@/lib/jornada/clock";
-import { addGoalAction, deleteEventAction, deleteGameAction } from "../../actions";
+import { addGoalAction, deleteEventAction, deleteGameAction, updateGoalAction } from "../../actions";
 import { GoalForm } from "../../goal-form";
 
 export function EditGame({ peladaId, game, presence }: { peladaId: string; game: Game; presence: Present[] }) {
   const [adding, setAdding] = useState<number>();
+  // lance em correção: só muda quem fez e a assistência (minuto, time e ordem ficam)
+  const [editing, setEditing] = useState<Game["events"][number]>();
   const { run, pending, error } = useAction();
   const name = (id: string | null) => game.players.find((p) => p.athleteId === id)?.name ?? "";
+
+  if (editing) {
+    return (
+      <GoalForm
+        team={editing.team}
+        players={game.players.filter((p) => p.team === editing.team).map((p) => ({ id: p.athleteId, name: p.name }))}
+        others={presence.filter((p) => !game.players.some((g) => g.athleteId === p.athleteId)).map((p) => ({ id: p.athleteId, name: p.name }))}
+        pending={pending}
+        error={error}
+        initial={{ scorerId: editing.athleteId, assistId: editing.assistId }}
+        confirmLabel="Salvar correção"
+        onCancel={() => setEditing(undefined)}
+        onConfirm={(scorerId, assistId) =>
+          run(
+            () => updateGoalAction({ eventId: editing.id, scorerId, assistId }),
+            () => setEditing(undefined),
+          )
+        }
+      />
+    );
+  }
 
   if (adding) {
     return (
@@ -60,6 +83,17 @@ export function EditGame({ peladaId, game, presence }: { peladaId: string; game:
                     {teamName(e.team)}, {formatClock(e.atMs)}
                   </span>
                 </span>
+                {e.kind !== "penalty_save" && (
+                  <button
+                    type="button"
+                    disabled={pending}
+                    aria-label={`Editar: ${text}`}
+                    className="min-h-toque font-semibold text-musgo underline underline-offset-4"
+                    onClick={() => setEditing(e)}
+                  >
+                    Editar
+                  </button>
+                )}
                 <button
                   type="button"
                   disabled={pending}

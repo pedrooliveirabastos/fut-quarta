@@ -134,6 +134,18 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
   await goal();
   await expect(page.getByLabel("Placar do Time 1")).toHaveText("1");
 
+  // corrige a assistência no meio da partida: o placar e o lance continuam, só muda o nome
+  await page.getByRole("link", { name: "Corrigir lances" }).click();
+  await expect(page.getByText(`${adminName}, assist. de ${guests[0]}`)).toBeVisible();
+  await page.getByRole("button", { name: new RegExp(`^Editar: ${adminName}`) }).click();
+  await page.getByRole("group", { name: "Assistência" }).getByRole("button", { name: "Sem assistência" }).click();
+  await page.getByRole("button", { name: "Salvar correção" }).click();
+  await expect(page.getByText(`assist. de ${guests[0]}`)).toHaveCount(0);
+  await expect(page.getByText("Time 1 1 x 0 Time 2")).toBeVisible();
+  await page.getByRole("link", { name: "Jogo", exact: true }).click();
+  await expect(page).toHaveURL(/\/jogo$/);
+  await expect(page.getByLabel("Placar do Time 1")).toHaveText("1");
+
   // quem não é admin só assiste
   await player.goto(`${peladaUrl}/jogo`);
   await expect(player.getByLabel("Placar do Time 1")).toHaveText("1");

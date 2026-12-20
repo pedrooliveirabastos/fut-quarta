@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { Chip } from "@/components/chip";
@@ -276,6 +277,11 @@ export function LiveGame({
                   </button>
                 )}
               </div>
+              {isAdmin && game.events.length > 0 && (
+                <Link href={`/dias/${peladaId}/partidas/${game.id}`} className="tipo-texto flex min-h-toque items-center font-semibold text-musgo underline underline-offset-4">
+                  Corrigir lances
+                </Link>
+              )}
               {isAdmin && (
                 <>
                   {notStarted ? (
