@@ -61,9 +61,14 @@ test("goleiro tem estatísticas e ranking próprios", async ({ page }) => {
   // ranking de goleiros
   await page.goto("/estatisticas?aba=peladas&funcao=goleiro");
   await expect(page.getByRole("group", { name: "Função" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Buscar" })).toBeVisible();
-  await page.getByRole("searchbox", { name: "Buscar atleta por nome" }).fill(nickname);
-  await page.getByRole("button", { name: "Buscar" }).click();
+  await page.getByRole("searchbox", { name: "Buscar jogador por nome ou apelido" }).fill(nickname);
+  await expect(page.getByRole("link", { name: new RegExp(nickname) })).toBeVisible();
+  // o nome completo (com espaço) também acha o atleta; na lista aparece o apelido
+  await page.getByRole("searchbox", { name: "Buscar jogador por nome ou apelido" }).fill(name.toLowerCase());
+  await expect(page.getByRole("link", { name: new RegExp(nickname) })).toBeVisible();
+  await page.getByRole("searchbox", { name: "Buscar jogador por nome ou apelido" }).fill("zzzz");
+  await expect(page.getByText("Ninguém com esse nome nesse ranking.")).toBeVisible();
+  await page.getByRole("searchbox", { name: "Buscar jogador por nome ou apelido" }).fill(nickname);
   await expect(page.getByRole("link", { name: new RegExp(nickname) })).toBeVisible();
   await expect(page.getByText("Sem sofrer gol").first()).toBeVisible();
 });

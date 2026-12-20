@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Form from "next/form";
 import { Detalhe, LinhaFolha } from "@/components/linha-folha";
 import { Lista } from "@/components/lista";
 import { PaginacaoRodape } from "@/components/paginacao-rodape";
 import { PlayerAdmin } from "@/components/player-admin";
 import { Conteudo, TopoPagina } from "@/components/topo-campo";
-import { buttonClass, campoClass, cx, Secao } from "@/components/ui";
+import { BuscaJogador } from "@/components/busca-jogador";
+import { Secao } from "@/components/ui";
 import { requireSystemAdmin } from "@/lib/auth/session";
 import { pageNumber } from "@/lib/paginacao";
 import { createClient } from "@/lib/supabase/server";
@@ -49,19 +49,9 @@ export default async function UsersPage({ searchParams }: PageProps<"/usuarios">
             <NewUserForm />
           </Secao>
           <Secao titulo={`Jogadores (${all.length})`}>
-            <Form action="" scroll={false} replace className="mb-2 flex gap-2">
-              <input
-                type="search"
-                name="q"
-                defaultValue={search}
-                aria-label="Buscar usuário por nome ou apelido"
-                placeholder="Nome ou apelido"
-                className={cx(campoClass, "min-w-0 flex-1 border-texto-apoio")}
-              />
-              <button type="submit" className={buttonClass("compact")}>
-                Buscar
-              </button>
-            </Form>
+            <div className="mb-2">
+              <BuscaJogador param="q" reset={["p"]} defaultValue={search} className="w-full" />
+            </div>
             {total === 0 && <p className="tipo-apoio text-texto-apoio">Ninguém com esse nome.</p>}
             <Lista>
               {data.map((u) => (

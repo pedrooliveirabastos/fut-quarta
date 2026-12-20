@@ -8,6 +8,7 @@ import { PaginacaoRodape } from "@/components/paginacao-rodape";
 import { Conteudo, TopoPagina } from "@/components/topo-campo";
 import { buttonClass, campoClass, cx, FormMessage } from "@/components/ui";
 import { useAction } from "@/components/use-action";
+import { BUSCA_JOGADOR } from "@/lib/busca";
 import { PAGE_SIZE, pageNumber } from "@/lib/paginacao";
 import { NICKNAME_CHARS } from "@/lib/validation/schemas";
 import { createPlayerAction, saveListAction } from "../actions";
@@ -93,7 +94,7 @@ export function PresenceEditor({ peladaId, backHref, athletes }: { peladaId: str
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-2">
             <label htmlFor="player-search" className="sr-only">
-              Buscar jogador por apelido ou nome
+              {BUSCA_JOGADOR.label}
             </label>
             <input
               id="player-search"
@@ -103,7 +104,7 @@ export function PresenceEditor({ peladaId, backHref, athletes }: { peladaId: str
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Buscar por apelido ou nome"
+              placeholder={BUSCA_JOGADOR.placeholder}
               className={cx(campoClass, "min-w-0 border-texto-apoio")}
             />
             {term && filtered.length === 0 && <p className="tipo-apoio text-texto-apoio">Ninguém com esse nome. Crie o jogador abaixo.</p>}

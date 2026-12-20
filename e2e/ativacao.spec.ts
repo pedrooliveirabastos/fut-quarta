@@ -16,7 +16,7 @@ const nickname = `FulanoNovo${tag}`;
 
 // A lista de presença é paginada: acha o jogador pela busca antes de conferir.
 async function buscar(page: Page, termo: string) {
-  await page.getByLabel("Buscar jogador por apelido ou nome").fill(termo);
+  await page.getByLabel("Buscar jogador por nome ou apelido").fill(termo);
 }
 
 // "Pronto" abre a confirmação; só ao confirmar a lista vai para o servidor.
