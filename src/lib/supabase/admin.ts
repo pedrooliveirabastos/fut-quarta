@@ -108,6 +108,18 @@ export async function claimNotifications(peladaId?: string) {
   return data;
 }
 
+/** Quem ainda não foi avisado de que está na lista do dia, uma linha por aparelho. */
+export async function claimDayStart(peladaId: string) {
+  const client = privileged();
+  if (!client) return [];
+  const { data, error } = await client.rpc("claim_day_start", { p_pelada_id: peladaId });
+  if (error) {
+    console.error("claim_day_start falhou:", error.message);
+    return [];
+  }
+  return data;
+}
+
 /** Aparelho que o serviço de push diz não existir mais. */
 export async function dropPushSubscription(endpoint: string): Promise<void> {
   const client = privileged();

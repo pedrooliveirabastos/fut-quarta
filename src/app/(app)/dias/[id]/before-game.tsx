@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { AutoRefresh } from "@/components/auto-refresh";
-import { chipClass } from "@/components/chip";
 import { ConfirmButton } from "@/components/confirm-button";
 import { Conteudo, TopoPagina } from "@/components/topo-campo";
 import { formatDayMonth } from "@/lib/datetime";
@@ -9,6 +8,7 @@ import type { Present } from "@/lib/jornada/data";
 import type { GoalkeeperMode, TieRule } from "@/lib/validation/schemas";
 import { deletePeladaAction } from "./actions";
 import { GoalkeeperSection } from "./goalkeeper-section";
+import { PresenceChips } from "./presence-chips";
 import { StartButton } from "./start-button";
 import { TeamBuilder } from "./team-builder";
 import { TeamPreview } from "./team-preview";
@@ -62,14 +62,7 @@ export async function BeforeGame({
               </Link>
             )}
           </div>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {presence.map((p) => (
-              <li key={p.athleteId} className={chipClass()}>
-                {p.name}
-                {p.isGoalkeeper && <span className="text-texto-apoio">goleiro</span>}
-              </li>
-            ))}
-          </ul>
+          <PresenceChips players={presence.map((p) => ({ id: p.athleteId, name: p.name, isGoalkeeper: p.isGoalkeeper }))} />
         </section>
 
         <section className="border-b border-divisoria pb-6">

@@ -11,7 +11,7 @@ import { drawByTiers, drawGoalkeepers, drawRandom } from "@/lib/jornada/draw";
 import { getGames, getPresence } from "@/lib/jornada/data";
 import { planFillIns } from "@/lib/jornada/fill-in";
 import { nextMatchup } from "@/lib/jornada/rotation";
-import { sendNotifications } from "@/lib/notificacoes/enviar";
+import { sendDayStarted, sendNotifications } from "@/lib/notificacoes/enviar";
 import type { Result } from "@/components/use-action";
 
 // Toda ação confere o papel no servidor; o RLS no banco é a última barreira.
@@ -62,6 +62,14 @@ export async function setPresentAction(peladaId: string, athleteId: string, pres
     ? await supabase.from("pelada_players").upsert(key, { onConflict: "pelada_id,athlete_id", ignoreDuplicates: true })
     : await supabase.from("pelada_players").delete().match(key);
   return done(error);
+}
+
+/** "Pronto": confirma a lista, avisa quem está nela e ainda não foi avisado e volta para o dia. */
+export async function confirmListAction(peladaId: string): Promise<void> {
+  await dayAdmin(peladaId);
+  // sem segurar a tela do admin; o banco só entrega cada aviso uma vez por jogador
+  after(() => sendDayStarted(peladaId));
+  redirect(`/dias/${id.parse(peladaId)}`);
 }
 
 export async function setGoalkeeperAction(peladaId: string, athleteId: string, value: boolean): Promise<Result> {

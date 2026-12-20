@@ -59,9 +59,14 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
   await expect(page).toHaveURL(/\/dias\/[0-9a-f-]{36}$/);
   const peladaUrl = page.url();
 
-  // ---- presença
+  // ---- presença (lista paginada: acha cada jogador pela busca)
+  const buscar = async (termo: string) => {
+    await page.getByLabel("Buscar jogador por apelido ou nome").fill(termo);
+    await page.getByRole("button", { name: "Buscar jogador", exact: true }).click();
+  };
   await page.getByRole("link", { name: "Editar lista" }).click();
   for (const name of [adminName, playerName]) {
+    await buscar(name);
     const box = page.getByRole("checkbox", { name, exact: true });
     await box.click();
     await expect(box).toBeChecked();
@@ -71,11 +76,13 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
     await page.getByLabel("Nome", { exact: true }).fill(`Nome ${guest}`);
     await page.getByLabel("Apelido", { exact: true }).fill(guest);
     await page.getByRole("button", { name: "Criar", exact: true }).click();
+    await buscar(guest);
     await expect(page.getByRole("checkbox", { name: guest, exact: true })).toBeChecked();
   }
+  await buscar(guests[2]);
   await page.getByRole("button", { name: `${guests[2]} é goleiro` }).click();
   await expect(page.getByRole("button", { name: `${guests[2]} é goleiro` })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("link", { name: "Pronto" }).click();
+  await page.getByRole("button", { name: "Pronto" }).click();
   await expect(page.getByText("5 confirmados")).toBeVisible();
 
   // ---- times: começa sem times é recusado; depois sorteia 2

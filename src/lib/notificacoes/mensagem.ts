@@ -26,6 +26,15 @@ function resumo({ games, goals, assists, wins }: Aviso) {
   return partes.length ? `${partes.join(", ")} e ${ultima}` : ultima;
 }
 
+/** Aviso de que o jogador está na lista do dia. */
+export function mensagemDiaComecou(aviso: { pelada_id: string; day: string }) {
+  return {
+    title: "Tem fut, você está na lista",
+    body: `Fut de ${formatDayMonth(aviso.day)}. Toque para ver o dia.`,
+    url: `/dias/${aviso.pelada_id}`,
+  };
+}
+
 /** Texto e destino da notificação. */
 export function mensagem(aviso: Aviso) {
   const dia = formatDayMonth(aviso.day);

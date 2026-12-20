@@ -7,18 +7,22 @@ import { useAction } from "@/components/use-action";
 import { NICKNAME_CHARS } from "@/lib/validation/schemas";
 import { createPlayerAction, setGoalkeeperAction, setPresentAction } from "../actions";
 
-type Athlete = { id: string; name: string; fullName: string; active: boolean; present: boolean; isGoalkeeper: boolean };
+type Athlete = {
+  id: string;
+  name: string;
+  fullName: string;
+  active: boolean;
+  present: boolean;
+  isGoalkeeper: boolean;
+  /** já jogou de goleiro em alguma partida da pelada */
+  wasGoalkeeper: boolean;
+};
 
-// busca sem acento e sem diferenciar maiúscula
-const key = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-
+/** A busca e a página vêm do servidor: aqui chega só a fatia da página atual. */
 export function PresenceEditor({ peladaId, athletes }: { peladaId: string; athletes: Athlete[] }) {
   const { run, pending, error } = useAction();
   const [name, setName] = useState("");
   const [nickname, setNickname] = useState("");
-  const [search, setSearch] = useState("");
-  const term = key(search.trim());
-  const shown = term ? athletes.filter((a) => key(a.name).includes(term) || key(a.fullName).includes(term)) : athletes;
 
   const list = (title: string, items: Athlete[]) =>
     items.length > 0 && (
@@ -37,6 +41,15 @@ export function PresenceEditor({ peladaId, athletes }: { peladaId: string; athle
                     onChange={(e) => run(() => setPresentAction(peladaId, a.id, e.target.checked))}
                   />
                   <span className="break-words">{a.name}</span>
+                  {a.wasGoalkeeper && (
+                    <span
+                      title="Já jogou de goleiro"
+                      aria-label="Já jogou de goleiro"
+                      className="tipo-apoio shrink-0 rounded-full border border-musgo px-2 font-semibold text-musgo"
+                    >
+                      GK
+                    </span>
+                  )}
                 </label>
                 {(a.fullName !== a.name || !a.active) && (
                   <p className="tipo-apoio pl-8 text-texto-apoio">
@@ -63,21 +76,7 @@ export function PresenceEditor({ peladaId, athletes }: { peladaId: string; athle
   return (
     <div className="flex flex-col gap-6">
       <FormMessage message={error} />
-      <div className="flex flex-col gap-2">
-        <label htmlFor="player-search" className="sr-only">
-          Buscar jogador por apelido ou nome
-        </label>
-        <input
-          id="player-search"
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Buscar por apelido ou nome"
-          className={cx(campoClass, "min-w-0 border-texto-apoio")}
-        />
-        {term && shown.length === 0 && <p className="tipo-apoio text-texto-apoio">Ninguém com esse nome. Crie o jogador abaixo.</p>}
-      </div>
-      {list("Jogadores", shown)}
+      {list("Jogadores", athletes)}
       <form
         className="flex flex-col gap-2"
         onSubmit={(e) => {

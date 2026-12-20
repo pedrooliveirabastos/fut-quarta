@@ -6,11 +6,13 @@ import { teamName } from "@/components/colete";
 import { ConfirmButton } from "@/components/confirm-button";
 import { Icone, type NomeIcone } from "@/components/icone";
 import { Lista } from "@/components/lista";
+import { PaginacaoRodape } from "@/components/paginacao-rodape";
 import { Conteudo, Topo } from "@/components/topo-campo";
 import { buttonClass, cx } from "@/components/ui";
 import { formatDateTime, formatDayMonth } from "@/lib/datetime";
 import { votingIsOpen, type Game, type Present } from "@/lib/jornada/data";
 import { winRate } from "@/lib/jornada/periods";
+import { PAGE_SIZE, pageNumber } from "@/lib/paginacao";
 import { createClient } from "@/lib/supabase/server";
 import { closePeladaAction, closeVotingAction, deletePeladaAction, reopenPeladaAction } from "./actions";
 import { StartButton } from "./start-button";
@@ -29,6 +31,7 @@ export async function Summary({
   games,
   presence,
   tab,
+  page: pageParam,
   isAdmin,
   userId,
 }: {
@@ -37,6 +40,8 @@ export async function Summary({
   games: Game[];
   presence: Present[];
   tab: "partidas" | "estatisticas";
+  /** página pedida no endereço (?p=) */
+  page?: unknown;
   isAdmin: boolean;
   userId: string;
 }) {
@@ -54,6 +59,12 @@ export async function Summary({
   if (stats.error || awards?.error) throw new Error("Falha ao carregar o resumo", { cause: stats.error ?? awards?.error });
   const names = new Map(presence.map((p) => [p.athleteId, p.name]));
   for (const s of stats.data) names.set(s.athlete_id, s.name);
+
+  // ranking do dia: o mesmo critério da tela, em páginas
+  const ranking = [...stats.data].sort((a, b) => b.goals - a.goals || b.assists - a.assists || b.wins - a.wins || a.name.localeCompare(b.name));
+  const page = pageNumber(pageParam, ranking.length, PAGE_SIZE);
+  const offset = (page - 1) * PAGE_SIZE;
+  const hrefPage = (n: number) => `${base}?aba=estatisticas${n > 1 ? `&p=${n}` : ""}`;
 
   const tabClass = (active: boolean) =>
     cx("tipo-texto flex min-h-14 flex-1 items-center justify-center border-b-[3px] font-semibold", active ? "border-musgo" : "border-divisoria text-texto-apoio");
@@ -148,12 +159,12 @@ export async function Summary({
           <p className="tipo-texto text-texto-apoio">As estatísticas aparecem quando a primeira partida terminar.</p>
         ) : (
           <ol className="flex flex-col gap-3">
-            {[...stats.data]
-              .sort((a, b) => b.goals - a.goals || b.assists - a.assists || b.wins - a.wins || a.name.localeCompare(b.name))
+            {ranking
+              .slice(offset, offset + PAGE_SIZE)
               .map((s, i) => (
                 <li key={s.athlete_id}>
                   <AthleteCard
-                    position={i + 1}
+                    position={offset + i + 1}
                     name={s.name}
                     detail={
                       s.field_games
@@ -223,6 +234,9 @@ export async function Summary({
           )}
         </div>
       </Conteudo>
+      {tab === "estatisticas" && ranking.length > 0 && (
+        <PaginacaoRodape total={ranking.length} page={page} size={PAGE_SIZE} href={hrefPage} singular="jogador" plural="jogadores" />
+      )}
     </>
   );
 }
