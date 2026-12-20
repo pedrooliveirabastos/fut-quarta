@@ -94,16 +94,25 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
     [playerName, 2],
     [guests[1], 2],
   ] as const) {
-    const chip = page.getByRole("button", { name: `${name} no Time ${team}` });
-    await expect(chip).toBeEnabled();
-    if ((await chip.getAttribute("aria-pressed")) !== "true") await chip.click();
-    await expect(chip).toHaveAttribute("aria-pressed", "true");
+    // toca no jogador e depois no time; quem já está no time certo fica como está
+    const inTeam = page.getByRole("region", { name: `Time ${team}` }).getByRole("button", { name: new RegExp(`^${name}`) });
+    if ((await inTeam.count()) === 0) {
+      // só dentro do quadro de times: a seção de goleiros e a de tiers também têm botões com o nome
+      const board = page.getByRole("region", { name: /^(Sem time|Time \d)$/ });
+      await board.getByRole("button", { name: new RegExp(`^${name}`), pressed: false }).first().click();
+      await page.getByRole("button", { name: `Colocar ${name} no Time ${team}` }).click();
+    }
+    await expect(inTeam).toBeVisible();
   }
 
   // ---- partida 1: gol com assistência, desfazer, encerrar
   await page.getByRole("button", { name: "Começar" }).click();
   await expect(page).toHaveURL(/\/jogo$/);
   await expect(page.getByRole("heading", { name: "Partida 1" })).toBeVisible();
+  // a partida nasce parada, com o tempo todo no relógio, e só conta depois de iniciar
+  await expect(page.getByRole("timer", { name: "Jogo parado" })).toBeVisible();
+  await page.getByRole("button", { name: "Iniciar partida" }).click();
+  await expect(page.getByRole("timer", { name: "Jogo rolando" })).toBeVisible();
 
   const goal = async () => {
     await page.getByRole("button", { name: "Gol do Time 1" }).click();
