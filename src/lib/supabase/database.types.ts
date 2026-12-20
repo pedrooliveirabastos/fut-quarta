@@ -467,6 +467,11 @@ isOneToOne: false
               "athlete_id": string,"award": string,"pelada_id": string
             }[]
                            },
+"claim_day_start":
+{ Args: { "p_pelada_id": string }; Returns: {
+              "auth": string,"day": string,"endpoint": string,"p256dh": string,"pelada_id": string
+            }[]
+                           },
 "claim_notifications":
 { Args: { "p_pelada_id"?: string }; Returns: {
               "assists": number,"auth": string,"day": string,"endpoint": string,"games": number,"goals": number,"kind": string,"p256dh": string,"pelada_id": string,"voted_bagre": boolean,"voted_mvp": boolean,"wins": number
