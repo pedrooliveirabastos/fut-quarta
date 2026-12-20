@@ -14,6 +14,12 @@ const playerPassword = "outraSenha456";
 const fullName = `Fulano Novo ${tag}`;
 const nickname = `FulanoNovo${tag}`;
 
+// A lista de presença é paginada: acha o jogador pela busca antes de conferir.
+async function buscar(page: Page, termo: string) {
+  await page.getByLabel("Buscar jogador por apelido ou nome").fill(termo);
+  await page.getByRole("button", { name: "Buscar jogador", exact: true }).click();
+}
+
 async function signUp(page: Page, name: string, email: string) {
   await page.goto("/cadastro");
   await page.getByLabel("Seu nome").fill(name);
@@ -43,6 +49,7 @@ test("jogador sem conta recebe um link, escolhe e-mail e senha e vira ativo", as
   await expect(page.getByLabel("Apelido", { exact: true })).toHaveValue(`${nickname}xy`);
   await page.getByLabel("Apelido", { exact: true }).fill(nickname);
   await page.getByRole("button", { name: "Criar", exact: true }).click();
+  await buscar(page, nickname);
   await expect(page.getByRole("checkbox", { name: new RegExp(nickname) })).toBeChecked();
   await expect(page.getByText(`${fullName}, sem conta`)).toBeVisible();
 
@@ -53,13 +60,14 @@ test("jogador sem conta recebe um link, escolhe e-mail e senha e vira ativo", as
   await expect(page.getByText("Esse apelido já existe. Escolha outro.")).toBeVisible();
 
   // busca por nome ou apelido
-  await page.getByLabel("Buscar jogador por apelido ou nome").fill("fulano novo");
+  await buscar(page, "fulano novo");
   await expect(page.getByRole("checkbox", { name: new RegExp(nickname) })).toBeVisible();
-  await page.getByLabel("Buscar jogador por apelido ou nome").fill("zzzz");
+  await buscar(page, "zzzz");
   await expect(page.getByText("Ninguém com esse nome. Crie o jogador abaixo.")).toBeVisible();
 
   // ---- o admin gera o link na tela de jogadores da pelada
-  await page.getByRole("link", { name: "Pronto" }).click();
+  await page.getByRole("button", { name: "Pronto" }).click();
+  await expect(page).toHaveURL(/\/dias\/[0-9a-f-]{36}$/);
   await page.goto("/");
   await page.getByRole("link", { name: "Jogadores" }).click();
   await expect(page).toHaveURL(/\/jogadores$/);

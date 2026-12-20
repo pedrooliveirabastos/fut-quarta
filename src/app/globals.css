@@ -43,6 +43,23 @@
 
 }
 
+/*
+ * Tudo que é clicável mostra a mãozinha: o Tailwind 4 deixa botão e campo de marcar com a
+ * seta, e só link (<a>) ganha a mão do navegador. Desabilitado não entra: segue sem mão.
+ * O fundo do dialog (::backdrop) fecha a folha ao toque, então também é clicável.
+ */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  select:not(:disabled),
+  input:is([type="checkbox"], [type="radio"], [type="submit"], [type="button"], [type="reset"]):not(:disabled),
+  label:has(input:is([type="checkbox"], [type="radio"]):not(:disabled)),
+  dialog::backdrop {
+    cursor: pointer;
+  }
+}
+
 /* Escala tipográfica da identidade */
 @utility tipo-placar {
   font-family: var(--font-dela), var(--fonte-titulo);

@@ -3,7 +3,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(13);
+select plan(18);
 
 -- a1 admin que joga · b1 jogador · c1 da pelada, não jogou
 insert into auth.users (id, email, raw_user_meta_data, aud, role)
@@ -82,6 +82,29 @@ select public.delete_push_subscription('https://web.push.apple.com/b1');
 set local role postgres;
 select is((select count(*)::int from public.push_subscriptions where endpoint = 'https://web.push.apple.com/b1'), 1,
   'ninguém remove o aparelho dos outros');
+
+-- aviso de início: o admin confirma a lista do dia aberto
+insert into public.peladas (id, group_id, day) values
+  ('30000000-0000-0000-0000-000000000003', '30000000-0000-0000-0000-000000000001', current_date + 1);
+insert into public.pelada_players (pelada_id, athlete_id)
+select '30000000-0000-0000-0000-000000000003', id from public.athletes
+where user_id in (pg_temp.uid('a1'), pg_temp.uid('c1'));
+select results_eq(
+  $$ select endpoint from public.claim_day_start('30000000-0000-0000-0000-000000000003') order by endpoint $$,
+  $$ values ('https://fcm.googleapis.com/fcm/send/a1'), ('https://web.push.apple.com/b1'), ('https://web.push.apple.com/c1') $$,
+  'confirmar a lista avisa quem está nela e tem aparelho (um aviso por aparelho)');
+select is_empty($$ select * from public.claim_day_start('30000000-0000-0000-0000-000000000003') $$,
+  'confirmar de novo não repete o aviso');
+insert into public.pelada_players (pelada_id, athlete_id)
+select '30000000-0000-0000-0000-000000000003', id from public.athletes where user_id = pg_temp.uid('b1');
+select is_empty($$ select * from public.claim_day_start('30000000-0000-0000-0000-000000000003') $$,
+  'quem entrou depois e não tem aparelho não gera aviso');
+select is_empty($$ select * from public.claim_day_start('30000000-0000-0000-0000-000000000002') $$,
+  'dia encerrado não recebe aviso de início');
+select pg_temp.login('a1');
+select throws_ok($$ select * from public.claim_day_start('30000000-0000-0000-0000-000000000003') $$, '42501', null,
+  'só o servidor busca os envios de início');
+set local role postgres;
 
 select * from finish();
 rollback;
