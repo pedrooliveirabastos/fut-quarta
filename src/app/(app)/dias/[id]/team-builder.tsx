@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useOptimistic, useState } from "react";
 import { Chip } from "@/components/chip";
 import { Colete, teamName } from "@/components/colete";
 import { Stepper } from "@/components/stepper";
@@ -20,7 +20,19 @@ type Mode = (typeof MODES)[number]["key"];
 
 const link = "tipo-texto min-h-toque self-start font-semibold text-musgo underline underline-offset-4 disabled:text-texto-apoio";
 
-export function TeamBuilder({ peladaId, day, teamCount, presence, goalkeeperMode }: { peladaId: string; day: string; teamCount: number; presence: Present[]; goalkeeperMode: GoalkeeperMode }) {
+/** Quantos de cada tier o time tem: "T1×2 T2×1". Vazio quando o dia não usa tiers. */
+function tierSummary(players: Present[]) {
+  const counts = new Map<number, number>();
+  for (const p of players) if (p.tier !== null) counts.set(p.tier, (counts.get(p.tier) ?? 0) + 1);
+  return [...counts].sort(([a], [b]) => a - b).map(([tier, n]) => `T${tier}×${n}`).join(" ");
+}
+
+export function TeamBuilder({ peladaId, day, teamCount, presence: saved, goalkeeperMode }: { peladaId: string; day: string; teamCount: number; presence: Present[]; goalkeeperMode: GoalkeeperMode }) {
+  // o toque aparece na hora; se o servidor recusar, volta sozinho ao que estava salvo
+  const [presence, showMove] = useOptimistic(saved, (state, move: { id: string; team: number | null }) =>
+    state.map((p) => (p.athleteId === move.id ? { ...p, team: move.team } : p)),
+  );
+  const [selected, setSelected] = useState<string | null>(null);
   const line = presence.filter((p) => !p.isGoalkeeper);
   const [mode, setMode] = useState<Mode>("sorteio");
   // com tiers, todo mundo precisa ter um antes de sortear ou montar os times
@@ -30,6 +42,26 @@ export function TeamBuilder({ peladaId, day, teamCount, presence, goalkeeperMode
   const members = goalkeeperMode === "team" ? presence : line;
   const drawn = members.some((p) => p.team !== null);
   const teams = Array.from({ length: teamCount }, (_, i) => i + 1);
+  const without = members.filter((p) => p.team === null);
+  const chosen = members.find((p) => p.athleteId === selected);
+
+  function place(team: number | null) {
+    if (!chosen) return;
+    const id = chosen.athleteId;
+    setSelected(null);
+    run(() => {
+      showMove({ id, team });
+      return setTeamAction(peladaId, id, team);
+    });
+  }
+
+  const pick = (p: Present) => (
+    <Chip key={p.athleteId} selected={selected === p.athleteId} onClick={() => setSelected(selected === p.athleteId ? null : p.athleteId)}>
+      {p.name}
+      {p.isGoalkeeper && <span className="text-texto-apoio">goleiro</span>}
+      {p.tier !== null && <span className="text-texto-apoio">T{p.tier}</span>}
+    </Chip>
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -58,31 +90,49 @@ export function TeamBuilder({ peladaId, day, teamCount, presence, goalkeeperMode
           Coloque todos os jogadores em um tier antes de {mode === "mao" ? "montar os times" : "sortear"}: falta {missingTier.map((p) => p.name).join(", ")}.
         </p>
       ) : mode === "mao" ? (
-        <ul className="divide-y divide-divisoria">
-          {members.map((p) => (
-            <li key={p.athleteId} className="flex flex-wrap items-center justify-between gap-2 py-2">
-              <span className="tipo-texto font-semibold">
-                {p.name}
-                {p.isGoalkeeper && <span className="tipo-apoio ml-2 font-medium text-texto-apoio">goleiro</span>}
-              </span>
-              <span className="flex gap-1" role="group" aria-label={`Time de ${p.name}`}>
-                {teams.map((t) => (
-                  <Chip
-                    key={t}
-                    selected={p.team === t}
-                    disabled={pending}
-                    aria-label={`${p.name} no ${teamName(t)}`}
-                    className="px-3"
-                    onClick={() => run(() => setTeamAction(peladaId, p.athleteId, p.team === t ? null : t))}
-                  >
+        <div className="flex flex-col gap-4">
+          <p className="tipo-apoio text-texto-apoio" aria-live="polite">
+            {chosen ? `Toque no time para colocar ${chosen.name}.` : "Toque no jogador e depois no time."}
+          </p>
+          <section aria-label="Sem time" className="rounded-2xl border-2 border-divisoria p-3">
+            <h3 className="tipo-texto font-semibold">Sem time ({without.length})</h3>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {without.map((p) => pick(p))}
+              {without.length === 0 && <span className="tipo-apoio text-texto-apoio">Todo mundo tem time.</span>}
+            </div>
+            {chosen?.team != null && (
+              <button type="button" className={cx(link, "mt-2")} onClick={() => place(null)}>
+                Tirar {chosen.name} do time
+              </button>
+            )}
+          </section>
+          {teams.map((t) => {
+            const inTeam = members.filter((p) => p.team === t);
+            return (
+              <section key={t} aria-label={teamName(t)} className={cx("rounded-2xl border-2 p-3", chosen && chosen.team !== t ? "border-musgo" : "border-divisoria")}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="tipo-texto flex items-center gap-2 font-semibold">
                     <Colete team={t} />
-                    {t}
-                  </Chip>
-                ))}
-              </span>
-            </li>
-          ))}
-        </ul>
+                    {teamName(t)}
+                    <span className="tipo-apoio font-medium text-texto-apoio">
+                      {inTeam.length} {inTeam.length === 1 ? "jogador" : "jogadores"}
+                      {tierSummary(inTeam) && `, ${tierSummary(inTeam)}`}
+                    </span>
+                  </h3>
+                  {chosen && chosen.team !== t && (
+                    <button type="button" className={buttonClass("compact")} aria-label={`Colocar ${chosen.name} no ${teamName(t)}`} onClick={() => place(t)}>
+                      Colocar aqui
+                    </button>
+                  )}
+                </div>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {inTeam.map((p) => pick(p))}
+                  {inTeam.length === 0 && <span className="tipo-apoio text-texto-apoio">Vazio</span>}
+                </div>
+              </section>
+            );
+          })}
+        </div>
       ) : (
         <button
           type="button"
@@ -94,7 +144,7 @@ export function TeamBuilder({ peladaId, day, teamCount, presence, goalkeeperMode
         </button>
       )}
       <FormMessage message={error} />
-      {drawn && <TeamPreview presence={presence} teamCount={teamCount} goalkeeperMode={goalkeeperMode} />}
+      {drawn && mode === "sorteio" && <TeamPreview presence={presence} teamCount={teamCount} goalkeeperMode={goalkeeperMode} />}
       {drawn && line.every((p) => p.team !== null) && <CopyTeams day={day} presence={presence} teamCount={teamCount} goalkeeperMode={goalkeeperMode} />}
     </div>
   );

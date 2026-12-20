@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { elapsedAt, formatClock } from "./clock";
+import { elapsedAt, formatClock, formatRemaining, remainingAt } from "./clock";
+import { planFillIns } from "./fill-in";
 import { drawByTiers, drawGoalkeepers, drawRandom, type RankedPlayer } from "./draw";
 import { goalkeeperSlots } from "./goalkeepers";
 import { periodRange, winRate } from "./periods";
@@ -115,4 +116,38 @@ describe("cronômetro", () => {
     expect(elapsedAt({ elapsedMs: 90_000, runningSince: start }, t0 + 30_500)).toBe(120_500));
   it("relógio atrasado não deixa o tempo voltar", () => expect(elapsedAt({ elapsedMs: 5_000, runningSince: start }, t0 - 2_000)).toBe(5_000));
   it("formata mm:ss", () => expect(formatClock(452_999)).toBe("07:32"));
+});
+
+describe("cronômetro regressivo", () => {
+  const base = { durationS: 420, elapsedMs: 0, runningSince: null };
+  it("parado, mostra o tempo todo da partida", () => {
+    expect(remainingAt(base, 0)).toBe(420_000);
+    expect(formatRemaining(remainingAt(base, 0))).toBe("07:00");
+  });
+  it("rodando, o tempo vai diminuindo", () => {
+    const running = { ...base, runningSince: new Date(1_000_000).toISOString() };
+    expect(remainingAt(running, 1_000_000 + 60_000)).toBe(360_000);
+    expect(formatRemaining(remainingAt(running, 1_000_000 + 100))).toBe("07:00");
+    expect(formatRemaining(remainingAt(running, 1_000_000 + 1_100))).toBe("06:59");
+  });
+  it("não passa de zero e cada +1 min acrescenta 60 s", () => {
+    expect(remainingAt({ ...base, elapsedMs: 500_000 }, 0)).toBe(0);
+    expect(formatRemaining(0)).toBe("00:00");
+    expect(remainingAt({ ...base, durationS: 480, elapsedMs: 420_000 }, 0)).toBe(60_000);
+  });
+});
+
+describe("completar o time", () => {
+  const players = [
+    { athleteId: "a", team: 1, isOut: false },
+    { athleteId: "b", team: 2, isOut: false },
+    { athleteId: "c", team: 1, isOut: true },
+  ];
+  it("quem já joga pelo time não entra de novo", () => expect(planFillIns(players, 1, ["a", null])).toEqual({ add: [] }));
+  it("quem nunca entrou na partida entra completando", () => {
+    expect(planFillIns(players, 1, ["x", "y"])).toEqual({ add: ["x", "y"] });
+    expect(planFillIns(players, 1, ["c"])).toEqual({ add: [] }); // já tem lugar no time, mesmo tendo saído
+  });
+  it("não repete a mesma pessoa no gol e na assistência", () => expect(planFillIns(players, 1, ["x", "x"])).toEqual({ add: ["x"] }));
+  it("quem joga pelo outro time é recusado", () => expect(planFillIns(players, 1, ["b"])).toHaveProperty("error"));
 });

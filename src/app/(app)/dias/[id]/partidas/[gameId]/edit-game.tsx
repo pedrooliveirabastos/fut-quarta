@@ -7,12 +7,12 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { Icone } from "@/components/icone";
 import { FormMessage } from "@/components/ui";
 import { useAction } from "@/components/use-action";
-import type { Game } from "@/lib/jornada/data";
+import type { Game, Present } from "@/lib/jornada/data";
 import { formatClock } from "@/lib/jornada/clock";
 import { addGoalAction, deleteEventAction, deleteGameAction } from "../../actions";
 import { GoalForm } from "../../goal-form";
 
-export function EditGame({ peladaId, game }: { peladaId: string; game: Game }) {
+export function EditGame({ peladaId, game, presence }: { peladaId: string; game: Game; presence: Present[] }) {
   const [adding, setAdding] = useState<number>();
   const { run, pending, error } = useAction();
   const name = (id: string | null) => game.players.find((p) => p.athleteId === id)?.name ?? "";
@@ -22,6 +22,7 @@ export function EditGame({ peladaId, game }: { peladaId: string; game: Game }) {
       <GoalForm
         team={adding}
         players={game.players.filter((p) => p.team === adding).map((p) => ({ id: p.athleteId, name: p.name }))}
+        others={presence.filter((p) => !game.players.some((g) => g.athleteId === p.athleteId)).map((p) => ({ id: p.athleteId, name: p.name }))}
         pending={pending}
         error={error}
         onCancel={() => setAdding(undefined)}

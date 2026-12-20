@@ -11,6 +11,7 @@ export type Option = { id: string; name: string };
 export function GoalForm({
   team,
   players,
+  others = [],
   pending,
   error,
   onConfirm,
@@ -18,6 +19,8 @@ export function GoalForm({
 }: {
   team: number;
   players: Option[];
+  /** Quem não está na partida e pode completar o time (entra sem tirar ninguém). */
+  others?: Option[];
   pending: boolean;
   error?: string;
   onConfirm: (scorerId: string | null, assistId: string | null) => void;
@@ -26,13 +29,15 @@ export function GoalForm({
   // undefined = ainda não escolheu; null = gol contra
   const [scorer, setScorer] = useState<string | null>();
   const [assist, setAssist] = useState<string | null>(null);
+  const [showOthers, setShowOthers] = useState(false);
+  const everyone = showOthers ? [...players, ...others] : players;
 
   return (
     <div className="flex flex-1 flex-col gap-6">
       <section>
         <h2 className="tipo-tela mb-3">Quem fez?</h2>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Quem fez">
-          {players.map((p) => (
+          {everyone.map((p) => (
             <Chip
               key={p.id}
               selected={scorer === p.id}
@@ -54,7 +59,7 @@ export function GoalForm({
         <section>
           <h2 className="tipo-tela mb-3">Assistência</h2>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Assistência">
-            {players
+            {everyone
               .filter((p) => p.id !== scorer)
               .map((p) => (
                 <Chip key={p.id} selected={assist === p.id} onClick={() => setAssist(p.id)}>
@@ -67,6 +72,12 @@ export function GoalForm({
           </div>
         </section>
       )}
+      {others.length > 0 && !showOthers && (
+        <button type="button" className="tipo-texto min-h-toque self-start font-semibold text-musgo underline underline-offset-4" onClick={() => setShowOthers(true)}>
+          Alguém de fora completou o time?
+        </button>
+      )}
+      {showOthers && <p className="tipo-apoio text-texto-apoio">Quem não é do time entra na partida para este lado, sem tirar ninguém.</p>}
       <p className="tipo-apoio text-texto-apoio">Gol contra conta para o {teamName(team)} e não fica no nome de ninguém.</p>
 
       <div className="mt-auto flex flex-col items-center gap-3">
