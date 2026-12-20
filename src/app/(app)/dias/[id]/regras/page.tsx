@@ -33,6 +33,7 @@ export default async function DayRulesPage({ params }: PageProps<"/dias/[id]/reg
             }}
             save={saveDayRulesAction.bind(null, id)}
             note="Vale só para este dia e não muda depois que o jogo começa."
+            afterSave={`/dias/${id}`}
           />
         </div>
       </Conteudo>

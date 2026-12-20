@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Stepper } from "@/components/stepper";
 import { buttonClass, cx, FormMessage } from "@/components/ui";
@@ -30,11 +31,15 @@ export function RulesForm({
   initial,
   save,
   note,
+  afterSave,
 }: {
   initial: Rules;
   save: (rules: Rules) => Promise<{ ok: boolean; message?: string }>;
   note: string;
+  /** Para onde ir depois de salvar com sucesso. Sem isso, fica na tela com "Regras salvas!". */
+  afterSave?: string;
 }) {
+  const router = useRouter();
   const [rules, setRules] = useState(initial);
   const [saved, setSaved] = useState(false);
   const { run, pending, error } = useAction();
@@ -104,7 +109,16 @@ export function RulesForm({
           type="button"
           disabled={pending}
           className={cx(buttonClass("primary"), "w-full")}
-          onClick={() => run(() => save(rules), () => setSaved(true))}
+          onClick={() =>
+            run(
+              () => save(rules),
+              () => {
+                setSaved(true);
+                // só chega aqui se salvou; em caso de erro fica na tela com a mensagem
+                if (afterSave) router.push(afterSave);
+              },
+            )
+          }
         >
           {pending ? "Salvando…" : "Salvar"}
         </button>
