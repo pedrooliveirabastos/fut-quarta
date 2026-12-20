@@ -14,7 +14,7 @@ export function Topo({
   children?: ReactNode;
   numero?: ReactNode;
   legenda?: string;
-  voltar?: { href: string; label: string };
+  voltar?: VoltarProps;
 }) {
   return (
     <div className="sobre-musgo overflow-hidden bg-musgo pt-safe text-branco">
@@ -31,9 +31,27 @@ export function Topo({
   );
 }
 
-export function Voltar({ href, label }: { href: string; label: string }) {
+export type VoltarProps = {
+  href: string;
+  label: string;
+  /** Devolve true para segurar a ida (ex.: abrir a confirmação de sair sem salvar). */
+  segurar?: () => boolean;
+};
+
+export function Voltar({ href, label, segurar }: VoltarProps) {
   return (
-    <Link href={href} className="tipo-texto flex min-h-toque items-center gap-2">
+    <Link
+      href={href}
+      // só há função onde há guarda (tela de cliente); nas telas de servidor não passa nada
+      onClick={
+        segurar
+          ? (e) => {
+              if (segurar()) e.preventDefault();
+            }
+          : undefined
+      }
+      className="tipo-texto flex min-h-toque items-center gap-2"
+    >
       <svg viewBox="0 0 12 20" className="h-4 w-2.5" aria-hidden>
         <path d="M10 2L2 10L10 18" fill="none" stroke="currentColor" strokeWidth="3" />
       </svg>
@@ -54,7 +72,7 @@ export function TopoPagina({
   menor = false,
 }: {
   titulo: ReactNode;
-  voltar?: { href: string; label: string };
+  voltar?: VoltarProps;
   children?: ReactNode;
   /** Título um degrau abaixo, para nomes (o da pelada). */
   menor?: boolean;
