@@ -261,11 +261,12 @@ export async function addGoalAction(input: z.infer<typeof goalInput>): Promise<R
     if (plan.add.length > 0) {
       const { data: game, error: gameError } = await supabase.from("games").select("pelada_id").eq("id", g.gameId).single();
       if (gameError) return done(gameError);
-      // entra na lista do dia também: quem jogou pode votar
-      const listed = await supabase
-        .from("pelada_players")
-        .upsert(plan.add.map((athlete_id) => ({ pelada_id: game.pelada_id, athlete_id })), { onConflict: "pelada_id,athlete_id", ignoreDuplicates: true });
+      // só entra quem está na lista do dia (quem não está, adiciona em "Editar lista" antes)
+      const listed = await supabase.from("pelada_players").select("athlete_id").eq("pelada_id", game.pelada_id).in("athlete_id", plan.add);
       if (listed.error) return done(listed.error);
+      if (listed.data.length < plan.add.length) {
+        return { ok: false, message: "Esse jogador não está na lista do dia. Adicione em Editar lista antes." };
+      }
       const joined = await supabase
         .from("game_players")
         .upsert(plan.add.map((athlete_id) => ({ game_id: g.gameId, athlete_id, team_no: g.team, is_goalkeeper: false, is_out: false })), {
