@@ -62,7 +62,6 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
   // ---- presença (lista paginada: acha cada jogador pela busca)
   const buscar = async (termo: string) => {
     await page.getByLabel("Buscar jogador por apelido ou nome").fill(termo);
-    await page.getByRole("button", { name: "Buscar jogador", exact: true }).click();
   };
   await page.getByRole("link", { name: "Editar lista" }).click();
   for (const name of [adminName, playerName]) {
@@ -70,7 +69,6 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
     const box = page.getByRole("checkbox", { name, exact: true });
     await box.click();
     await expect(box).toBeChecked();
-    await expect(box).toBeEnabled();
   }
   for (const guest of guests) {
     await page.getByLabel("Nome", { exact: true }).fill(`Nome ${guest}`);
@@ -82,8 +80,11 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
   await buscar(guests[2]);
   await page.getByRole("button", { name: `${guests[2]} é goleiro` }).click();
   await expect(page.getByRole("button", { name: `${guests[2]} é goleiro` })).toHaveAttribute("aria-pressed", "true");
+  // as marcações só vão para o servidor ao confirmar a lista
   await page.getByRole("button", { name: "Pronto" }).click();
-  await expect(page.getByText("5 confirmados")).toBeVisible();
+  await page.getByRole("button", { name: "Confirmar lista" }).click();
+  await expect(page).toHaveURL(/\/dias\/[0-9a-f-]{36}$/);
+  await expect(page.getByText("5 confirmados", { exact: true })).toBeVisible();
 
   // ---- times: começa sem times é recusado; depois sorteia 2
   await page.getByRole("button", { name: "Começar" }).click();
@@ -132,6 +133,18 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
   await page.getByRole("button", { name: "Desfazer" }).click();
   await expect(page.getByLabel("Placar do Time 1")).toHaveText("0");
   await goal();
+  await expect(page.getByLabel("Placar do Time 1")).toHaveText("1");
+
+  // corrige a assistência no meio da partida: o placar e o lance continuam, só muda o nome
+  await page.getByRole("link", { name: "Corrigir lances" }).click();
+  await expect(page.getByText(`${adminName}, assist. de ${guests[0]}`)).toBeVisible();
+  await page.getByRole("button", { name: new RegExp(`^Editar: ${adminName}`) }).click();
+  await page.getByRole("group", { name: "Assistência" }).getByRole("button", { name: "Sem assistência" }).click();
+  await page.getByRole("button", { name: "Salvar correção" }).click();
+  await expect(page.getByText(`assist. de ${guests[0]}`)).toHaveCount(0);
+  await expect(page.getByText("Time 1 1 x 0 Time 2")).toBeVisible();
+  await page.getByRole("link", { name: "Jogo", exact: true }).click();
+  await expect(page).toHaveURL(/\/jogo$/);
   await expect(page.getByLabel("Placar do Time 1")).toHaveText("1");
 
   // quem não é admin só assiste

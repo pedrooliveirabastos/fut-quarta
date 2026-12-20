@@ -16,6 +16,8 @@ export function GoalForm({
   error,
   onConfirm,
   onCancel,
+  initial,
+  confirmLabel = "Confirmar gol",
 }: {
   team: number;
   players: Option[];
@@ -25,10 +27,13 @@ export function GoalForm({
   error?: string;
   onConfirm: (scorerId: string | null, assistId: string | null) => void;
   onCancel: () => void;
+  /** Ao corrigir um lance: quem fez e quem deu a assistência hoje (null = gol contra / sem assistência). */
+  initial?: { scorerId: string | null; assistId: string | null };
+  confirmLabel?: string;
 }) {
   // undefined = ainda não escolheu; null = gol contra
-  const [scorer, setScorer] = useState<string | null>();
-  const [assist, setAssist] = useState<string | null>(null);
+  const [scorer, setScorer] = useState<string | null | undefined>(initial ? initial.scorerId : undefined);
+  const [assist, setAssist] = useState<string | null>(initial?.assistId ?? null);
   const [showOthers, setShowOthers] = useState(false);
   const everyone = showOthers ? [...players, ...others] : players;
 
@@ -88,7 +93,7 @@ export function GoalForm({
           className={cx(buttonClass("primary"), "w-full")}
           onClick={() => onConfirm(scorer ?? null, scorer ? assist : null)}
         >
-          {pending ? "Salvando…" : "Confirmar gol"}
+          {pending ? "Salvando…" : confirmLabel}
         </button>
         <button type="button" className="tipo-texto min-h-toque underline underline-offset-4" onClick={onCancel}>
           Cancelar

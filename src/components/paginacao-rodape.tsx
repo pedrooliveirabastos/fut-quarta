@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { cx } from "./ui";
 
 const botao = "tipo-apoio inline-flex min-h-toque min-w-11 items-center justify-center rounded-botao border-2 px-3 font-semibold";
@@ -15,13 +16,38 @@ type Props = {
   total: number;
   page: number;
   size: number;
-  href: (page: number) => string;
+  /** Página por endereço (?p=). Use `onPage` quando a lista é paginada na própria tela. */
+  href?: (page: number) => string;
+  /** Troca de página sem recarregar: a lista já está na tela. */
+  onPage?: (page: number) => void;
   singular: string;
   plural: string;
 };
 
+/** Seta de página: link quando a página vem do endereço, botão quando a lista é da própria tela. */
+function Vai({
+  alvo,
+  href,
+  onPage,
+  children,
+  ...props
+}: Pick<Props, "href" | "onPage"> & { alvo: number; children: ReactNode; rel: string; "aria-label": string; className: string }) {
+  if (onPage) {
+    return (
+      <button type="button" onClick={() => onPage(alvo)} aria-label={props["aria-label"]} className={props.className}>
+        {children}
+      </button>
+    );
+  }
+  return (
+    <Link href={href!(alvo)} {...props}>
+      {children}
+    </Link>
+  );
+}
+
 /** Total de itens à esquerda e, com mais de uma página, anterior, "2 de 5" e próxima. */
-function Barra({ total, page, size, href, singular, plural, margem = true }: Props & { margem?: boolean }) {
+function Barra({ total, page, size, href, onPage, singular, plural, margem = true }: Props & { margem?: boolean }) {
   const pages = Math.max(1, Math.ceil(total / size));
   return (
     <div className={cx("mx-auto flex min-h-14 max-w-[480px] items-center justify-between gap-3", margem && "px-tela")}>
@@ -31,9 +57,9 @@ function Barra({ total, page, size, href, singular, plural, margem = true }: Pro
       {pages > 1 && (
         <div className="flex items-center gap-2">
           {page > 1 ? (
-            <Link href={href(page - 1)} rel="prev" aria-label="Página anterior" className={cx(botao, "border-musgo bg-branco text-quase-preto")}>
+            <Vai alvo={page - 1} href={href} onPage={onPage} rel="prev" aria-label="Página anterior" className={cx(botao, "border-musgo bg-branco text-quase-preto")}>
               <Seta sentido="anterior" />
-            </Link>
+            </Vai>
           ) : (
             <span aria-hidden className={cx(botao, "border-divisoria bg-divisoria text-texto-apoio")}>
               <Seta sentido="anterior" />
@@ -43,9 +69,9 @@ function Barra({ total, page, size, href, singular, plural, margem = true }: Pro
             {page} de {pages}
           </p>
           {page < pages ? (
-            <Link href={href(page + 1)} rel="next" aria-label="Próxima página" className={cx(botao, "border-musgo bg-branco text-quase-preto")}>
+            <Vai alvo={page + 1} href={href} onPage={onPage} rel="next" aria-label="Próxima página" className={cx(botao, "border-musgo bg-branco text-quase-preto")}>
               <Seta sentido="proxima" />
-            </Link>
+            </Vai>
           ) : (
             <span aria-hidden className={cx(botao, "border-divisoria bg-divisoria text-texto-apoio")}>
               <Seta sentido="proxima" />
