@@ -1,12 +1,13 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { FolhaConfirmacao } from "@/components/folha-confirmacao";
 import { SubmitButton } from "@/components/submit-button";
-import { Field, FormMessage } from "@/components/ui";
+import { buttonClass, Field, FormMessage } from "@/components/ui";
 import { initialActionState } from "@/lib/action-state";
 import { createUserAction } from "../actions";
 
-export function NewUserForm() {
+function NewUserForm({ onFechar }: { onFechar: () => void }) {
   const [state, action] = useActionState(createUserAction, initialActionState);
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
@@ -39,6 +40,29 @@ export function NewUserForm() {
       />
       <FormMessage ok={state.ok} message={state.message} />
       <SubmitButton pendingText="Criando…">Criar usuário</SubmitButton>
+      <button type="button" onClick={onFechar} className={buttonClass("ghost")}>
+        {state.ok ? "Fechar" : "Cancelar"}
+      </button>
     </form>
+  );
+}
+
+/**
+ * Botão fixo no rodapé da lista que abre a folha de novo usuário. A folha só monta o
+ * formulário aberta, então cada abertura começa limpa. Ao criar, a Server Action
+ * revalida a página: a lista recarrega com o filtro do endereço (?q=) e o novo usuário
+ * já aparece.
+ */
+export function NovoUsuario() {
+  const [aberta, setAberta] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setAberta(true)} className={buttonClass("primary") + " w-full"}>
+        Criar usuário
+      </button>
+      <FolhaConfirmacao aberta={aberta} onFechar={() => setAberta(false)} titulo="Novo usuário">
+        {aberta && <NewUserForm onFechar={() => setAberta(false)} />}
+      </FolhaConfirmacao>
+    </>
   );
 }

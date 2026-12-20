@@ -9,7 +9,7 @@ import { Secao } from "@/components/ui";
 import { requireSystemAdmin } from "@/lib/auth/session";
 import { pageNumber } from "@/lib/paginacao";
 import { createClient } from "@/lib/supabase/server";
-import { NewUserForm } from "./new-user-form";
+import { NovoUsuario } from "./new-user-form";
 
 export const metadata: Metadata = { title: "Usuários" };
 
@@ -45,9 +45,6 @@ export default async function UsersPage({ searchParams }: PageProps<"/usuarios">
       <TopoPagina titulo="Usuários" voltar={{ href: "/perfil", label: "Perfil" }} />
       <Conteudo>
         <div className="flex flex-col gap-6">
-          <Secao titulo="Novo usuário">
-            <NewUserForm />
-          </Secao>
           <Secao titulo={`Jogadores (${all.length})`}>
             <div className="mb-2">
               <BuscaJogador param="q" reset={["p"]} defaultValue={search} className="w-full" />
@@ -68,6 +65,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/usuarios">
         </div>
       </Conteudo>
       <PaginacaoRodape
+        acao={<NovoUsuario />}
         total={total}
         page={page}
         size={SIZE}

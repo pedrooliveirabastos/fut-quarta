@@ -112,11 +112,22 @@ test("admin do sistema cria a pelada, vincula o jogador e marca o fut", async ({
   // ---- admin do sistema cria um usuário, que entra com a senha provisória
   const createdEmail = `criado.${run}@teste.com`;
   await page.goto("/usuarios");
-  await page.getByLabel("Nome", { exact: true }).fill(`Criado ${tag}`);
-  await page.getByLabel("E-mail").fill(createdEmail);
-  await page.getByLabel("Senha provisória").fill(password);
+  // a tela abre na lista; o formulário vem numa folha aberta pelo botão fixo do rodapé
+  await expect(page.getByLabel("E-mail")).toHaveCount(0);
+  // com um filtro aplicado, o usuário novo aparece na lista sem perder o filtro
+  await page.getByLabel("Buscar jogador por nome ou apelido").fill(`Criado ${tag}`);
+  await expect(page).toHaveURL(/q=/);
   await page.getByRole("button", { name: "Criar usuário" }).click();
-  await expect(page.getByText(`Usuário Criado ${tag} criado.`)).toBeVisible();
+  const folha = page.getByRole("dialog", { name: "Novo usuário" });
+  await folha.getByLabel("Nome", { exact: true }).fill(`Criado ${tag}`);
+  await folha.getByLabel("E-mail").fill(createdEmail);
+  await folha.getByLabel("Senha provisória").fill(password);
+  await folha.getByRole("button", { name: "Criar usuário" }).click();
+  await expect(folha.getByText(`Usuário Criado ${tag} criado.`)).toBeVisible();
+  await folha.getByRole("button", { name: "Fechar" }).click();
+  await expect(page).toHaveURL(/q=/);
+  await expect(page.getByLabel("Buscar jogador por nome ou apelido")).toHaveValue(`Criado ${tag}`);
+  await expect(page.getByRole("button", { name: new RegExp(`^Criado ${tag}`) })).toBeVisible();
 
   const created = await (await browser.newContext()).newPage();
   await created.goto("/login");
