@@ -17,7 +17,12 @@ const nickname = `FulanoNovo${tag}`;
 // A lista de presença é paginada: acha o jogador pela busca antes de conferir.
 async function buscar(page: Page, termo: string) {
   await page.getByLabel("Buscar jogador por apelido ou nome").fill(termo);
-  await page.getByRole("button", { name: "Buscar jogador", exact: true }).click();
+}
+
+// "Pronto" abre a confirmação; só ao confirmar a lista vai para o servidor.
+async function confirmarLista(page: Page) {
+  await page.getByRole("button", { name: "Pronto" }).click();
+  await page.getByRole("button", { name: "Confirmar lista" }).click();
 }
 
 async function signUp(page: Page, name: string, email: string) {
@@ -66,7 +71,7 @@ test("jogador sem conta recebe um link, escolhe e-mail e senha e vira ativo", as
   await expect(page.getByText("Ninguém com esse nome. Crie o jogador abaixo.")).toBeVisible();
 
   // ---- o admin gera o link na tela de jogadores da pelada
-  await page.getByRole("button", { name: "Pronto" }).click();
+  await confirmarLista(page);
   await expect(page).toHaveURL(/\/dias\/[0-9a-f-]{36}$/);
   await page.goto("/");
   await page.getByRole("link", { name: "Jogadores" }).click();
