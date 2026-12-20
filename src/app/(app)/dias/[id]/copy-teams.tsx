@@ -17,7 +17,8 @@ export function teamsMessage(day: string, presence: Present[], teamCount: number
       .sort((a, b) => a.localeCompare(b));
     return `${teamName(t)}: ${names.join(", ")}`;
   });
-  return [`Fut de ${formatDayMonth(day)}`, ...lines].join("\n");
+  // uma linha em branco entre os times, para cada um ficar separado ao colar no grupo
+  return [`Fut de ${formatDayMonth(day)}`, lines.join("\n\n")].join("\n");
 }
 
 export function CopyTeams({ day, presence, teamCount, goalkeeperMode }: { day: string; presence: Present[]; teamCount: number; goalkeeperMode: GoalkeeperMode }) {

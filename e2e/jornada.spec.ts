@@ -86,6 +86,15 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
   await expect(page).toHaveURL(/\/dias\/[0-9a-f-]{36}$/);
   await expect(page.getByText("5 confirmados", { exact: true })).toBeVisible();
 
+  // ---- regras do dia: salvar volta para o dia e a frase das regras já vem atualizada
+  await page.getByRole("link", { name: "Ajustar" }).click();
+  await expect(page.getByRole("heading", { name: "Regras do dia" })).toBeVisible();
+  await page.getByRole("button", { name: "Aumentar Duração", exact: true }).click();
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page).toHaveURL(/\/dias\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("heading", { name: "Regras do dia" })).toBeVisible();
+  await expect(page.getByText(/^11 min, 2 gols/)).toBeVisible();
+
   // ---- times: começa sem times é recusado; depois sorteia 2
   await page.getByRole("button", { name: "Começar" }).click();
   await expect(page.getByText("Monte os times antes de começar")).toBeVisible();
