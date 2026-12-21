@@ -111,6 +111,17 @@ test("admin do sistema cria a pelada, vincula o jogador e marca o fut", async ({
 
   // ---- admin do sistema cria um usuário, que entra com a senha provisória
   const createdEmail = `criado.${run}@teste.com`;
+  // o detalhe do usuário diz se ele é admin do sistema e de quais peladas (e o jogador comum, nada)
+  await page.goto(`/usuarios?q=${encodeURIComponent(`Admin Pelada ${tag}`)}`);
+  await page.getByRole("button", { name: new RegExp(`^Admin Pelada ${tag}`) }).click();
+  const detalhe = page.getByRole("dialog");
+  await expect(detalhe.getByText("Admin do sistema", { exact: true })).toBeVisible();
+  await expect(detalhe.getByText(`Admin da pelada Pelada ${tag}`, { exact: true })).toBeVisible();
+  await detalhe.getByRole("button", { name: "Fechar" }).click();
+  await page.goto(`/usuarios?q=${encodeURIComponent(playerName)}`);
+  await page.getByRole("button", { name: new RegExp(`^${playerName}`) }).click();
+  await expect(page.getByRole("dialog").getByText("Admin", { exact: true })).toHaveCount(0);
+  await page.getByRole("dialog").getByRole("button", { name: "Fechar" }).click();
   await page.goto("/usuarios");
   // a tela abre na lista; o formulário vem numa folha aberta pelo botão fixo do rodapé
   await expect(page.getByLabel("E-mail")).toHaveCount(0);

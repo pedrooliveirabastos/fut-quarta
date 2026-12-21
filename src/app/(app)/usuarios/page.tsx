@@ -40,6 +40,21 @@ export default async function UsersPage({ searchParams }: PageProps<"/usuarios">
   if (invited?.error) throw new Error("Falha ao carregar os links", { cause: invited.error });
   const withLink = new Set(invited?.data ?? []);
 
+  // quem é admin: do sistema (função própria, a tabela é privada) e de cada pelada
+  const ids = data.map((u) => u.id);
+  const [sysAdmins, peladaAdmins] = await Promise.all([
+    supabase.rpc("system_admins_among", { p_ids: ids }),
+    supabase.from("group_members").select("user_id, group:groups(name)").eq("role", "admin").in("user_id", ids),
+  ]);
+  if (sysAdmins.error) throw new Error("Falha ao carregar os admins", { cause: sysAdmins.error });
+  if (peladaAdmins.error) throw new Error("Falha ao carregar os admins", { cause: peladaAdmins.error });
+  const isSystemAdmin = new Set(sysAdmins.data);
+  const adminOf = new Map<string, string[]>();
+  for (const m of peladaAdmins.data) {
+    if (m.group) adminOf.set(m.user_id, [...(adminOf.get(m.user_id) ?? []), m.group.name]);
+  }
+  const adminRoles = (id: string) => [...(isSystemAdmin.has(id) ? ["Admin do sistema"] : []), ...(adminOf.get(id) ?? []).sort().map((n) => `Admin da pelada ${n}`)];
+
   return (
     <>
       <TopoPagina titulo="Usuários" voltar={{ href: "/perfil", label: "Perfil" }} />
@@ -56,6 +71,15 @@ export default async function UsersPage({ searchParams }: PageProps<"/usuarios">
                   <LinhaFolha titulo={u.display_name} estado={u.activated_at ? undefined : "sem conta"}>
                     <Detalhe rotulo="Apelido">{u.nickname}</Detalhe>
                     <Detalhe rotulo="Conta">{u.activated_at ? "Tem conta" : "Sem conta ainda"}</Detalhe>
+                    {adminRoles(u.id).length > 0 && (
+                      <Detalhe rotulo="Admin">
+                        {adminRoles(u.id).map((r) => (
+                          <span key={r} className="block">
+                            {r}
+                          </span>
+                        ))}
+                      </Detalhe>
+                    )}
                     {!u.activated_at && <PlayerAdmin userId={u.id} name={u.display_name} nickname={u.nickname} invited={withLink.has(u.id)} />}
                   </LinhaFolha>
                 </li>
