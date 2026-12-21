@@ -123,6 +123,23 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
     await expect(inTeam).toBeVisible();
   }
 
+  // ---- times em campo: o confronto vem sugerido e dá para trocar antes de começar
+  await expect(page.getByText("Time 1 x Time 2", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Alterar times em campo" }).click();
+  const folhaTimes = page.getByRole("dialog", { name: "Times em campo" });
+  await folhaTimes.getByRole("group", { name: "Primeiro time" }).getByRole("button", { name: "Time 2" }).click();
+  await expect(folhaTimes.getByText("Escolha dois times diferentes.")).toBeVisible();
+  await expect(folhaTimes.getByRole("button", { name: "Usar estes times" })).toBeDisabled();
+  await folhaTimes.getByRole("group", { name: "Segundo time" }).getByRole("button", { name: "Time 1" }).click();
+  await folhaTimes.getByRole("button", { name: "Usar estes times" }).click();
+  await expect(page.getByText("Time 2 x Time 1", { exact: true })).toBeVisible();
+  // volta ao sugerido para seguir o roteiro
+  await page.getByRole("button", { name: "Alterar times em campo" }).click();
+  await folhaTimes.getByRole("group", { name: "Primeiro time" }).getByRole("button", { name: "Time 1" }).click();
+  await folhaTimes.getByRole("group", { name: "Segundo time" }).getByRole("button", { name: "Time 2" }).click();
+  await folhaTimes.getByRole("button", { name: "Usar estes times" }).click();
+  await expect(page.getByText("Time 1 x Time 2", { exact: true })).toBeVisible();
+
   // ---- partida 1: gol com assistência, desfazer, encerrar
   await page.getByRole("button", { name: "Começar" }).click();
   await expect(page).toHaveURL(/\/jogo$/);
@@ -169,6 +186,12 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
   await expect(page.getByRole("heading", { name: "Time 1 venceu" })).toBeVisible();
 
   // ---- partida 2: empate sem gols (com 2 times não há o que decidir)
+  // a partida 2 começa com os times trocados de lado (Time 2 x Time 1), escolhidos pelo admin
+  await page.getByRole("button", { name: "Alterar times em campo" }).click();
+  await folhaTimes.getByRole("group", { name: "Primeiro time" }).getByRole("button", { name: "Time 2" }).click();
+  await folhaTimes.getByRole("group", { name: "Segundo time" }).getByRole("button", { name: "Time 1" }).click();
+  await folhaTimes.getByRole("button", { name: "Usar estes times" }).click();
+  await expect(page.getByText("Time 2 x Time 1", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Começar próxima" }).click();
   await expect(page.getByRole("heading", { name: "Partida 2" })).toBeVisible();
   await page.getByRole("button", { name: "Encerrar", exact: true }).click();
@@ -182,7 +205,7 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
   await page.getByRole("button", { name: "Gol do Time 2" }).click();
   await page.getByRole("group", { name: "Quem fez" }).getByRole("button", { name: playerName }).click();
   await page.getByRole("button", { name: "Confirmar gol" }).click();
-  await expect(page.getByText("Time 1 0 x 1 Time 2")).toBeVisible();
+  await expect(page.getByText("Time 2 1 x 0 Time 1")).toBeVisible();
   await page.getByRole("link", { name: "Dia", exact: true }).click();
 
   await page.getByRole("link", { name: "Estatísticas do dia" }).click();

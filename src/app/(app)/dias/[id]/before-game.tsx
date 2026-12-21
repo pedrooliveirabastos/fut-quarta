@@ -3,6 +3,7 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { ConfirmButton } from "@/components/confirm-button";
 import { Conteudo, TopoPagina } from "@/components/topo-campo";
 import { formatDayMonth } from "@/lib/datetime";
+import { nextMatchup } from "@/lib/jornada/rotation";
 import { renderId } from "@/lib/render-id";
 import type { Present } from "@/lib/jornada/data";
 import type { GoalkeeperMode, TieRule } from "@/lib/validation/schemas";
@@ -88,7 +89,7 @@ export async function BeforeGame({
             {goalkeeperMode === "fixed" && <GoalkeeperSection peladaId={peladaId} presence={presence} />}
             <TierSection peladaId={peladaId} presence={presence} />
             <TeamBuilder peladaId={peladaId} day={day} teamCount={teamCount} presence={presence} goalkeeperMode={goalkeeperMode} />
-            <StartButton peladaId={peladaId} label="Começar" />
+            <StartButton peladaId={peladaId} label="Começar" teamCount={teamCount} suggested={nextMatchup(teamCount, [])} />
             <div className="pb-8">
               <ConfirmButton
                 label="Excluir dia"

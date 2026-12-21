@@ -70,7 +70,7 @@ export default async function GameEndPage({ params }: PageProps<"/dias/[id]/fim/
               </div>
             )}
             <div className="mt-auto flex flex-col gap-3">
-              {session.isAdmin && !undecided && pelada.status === "open" && <StartButton peladaId={id} label="Começar próxima" />}
+              {session.isAdmin && !undecided && pelada.status === "open" && <StartButton peladaId={id} label="Começar próxima" teamCount={pelada.team_count} suggested={[a, b]} mostrarConfronto={false} />}
               <Link href={`/dias/${id}`} className="tipo-botao flex min-h-botao items-center justify-center rounded-botao border-2 border-branco">
                 Ver resumo do dia
               </Link>
