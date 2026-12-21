@@ -169,4 +169,27 @@ test("admin do sistema cria a pelada, vincula o jogador e marca o fut", async ({
   await created.getByLabel("Senha").fill(password);
   await created.getByRole("button", { name: "Entrar" }).click();
   await expect(created.getByText("Você ainda não está em nenhuma pelada.")).toBeVisible();
+
+  // ---- jogador novo: digitar um nome que já existe avisa antes de criar
+  await page.goto(`${peladaUrl}/jogadores`);
+  const nomeNovo = page.getByLabel("Nome do jogador novo");
+  const apelidoNovo = page.getByLabel("Apelido do jogador novo");
+  const criar = page.getByRole("button", { name: "Criar", exact: true });
+  // já está na pelada: só o aviso
+  await nomeNovo.fill(playerName.toLowerCase());
+  await apelidoNovo.fill("ZzNovo");
+  await expect(page.getByRole("status").getByText(/Já existe um jogador com esse nome.*Ele já está nesta pelada/)).toBeVisible();
+  await expect(criar).toBeDisabled();
+  // existe, mas fora da pelada: o aviso oferece adicionar
+  await nomeNovo.fill(`Criado ${tag}`);
+  await expect(page.getByRole("status").getByText(/Já existe um jogador com esse nome/)).toBeVisible();
+  await expect(criar).toBeDisabled();
+  await page.getByRole("button", { name: `Adicionar Criado ${tag} à pelada` }).click();
+  await expect(page.getByRole("status")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: new RegExp(`Criado${tag.replace(/ /g, "")}|Criado ${tag}`) }).first()).toBeVisible();
+  // nome livre: sem aviso e o botão volta
+  await nomeNovo.fill(`Livre ${tag}`);
+  await apelidoNovo.fill("ZzLivre");
+  await expect(page.getByRole("status")).toHaveCount(0);
+  await expect(criar).toBeEnabled();
 });
