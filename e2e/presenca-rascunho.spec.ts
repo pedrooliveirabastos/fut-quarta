@@ -43,7 +43,7 @@ test("marcar não chama o servidor, voltar pergunta e só Confirmar lista grava"
   await expect(page.getByText("2 confirmados", { exact: true })).toBeVisible();
 
   // marcar, desmarcar e escolher goleiro: nenhuma chamada ao servidor
-  await page.getByLabel("Buscar jogador por apelido ou nome").fill(nicknames[0]);
+  await page.getByLabel("Buscar jogador por nome ou apelido").fill(nicknames[0]);
   const posts: string[] = [];
   page.on("request", (r) => {
     if (r.method() === "POST") posts.push(r.url());
@@ -72,7 +72,7 @@ test("marcar não chama o servidor, voltar pergunta e só Confirmar lista grava"
 
   // o jogador criado continua na pelada (criar é imediato), mas fora do dia: marca e confirma
   await page.getByRole("link", { name: "Editar lista" }).click();
-  await page.getByLabel("Buscar jogador por apelido ou nome").fill(nicknames[1]);
+  await page.getByLabel("Buscar jogador por nome ou apelido").fill(nicknames[1]);
   const novo = page.getByRole("checkbox", { name: nicknames[1], exact: true });
   await expect(novo).not.toBeChecked();
   await novo.click();

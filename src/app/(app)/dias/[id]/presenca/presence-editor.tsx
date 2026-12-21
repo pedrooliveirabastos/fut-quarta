@@ -2,12 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { AvisoExistente } from "@/components/aviso-existente";
 import { Chip } from "@/components/chip";
 import { FolhaConfirmacao } from "@/components/folha-confirmacao";
 import { PaginacaoRodape } from "@/components/paginacao-rodape";
 import { Conteudo, TopoPagina } from "@/components/topo-campo";
 import { buttonClass, campoClass, cx, FormMessage } from "@/components/ui";
 import { useAction } from "@/components/use-action";
+import { BUSCA_JOGADOR } from "@/lib/busca";
+import { acharConflitos } from "@/lib/jogador-existente";
 import { PAGE_SIZE, pageNumber } from "@/lib/paginacao";
 import { NICKNAME_CHARS } from "@/lib/validation/schemas";
 import { createPlayerAction, saveListAction } from "../actions";
@@ -55,6 +58,11 @@ export function PresenceEditor({ peladaId, backHref, athletes }: { peladaId: str
   }, [dirty]);
 
   const term = key(search.trim());
+  // aviso de nome/apelido repetido entre quem já está na pelada (de fora dela, o servidor recusa)
+  const conflitos = useMemo(
+    () => acharConflitos(name, nickname, people.map((p) => ({ id: p.id, name: p.fullName, nickname: p.name, naPelada: true }))),
+    [name, nickname, people],
+  );
   const filtered = useMemo(() => (term ? people.filter((p) => key(p.name).includes(term) || key(p.fullName).includes(term)) : people), [people, term]);
   const current = pageNumber(page, filtered.length, PAGE_SIZE);
   const visible = filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
@@ -93,7 +101,7 @@ export function PresenceEditor({ peladaId, backHref, athletes }: { peladaId: str
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-2">
             <label htmlFor="player-search" className="sr-only">
-              Buscar jogador por apelido ou nome
+              {BUSCA_JOGADOR.label}
             </label>
             <input
               id="player-search"
@@ -103,7 +111,7 @@ export function PresenceEditor({ peladaId, backHref, athletes }: { peladaId: str
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Buscar por apelido ou nome"
+              placeholder={BUSCA_JOGADOR.placeholder}
               className={cx(campoClass, "min-w-0 border-texto-apoio")}
             />
             {term && filtered.length === 0 && <p className="tipo-apoio text-texto-apoio">Ninguém com esse nome. Crie o jogador abaixo.</p>}
@@ -201,10 +209,11 @@ export function PresenceEditor({ peladaId, backHref, athletes }: { peladaId: str
                 placeholder="Apelido (sem espaço)"
                 className={cx(campoClass, "min-w-0 flex-1 border-texto-apoio")}
               />
-              <button type="submit" disabled={create.pending || name.trim().length < 2 || nickname.length < 2} className={buttonClass("compact")}>
+              <button type="submit" disabled={create.pending || conflitos.length > 0 || name.trim().length < 2 || nickname.length < 2} className={buttonClass("compact")}>
                 Criar
               </button>
             </div>
+            <AvisoExistente conflitos={conflitos} />
             <p className="tipo-apoio text-texto-apoio">Fica vinculado a esta pelada e já vem marcado na lista do dia.</p>
           </form>
 

@@ -227,8 +227,10 @@ export async function drawTeamsAction(peladaId: string): Promise<Result> {
 
 // ------------------------------------------------------------- partidas ----
 
+const chosenTeams = z.tuple([z.number().int().min(1).max(6), z.number().int().min(1).max(6)]);
+
 /** Começa a próxima partida (ou volta para a que está rolando). */
-export async function startNextGameAction(peladaId: string): Promise<Result> {
+export async function startNextGameAction(peladaId: string, chosen?: [number, number]): Promise<Result> {
   const { supabase } = await dayAdmin(peladaId);
   const pid = id.parse(peladaId);
   const games = await getGames(pid);
@@ -239,7 +241,12 @@ export async function startNextGameAction(peladaId: string): Promise<Result> {
     const undecided = games.find((g) => g.stays === null);
     if (undecided) redirect(`/dias/${pid}/fim/${undecided.id}`);
 
-    const [a, b] = nextMatchup(pelada.team_count, games);
+    // o admin pode escolher os dois times; sem escolha, vale o confronto sugerido pela fila
+    const picked = chosenTeams.safeParse(chosen);
+    if (chosen && (!picked.success || picked.data.some((t) => t > pelada.team_count) || picked.data[0] === picked.data[1])) {
+      return { ok: false, message: "Escolha dois times diferentes que existam neste dia." };
+    }
+    const [a, b] = picked.success ? picked.data : nextMatchup(pelada.team_count, games);
     const presence = await getPresence(pid);
     if (![a, b].every((t) => presence.some((p) => p.team === t))) {
       return { ok: false, message: "Monte os times antes de começar: todo time precisa de jogador." };

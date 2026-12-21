@@ -99,14 +99,17 @@ export function Paginacao({ label, ...props }: Props & { label: string }) {
  */
 export function PaginacaoRodape({
   comAbas = false,
+  acao,
   ...props
 }: Props & {
   comAbas?: boolean;
+  /** Botão fixo acima da paginação (ex.: criar um item da lista). */
+  acao?: ReactNode;
 }) {
   return (
     <>
       {/* reserva o espaço da barra fixa para o fim da lista não ficar escondido */}
-      <div aria-hidden className={comAbas ? "h-16" : "h-20"} />
+      <div aria-hidden className={acao ? "h-36" : comAbas ? "h-16" : "h-20"} />
       <nav
         aria-label="Paginação"
         className={cx(
@@ -114,6 +117,7 @@ export function PaginacaoRodape({
           comAbas ? "bottom-[calc(4.0625rem+env(safe-area-inset-bottom,0px))]" : "bottom-0 pb-safe",
         )}
       >
+        {acao && <div className="mx-auto max-w-[480px] px-tela pt-3">{acao}</div>}
         <Barra {...props} />
       </nav>
     </>

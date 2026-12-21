@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Form from "next/form";
 import { notFound } from "next/navigation";
 import { Detalhe, LinhaFolha } from "@/components/linha-folha";
 import { LinhaLista, Lista } from "@/components/lista";
@@ -7,7 +6,8 @@ import { NewPlayerForm } from "@/components/new-player-form";
 import { Paginacao, PaginacaoRodape } from "@/components/paginacao-rodape";
 import { PlayerAdmin } from "@/components/player-admin";
 import { Conteudo, TopoPagina } from "@/components/topo-campo";
-import { buttonClass, campoClass, cx, Secao } from "@/components/ui";
+import { BuscaJogador } from "@/components/busca-jogador";
+import { Secao } from "@/components/ui";
 import { requirePeladaAdmin } from "@/lib/auth/session";
 import { pageNumber } from "@/lib/paginacao";
 import { createClient } from "@/lib/supabase/server";
@@ -36,7 +36,7 @@ export default async function PlayersPage({ params, searchParams }: PageProps<"/
     supabase.from("group_members").select("user_id, role, profile:profiles!inner(display_name, nickname, activated_at)").eq("group_id", session.groupId),
     // o RLS só entrega o celular dos outros para admin
     supabase.from("profile_phones").select("user_id, phone"),
-    supabase.rpc("users_to_add", { p_group_id: session.groupId, p_search: search, p_limit: ADD_MAX }),
+    supabase.rpc("users_to_add", { p_group_id: session.groupId, p_search: "", p_limit: ADD_MAX }),
   ]);
   const error = members.error ?? phones.error ?? others.error;
   if (error) throw new Error("Falha ao carregar os jogadores", { cause: error });
@@ -51,7 +51,14 @@ export default async function PlayersPage({ params, searchParams }: PageProps<"/
       active: m.profile.activated_at !== null,
     }))
     .sort((a, b) => a.nickname.localeCompare(b.nickname));
-  const available = others.data!;
+  // a lista de quem pode entrar vem inteira (também alimenta o aviso de "já existe"); a busca filtra aqui
+  const everyone = others.data!;
+  const searchKey = key(search);
+  const available = searchKey ? everyone.filter((u) => key(u.display_name).includes(searchKey) || key(u.nickname).includes(searchKey)) : everyone;
+  const existentes = [
+    ...rows.map((r) => ({ id: r.userId, name: r.name, nickname: r.nickname, naPelada: true })),
+    ...everyone.map((u) => ({ id: u.user_id, name: u.display_name, nickname: u.nickname, naPelada: false })),
+  ];
 
   const term = key(find);
   const filtered = term ? rows.filter((r) => key(r.nickname).includes(term) || key(r.name).includes(term)) : rows;
@@ -85,19 +92,9 @@ export default async function PlayersPage({ params, searchParams }: PageProps<"/
       <Conteudo>
         <div className="flex flex-col gap-6">
           <Secao titulo={`Na pelada (${rows.length})`}>
-            <Form action="" scroll={false} replace className="mb-2 flex gap-2">
-              <input
-                type="search"
-                name="m"
-                defaultValue={find}
-                aria-label="Buscar na pelada por nome ou apelido"
-                placeholder="Buscar na pelada"
-                className={cx(campoClass, "min-w-0 flex-1 border-texto-apoio")}
-              />
-              <button type="submit" aria-label="Buscar na pelada" className={buttonClass("compact")}>
-                Buscar
-              </button>
-            </Form>
+            <div className="mb-2">
+              <BuscaJogador param="m" reset={["p"]} defaultValue={find} className="w-full" />
+            </div>
             {filtered.length === 0 ? (
               <p className="tipo-apoio text-texto-apoio">Ninguém com esse nome na pelada.</p>
             ) : (
@@ -124,23 +121,11 @@ export default async function PlayersPage({ params, searchParams }: PageProps<"/
           </Secao>
 
           <Secao titulo="Jogador novo">
-            <NewPlayerForm groupId={session.groupId} />
+            <NewPlayerForm groupId={session.groupId} existentes={existentes} />
           </Secao>
 
           <Secao titulo="Adicionar jogador que já existe">
-            <Form action="" scroll={false} replace className="flex gap-2">
-              <input
-                type="search"
-                name="q"
-                defaultValue={search}
-                aria-label="Buscar por nome ou apelido"
-                placeholder="Nome ou apelido"
-                className={cx(campoClass, "min-w-0 flex-1 border-texto-apoio")}
-              />
-              <button type="submit" aria-label="Buscar jogador que já existe" className={buttonClass("compact")}>
-                Buscar
-              </button>
-            </Form>
+            <BuscaJogador param="q" reset={["a"]} defaultValue={search} className="w-full" />
             {available.length === 0 ? (
               <p className="tipo-apoio mt-3 text-texto-apoio">
                 {search ? "Ninguém com esse nome fora da pelada." : "Todos os cadastrados já estão na pelada."}

@@ -44,7 +44,7 @@ export function FolhaConfirmacao({
       onClose={onFechar}
       // toque fora da folha também fecha
       onClick={(e) => e.target === e.currentTarget && onFechar()}
-      className="fixed top-auto bottom-0 mx-auto w-full max-w-[480px] rounded-t-3xl border-x-2 border-t-2 border-musgo bg-branco text-quase-preto backdrop:bg-transparent"
+      className="fixed top-auto bottom-0 mx-auto max-h-[90dvh] w-full max-w-[480px] overflow-y-auto rounded-t-3xl border-x-2 border-t-2 border-musgo bg-branco text-quase-preto backdrop:bg-transparent"
     >
       <div className="px-tela pt-6 pb-safe">
         <h2 id={tituloId} className="tipo-tela">

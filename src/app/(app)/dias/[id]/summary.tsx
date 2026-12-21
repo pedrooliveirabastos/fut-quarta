@@ -12,6 +12,7 @@ import { buttonClass, cx } from "@/components/ui";
 import { formatDateTime, formatDayMonth } from "@/lib/datetime";
 import { votingIsOpen, type Game, type Present } from "@/lib/jornada/data";
 import { winRate } from "@/lib/jornada/periods";
+import { nextMatchup } from "@/lib/jornada/rotation";
 import { PAGE_SIZE, pageNumber } from "@/lib/paginacao";
 import { createClient } from "@/lib/supabase/server";
 import { closePeladaAction, closeVotingAction, deletePeladaAction, reopenPeladaAction } from "./actions";
@@ -35,7 +36,7 @@ export async function Summary({
   isAdmin,
   userId,
 }: {
-  pelada: { id: string; day: string; status: string; voting_closes_at: string | null; group_id: string };
+  pelada: { id: string; day: string; team_count: number; status: string; voting_closes_at: string | null; group_id: string };
   group: { id: string; name: string };
   games: Game[];
   presence: Present[];
@@ -188,7 +189,7 @@ export async function Summary({
                   {isAdmin ? "Voltar ao jogo" : "Acompanhar ao vivo"}
                 </Link>
               ) : (
-                isAdmin && <StartButton peladaId={pelada.id} label="Próxima partida" />
+                isAdmin && <StartButton peladaId={pelada.id} label="Próxima partida" teamCount={pelada.team_count} suggested={nextMatchup(pelada.team_count, games)} />
               )}
               {isAdmin && (
                 <>
