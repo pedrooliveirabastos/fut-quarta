@@ -58,11 +58,11 @@ test("jogador sem conta recebe um link, escolhe e-mail e senha e vira ativo", as
   await expect(page.getByRole("checkbox", { name: new RegExp(nickname) })).toBeChecked();
   await expect(page.getByText(`${fullName}, sem conta`)).toBeVisible();
 
-  // repetir o apelido (Joao = joao) é recusado
+  // repetir o apelido (Joao = joao) avisa ao digitar e não deixa criar
   await page.getByLabel("Nome", { exact: true }).fill(`Outro Nome ${tag}`);
   await page.getByLabel("Apelido", { exact: true }).fill(nickname.toLowerCase());
-  await page.getByRole("button", { name: "Criar", exact: true }).click();
-  await expect(page.getByText("Esse apelido já existe. Escolha outro.")).toBeVisible();
+  await expect(page.getByRole("status").getByText(/Já existe um jogador com esse apelido/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Criar", exact: true })).toBeDisabled();
 
   // busca por nome ou apelido
   await buscar(page, "fulano novo");

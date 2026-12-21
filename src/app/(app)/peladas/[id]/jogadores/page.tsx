@@ -36,7 +36,7 @@ export default async function PlayersPage({ params, searchParams }: PageProps<"/
     supabase.from("group_members").select("user_id, role, profile:profiles!inner(display_name, nickname, activated_at)").eq("group_id", session.groupId),
     // o RLS só entrega o celular dos outros para admin
     supabase.from("profile_phones").select("user_id, phone"),
-    supabase.rpc("users_to_add", { p_group_id: session.groupId, p_search: search, p_limit: ADD_MAX }),
+    supabase.rpc("users_to_add", { p_group_id: session.groupId, p_search: "", p_limit: ADD_MAX }),
   ]);
   const error = members.error ?? phones.error ?? others.error;
   if (error) throw new Error("Falha ao carregar os jogadores", { cause: error });
@@ -51,7 +51,14 @@ export default async function PlayersPage({ params, searchParams }: PageProps<"/
       active: m.profile.activated_at !== null,
     }))
     .sort((a, b) => a.nickname.localeCompare(b.nickname));
-  const available = others.data!;
+  // a lista de quem pode entrar vem inteira (também alimenta o aviso de "já existe"); a busca filtra aqui
+  const everyone = others.data!;
+  const searchKey = key(search);
+  const available = searchKey ? everyone.filter((u) => key(u.display_name).includes(searchKey) || key(u.nickname).includes(searchKey)) : everyone;
+  const existentes = [
+    ...rows.map((r) => ({ id: r.userId, name: r.name, nickname: r.nickname, naPelada: true })),
+    ...everyone.map((u) => ({ id: u.user_id, name: u.display_name, nickname: u.nickname, naPelada: false })),
+  ];
 
   const term = key(find);
   const filtered = term ? rows.filter((r) => key(r.nickname).includes(term) || key(r.name).includes(term)) : rows;
@@ -114,7 +121,7 @@ export default async function PlayersPage({ params, searchParams }: PageProps<"/
           </Secao>
 
           <Secao titulo="Jogador novo">
-            <NewPlayerForm groupId={session.groupId} />
+            <NewPlayerForm groupId={session.groupId} existentes={existentes} />
           </Secao>
 
           <Secao titulo="Adicionar jogador que já existe">
