@@ -56,6 +56,29 @@ test("admin do sistema cria a pelada, vincula o jogador e marca o fut", async ({
   await expect(row).toBeVisible();
   await row.click();
   await expect(page.getByRole("dialog").getByRole("button", { name: new RegExp(`^Remover `) })).toBeVisible();
+
+  // tornar admin e tirar admin passam pela folha de confirmação do sistema, não pelo confirm() do navegador
+  let nativo = 0;
+  page.on("dialog", (d) => {
+    nativo++;
+    void d.dismiss();
+  });
+  const pergunta = (titulo: RegExp) => page.getByRole("dialog", { name: titulo });
+  await page.getByRole("dialog").getByRole("button", { name: "Tornar admin" }).click();
+  await expect(pergunta(/^Tornar .* admin\?$/)).toBeVisible();
+  await pergunta(/^Tornar .* admin\?$/).getByRole("button", { name: "Cancelar" }).click();
+  await expect(pergunta(/^Tornar .* admin\?$/)).toBeHidden();
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Tornar admin" })).toBeVisible(); // cancelou: nada mudou
+
+  await page.getByRole("dialog").getByRole("button", { name: "Tornar admin" }).click();
+  await pergunta(/^Tornar .* admin\?$/).getByRole("button", { name: "Tornar admin" }).click();
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Tirar admin" })).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Tirar admin" }).click();
+  await expect(pergunta(/^Tirar o admin de /)).toBeVisible();
+  await pergunta(/^Tirar o admin de /).getByRole("button", { name: "Tirar admin" }).click();
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Tornar admin" })).toBeVisible();
+  expect(nativo).toBe(0);
+
   await page.getByRole("dialog").getByRole("button", { name: "Fechar" }).click();
 
   // ---- dia de fut
