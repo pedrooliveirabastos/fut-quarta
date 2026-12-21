@@ -510,6 +510,9 @@ isOneToOne: false
 "is_system_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"system_admins_among":
+{ Args: { "p_ids": (string)[] }; Returns: string[]
+                           },
 "login_email":
 { Args: { "p_name": string }; Returns: string
                            },

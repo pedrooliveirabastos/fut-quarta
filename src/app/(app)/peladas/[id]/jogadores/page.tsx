@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Form from "next/form";
 import { notFound } from "next/navigation";
 import { Detalhe, LinhaFolha } from "@/components/linha-folha";
 import { LinhaLista, Lista } from "@/components/lista";
@@ -7,7 +6,8 @@ import { NewPlayerForm } from "@/components/new-player-form";
 import { Paginacao, PaginacaoRodape } from "@/components/paginacao-rodape";
 import { PlayerAdmin } from "@/components/player-admin";
 import { Conteudo, TopoPagina } from "@/components/topo-campo";
-import { buttonClass, campoClass, cx, Secao } from "@/components/ui";
+import { BuscaJogador } from "@/components/busca-jogador";
+import { Secao } from "@/components/ui";
 import { requirePeladaAdmin } from "@/lib/auth/session";
 import { pageNumber } from "@/lib/paginacao";
 import { createClient } from "@/lib/supabase/server";
@@ -85,19 +85,9 @@ export default async function PlayersPage({ params, searchParams }: PageProps<"/
       <Conteudo>
         <div className="flex flex-col gap-6">
           <Secao titulo={`Na pelada (${rows.length})`}>
-            <Form action="" scroll={false} replace className="mb-2 flex gap-2">
-              <input
-                type="search"
-                name="m"
-                defaultValue={find}
-                aria-label="Buscar na pelada por nome ou apelido"
-                placeholder="Buscar na pelada"
-                className={cx(campoClass, "min-w-0 flex-1 border-texto-apoio")}
-              />
-              <button type="submit" aria-label="Buscar na pelada" className={buttonClass("compact")}>
-                Buscar
-              </button>
-            </Form>
+            <div className="mb-2">
+              <BuscaJogador param="m" reset={["p"]} defaultValue={find} className="w-full" />
+            </div>
             {filtered.length === 0 ? (
               <p className="tipo-apoio text-texto-apoio">Ninguém com esse nome na pelada.</p>
             ) : (
@@ -128,19 +118,7 @@ export default async function PlayersPage({ params, searchParams }: PageProps<"/
           </Secao>
 
           <Secao titulo="Adicionar jogador que já existe">
-            <Form action="" scroll={false} replace className="flex gap-2">
-              <input
-                type="search"
-                name="q"
-                defaultValue={search}
-                aria-label="Buscar por nome ou apelido"
-                placeholder="Nome ou apelido"
-                className={cx(campoClass, "min-w-0 flex-1 border-texto-apoio")}
-              />
-              <button type="submit" aria-label="Buscar jogador que já existe" className={buttonClass("compact")}>
-                Buscar
-              </button>
-            </Form>
+            <BuscaJogador param="q" reset={["a"]} defaultValue={search} className="w-full" />
             {available.length === 0 ? (
               <p className="tipo-apoio mt-3 text-texto-apoio">
                 {search ? "Ninguém com esse nome fora da pelada." : "Todos os cadastrados já estão na pelada."}

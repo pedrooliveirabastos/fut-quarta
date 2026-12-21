@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import Form from "next/form";
 import Link from "next/link";
 import { AthleteCard } from "@/components/athlete-card";
+import { BuscaJogador } from "@/components/busca-jogador";
 import { chipClass } from "@/components/chip";
 import { FiltroSelect } from "@/components/filtro-select";
 import { FuncaoToggle } from "@/components/funcao-toggle";
 import type { NomeIcone } from "@/components/icone";
 import { ResumoAtleta } from "@/components/resumo-atleta";
 import { Conteudo, TopoPagina } from "@/components/topo-campo";
-import { buttonClass, campoClass, cx } from "@/components/ui";
+import { campoClass, cx } from "@/components/ui";
 import { PaginacaoRodape } from "@/components/paginacao-rodape";
 import { requireUser, type SessionContext } from "@/lib/auth/session";
 import { formatDayShort, today } from "@/lib/datetime";
@@ -25,6 +25,8 @@ const MIN_GAMES = 5;
 type Row = {
   id: string;
   name: string;
+  /** nome completo, também entra na busca */
+  fullName: string;
   games: number;
   wins: number;
   goals: number;
@@ -232,8 +234,6 @@ export default async function StatsPage({ searchParams }: PageProps<"/estatistic
                 hrefFuncao={(f) => hrefFor({ ...filters, funcao: f, ordem: metricsOf(f)[0].key })}
                 page={query.p}
                 q={text(query.q)?.trim().slice(0, 40) ?? ""}
-                // a busca leva junto os filtros de hoje
-                hidden={[...new URL(hrefFor(filters), "http://x").searchParams.entries()]}
                 hrefPage={(n, q) => hrefFor(filters, n, q)}
                 period={period}
               />
@@ -281,7 +281,6 @@ async function Ranking({
   hrefFuncao,
   page: pageParam,
   q,
-  hidden,
   hrefPage,
   period,
 }: {
@@ -293,14 +292,13 @@ async function Ranking({
   hrefFuncao: (funcao: Funcao) => string;
   page: unknown;
   q: string;
-  hidden: [string, string][];
   hrefPage: (page: number, q?: string) => string;
   period: string;
 }) {
   const supabase = await createClient();
   const args = { p_group_id: groupId, p_from: cut.from, p_to: cut.to, p_pelada_id: cut.dayId };
   const [athletes, stats, days, awards] = await Promise.all([
-    supabase.from("athletes").select("id, name, user_id").eq("group_id", groupId),
+    supabase.from("athletes").select("id, name, user_id, profile:profiles!athletes_user_id_fkey(display_name)").eq("group_id", groupId),
     supabase.rpc("athlete_stats", args),
     supabase.rpc("athlete_days", args),
     supabase.rpc("awards", args),
@@ -321,6 +319,7 @@ async function Ranking({
         id: a.id,
         userId: a.user_id,
         name: a.name,
+        fullName: a.profile?.display_name ?? a.name,
         games: (funcao === "goleiro" ? s?.gk_games : s?.field_games) ?? 0,
         wins: (funcao === "goleiro" ? s?.gk_wins : s?.wins) ?? 0,
         goals: (funcao === "goleiro" ? s?.gk_goals : s?.field_goals) ?? 0,
@@ -349,7 +348,7 @@ async function Ranking({
   const term = key(q);
   const listed = ranking
     .map((r, i) => ({ ...r, position: i + 1 }))
-    .filter((r) => !term || key(r.name).includes(term));
+    .filter((r) => !term || key(r.name).includes(term) || key(r.fullName).includes(term));
   const page = pageNumber(pageParam, listed.length, PAGE_SIZE);
   const offset = (page - 1) * PAGE_SIZE;
   const detailQuery = new URLSearchParams({ periodo: period, ...(cut.dayId ? { dia: cut.dayId } : {}), ...(funcao === "goleiro" ? { funcao } : {}) });
@@ -362,22 +361,7 @@ async function Ranking({
           Entra quem jogou pelo menos {MIN_GAMES} partidas {funcao === "goleiro" ? "de goleiro" : "na linha"}.
         </p>
       )}
-      <Form action="/estatisticas" scroll={false} replace className="flex gap-2">
-        {hidden.map(([name, value]) => (
-          <input key={name} type="hidden" name={name} value={value} />
-        ))}
-        <input
-          type="search"
-          name="q"
-          defaultValue={q}
-          aria-label="Buscar atleta por nome"
-          placeholder="Buscar atleta"
-          className={cx(campoClass, "min-w-0 flex-1 border-texto-apoio")}
-        />
-        <button type="submit" className={buttonClass("compact")}>
-          Buscar
-        </button>
-      </Form>
+      <BuscaJogador param="q" reset={["p"]} defaultValue={q} className="w-full" />
       {listed.length === 0 ? (
         <p className="tipo-texto text-texto-apoio">{ranking.length === 0 ? "Ninguém para mostrar com esses filtros." : "Ninguém com esse nome nesse ranking."}</p>
       ) : (

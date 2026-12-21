@@ -48,10 +48,11 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
   await page.getByRole("link", { name: "Jogadores" }).click();
   await expect(page).toHaveURL(/\/jogadores$/);
   const grupoUrl = page.url().replace(/\/jogadores$/, "");
-  await page.getByLabel("Buscar por nome ou apelido").fill(playerName);
-  await page.getByRole("button", { name: "Buscar jogador que já existe" }).click();
+  // a tela tem duas buscas com o mesmo nome padrão: esta é a de quem já existe
+  const adicionar = page.locator("section", { hasText: "Adicionar jogador que já existe" });
+  await adicionar.getByLabel("Buscar jogador por nome ou apelido").fill(playerName);
   await page.getByRole("button", { name: `Adicionar ${playerName}` }).click();
-  await expect(page.getByLabel("Buscar por nome ou apelido")).toBeVisible();
+  await expect(adicionar.getByLabel("Buscar jogador por nome ou apelido")).toBeVisible();
   await expect(page.getByRole("button", { name: `Adicionar ${playerName}` })).toHaveCount(0);
   await page.goto(grupoUrl);
   await page.getByRole("link", { name: "Novo dia de fut" }).click();
@@ -61,7 +62,7 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
 
   // ---- presença (lista paginada: acha cada jogador pela busca)
   const buscar = async (termo: string) => {
-    await page.getByLabel("Buscar jogador por apelido ou nome").fill(termo);
+    await page.getByLabel("Buscar jogador por nome ou apelido").fill(termo);
   };
   await page.getByRole("link", { name: "Editar lista" }).click();
   for (const name of [adminName, playerName]) {
@@ -214,12 +215,11 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
   await expect(page.getByLabel("Pelada", { exact: true })).toHaveCount(0); // uma só: sem filtro
   await expect(page.getByRole("link", { name: new RegExp(adminName) })).toBeVisible();
   // busca por nome no ranking: mantém a posição de quem aparece
-  await page.getByLabel("Buscar atleta por nome").fill(playerName.toLowerCase());
-  await page.getByRole("button", { name: "Buscar", exact: true }).click();
+  // a lista muda enquanto digita, sem botão
+  await page.getByLabel("Buscar jogador por nome ou apelido").fill(playerName.toLowerCase());
   await expect(page.getByRole("link", { name: new RegExp(playerName) })).toBeVisible();
   await expect(page.getByRole("link", { name: new RegExp(adminName) })).toHaveCount(0);
-  await page.getByLabel("Buscar atleta por nome").fill("");
-  await page.getByRole("button", { name: "Buscar", exact: true }).click();
+  await page.getByLabel("Buscar jogador por nome ou apelido").fill("");
   await expect(page.getByRole("link", { name: new RegExp(adminName) })).toBeVisible();
   // só quem tem MVP aparece quando o filtro é MVP
   await page.getByText("Filtros").click();

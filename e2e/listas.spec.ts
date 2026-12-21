@@ -85,12 +85,10 @@ test("lista de jogadores: topo fixo, folha de detalhes e paginação com o total
   // Usuários (admin do sistema): rodapé fixo com o total e busca por nome ou apelido
   await page.goto("/usuarios");
   await expect(nav).toContainText("jogadores");
-  await page.getByLabel("Buscar usuário por nome ou apelido").fill("paginado");
-  await page.getByRole("button", { name: "Buscar", exact: true }).click();
+  await page.getByLabel("Buscar jogador por nome ou apelido").fill("paginado");
   await expect(nav).toContainText("25 jogadores");
   await expect(nav).toContainText("1 de 2");
-  await page.getByLabel("Buscar usuário por nome ou apelido").fill("zzzz");
-  await page.getByRole("button", { name: "Buscar", exact: true }).click();
+  await page.getByLabel("Buscar jogador por nome ou apelido").fill("zzzz");
   await expect(page.getByText("Ninguém com esse nome.")).toBeVisible();
   await expect(nav).toContainText("0 jogadores");
 });
