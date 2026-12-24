@@ -14,13 +14,7 @@
   --color-quase-preto: var(--quase-preto);
   --color-texto-apoio: var(--texto-apoio);
   --color-divisoria: var(--divisoria);
-  /* cores dos coletes: mudam toda semana e não fazem parte da marca */
-  --color-colete-1: #f28c28;
-  --color-colete-2: #2f6fd6;
-  --color-colete-3: #f2c21b;
-  --color-colete-4: #d64533;
-  --color-colete-5: #8e44ad;
-  --color-colete-6: #161a16;
+  /* as cores dos coletes ficam em src/lib/jornada/cores.ts: mudam por dia e não fazem parte da marca */
 
   --font-*: initial;
   --font-sans: var(--font-archivo), var(--fonte-texto);

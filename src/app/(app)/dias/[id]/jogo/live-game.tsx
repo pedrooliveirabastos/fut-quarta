@@ -116,7 +116,7 @@ export function LiveGame({
           </p>
         </TopoPagina>
         <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-6 px-tela pt-6 pb-8">
-          <JogadoresDoTime game={game} presence={presence} team={panel.team} isAdmin={isAdmin} onSubstitute={() => setPanel({ type: "trocar" })} />
+          <JogadoresDoTime peladaId={peladaId} game={game} presence={presence} team={panel.team} isAdmin={isAdmin} onSubstitute={() => setPanel({ type: "trocar" })} />
           <button type="button" className="tipo-texto mt-auto min-h-toque underline underline-offset-4" onClick={back}>
             Voltar ao jogo
           </button>

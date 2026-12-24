@@ -5,6 +5,7 @@ import { Colete, teamName } from "@/components/colete";
 import { FormMessage } from "@/components/ui";
 import { useAction } from "@/components/use-action";
 import type { Game, Present } from "@/lib/jornada/data";
+import { SeletorDeCor } from "./seletor-de-cor";
 import { addPlayerToGameAction, removePlayerFromGameAction, setPlayerOutAction } from "./actions";
 
 const textButton = "tipo-apoio min-h-toque font-semibold text-musgo underline underline-offset-4 disabled:text-texto-apoio";
@@ -15,12 +16,14 @@ const textButton = "tipo-apoio min-h-toque font-semibold text-musgo underline un
  * aqui ganha a partida e o resultado nas estatísticas, tenha feito gol ou não.
  */
 export function JogadoresDoTime({
+  peladaId,
   game,
   presence,
   team,
   isAdmin,
   onSubstitute,
 }: {
+  peladaId: string;
   game: Game;
   presence: Present[];
   team: number;
@@ -45,6 +48,7 @@ export function JogadoresDoTime({
             {inField.length} em campo
           </span>
         </h2>
+        {isAdmin && <SeletorDeCor peladaId={peladaId} team={team} />}
         {inField.length === 0 && <p className="tipo-apoio text-texto-apoio">Ninguém em campo.</p>}
         <ul className="divide-y divide-divisoria">
           {inField.map((p) => (
