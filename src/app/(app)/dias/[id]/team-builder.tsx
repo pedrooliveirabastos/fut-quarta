@@ -7,6 +7,7 @@ import { Stepper } from "@/components/stepper";
 import { buttonClass, cx, FormMessage } from "@/components/ui";
 import { useAction } from "@/components/use-action";
 import type { Present } from "@/lib/jornada/data";
+import { ordenarPorTier } from "@/lib/jornada/tiers";
 import type { GoalkeeperMode } from "@/lib/validation/schemas";
 import { SeletorDeCor } from "./seletor-de-cor";
 import { drawTeamsAction, setTeamAction, setTeamCountAction, swapTeamsAction } from "./actions";
@@ -139,7 +140,7 @@ export function TeamBuilder({ peladaId, day, teamCount, presence: saved, goalkee
             )}
           </section>
           {teams.map((t) => {
-            const inTeam = members.filter((p) => p.team === t);
+            const inTeam = ordenarPorTier(members.filter((p) => p.team === t));
             return (
               <section key={t} aria-label={teamName(t)} className={cx("rounded-2xl border-2 p-3", chosen && chosen.team !== t ? "border-musgo" : "border-divisoria")}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
