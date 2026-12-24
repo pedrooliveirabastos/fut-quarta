@@ -20,6 +20,9 @@ export default async function VotePage({ params }: PageProps<"/dias/[id]/votar">
   if (!me || !votingIsOpen(pelada)) redirect(`/dias/${id}`);
 
   if (error) throw new Error("Falha ao carregar a votação", { cause: error });
+  const mvp = mine.find((v) => v.category === "mvp")?.athlete_id;
+  const bagre = mine.find((v) => v.category === "bagre")?.athlete_id;
+  const voted = mvp && bagre ? { mvp, bagre } : undefined;
 
   return (
     <>
@@ -34,7 +37,7 @@ export default async function VotePage({ params }: PageProps<"/dias/[id]/votar">
               .filter((p) => p.athleteId !== me.athleteId)
               .map((p) => ({ id: p.athleteId, name: p.name }))
               .sort((a, b) => a.name.localeCompare(b.name))}
-            initial={Object.fromEntries(mine.map((v) => [v.category, v.athlete_id]))}
+            voted={voted}
           />
         </div>
       </Conteudo>

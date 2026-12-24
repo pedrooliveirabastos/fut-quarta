@@ -11,6 +11,7 @@ import type { Game, Present } from "@/lib/jornada/data";
 import { formatClock } from "@/lib/jornada/clock";
 import { addGoalAction, deleteEventAction, deleteGameAction, updateGoalAction } from "../../actions";
 import { GoalForm } from "../../goal-form";
+import { JogadoresDoTime } from "../../jogadores-do-time";
 
 export function EditGame({ peladaId, game, presence }: { peladaId: string; game: Game; presence: Present[] }) {
   const [adding, setAdding] = useState<number>();
@@ -109,6 +110,9 @@ export function EditGame({ peladaId, game, presence }: { peladaId: string; game:
         </ul>
         <FormMessage message={error} />
       </section>
+      {[game.teamA, game.teamB].map((t) => (
+        <JogadoresDoTime key={t} peladaId={peladaId} game={game} presence={presence} team={t} isAdmin />
+      ))}
       <section>
         <h2 className="tipo-tela mb-3">Adicionar gol</h2>
         <div className="flex flex-wrap gap-2">

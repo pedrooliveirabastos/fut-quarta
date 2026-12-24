@@ -11,6 +11,7 @@ import { drawByTiers, drawGoalkeepers, drawRandom } from "@/lib/jornada/draw";
 import { getGames, getPresence } from "@/lib/jornada/data";
 import { planFillIns } from "@/lib/jornada/fill-in";
 import { nextMatchup } from "@/lib/jornada/rotation";
+import { lerCores, PALETA, trocarCor } from "@/lib/jornada/cores";
 import { sendDayStarted, sendNotifications } from "@/lib/notificacoes/enviar";
 import { planPresence } from "@/lib/jornada/presenca";
 import type { Result } from "@/components/use-action";
@@ -173,6 +174,38 @@ export async function setTeamAction(peladaId: string, athleteId: string, teamNo:
     .update({ team_no: teamNo === null ? null : team.parse(teamNo) })
     .match({ pelada_id: id.parse(peladaId), athlete_id: id.parse(athleteId) });
   return done(error);
+}
+
+const colorKey = z.enum(PALETA.map((c) => c.key) as [string, ...string[]]);
+
+/** Troca a cor de um time no dia. Se outro time já usa a cor, os dois trocam. */
+export async function setTeamColorAction(peladaId: string, teamNo: number, color: string): Promise<Result> {
+  const { supabase } = await dayAdmin(peladaId);
+  const pid = id.parse(peladaId);
+  const { data, error: readError } = await supabase.from("peladas").select("team_colors").eq("id", pid).single();
+  if (readError) return done(readError);
+  const novas = trocarCor(lerCores(data.team_colors), team.parse(teamNo), colorKey.parse(color) as Parameters<typeof trocarCor>[2]);
+  const { error } = await supabase.from("peladas").update({ team_colors: novas }).eq("id", pid);
+  if (error?.code === "23514") return { ok: false, message: error.message };
+  return done(error);
+}
+
+/** Troca de lugar dois jogadores que estão em times diferentes (ou um sem time). */
+export async function swapTeamsAction(peladaId: string, athleteA: string, athleteB: string): Promise<Result> {
+  const [{ supabase }, presence] = await Promise.all([dayAdmin(peladaId), getPresence(id.parse(peladaId))]);
+  const a = presence.find((p) => p.athleteId === id.parse(athleteA));
+  const b = presence.find((p) => p.athleteId === id.parse(athleteB));
+  if (!a || !b || a.athleteId === b.athleteId) return { ok: false, message: "Escolha dois jogadores da lista do dia." };
+  const line = presence.filter((p) => !p.isGoalkeeper);
+  if (line.some((p) => p.tier !== null) && line.some((p) => p.tier === null)) {
+    return { ok: false, message: MISSING_TIER.replace("sortear", "montar os times") };
+  }
+  const pid = id.parse(peladaId);
+  const [first, second] = await Promise.all([
+    supabase.from("pelada_players").update({ team_no: b.team }).match({ pelada_id: pid, athlete_id: a.athleteId }),
+    supabase.from("pelada_players").update({ team_no: a.team }).match({ pelada_id: pid, athlete_id: b.athleteId }),
+  ]);
+  return done(first.error ?? second.error);
 }
 
 const tierList = z.array(z.array(id).max(60)).max(20);
@@ -398,6 +431,56 @@ export async function substituteAction(gameId: string, outId: string, inId: stri
   return done(error);
 }
 
+/**
+ * Quem completa o time durante a partida (ou depois, na correção): entra por este time sem tirar
+ * ninguém e ganha a partida e o resultado nas estatísticas, mesmo sem marcar gol. Quem já tinha
+ * saído deste mesmo time volta a ficar em campo. Só entra quem está na lista do dia.
+ */
+export async function addPlayerToGameAction(gameId: string, teamNo: number, athleteId: string): Promise<Result> {
+  const { supabase } = await gameAdmin(gameId);
+  const gid = id.parse(gameId);
+  const aid = id.parse(athleteId);
+  const t = team.parse(teamNo);
+  const { data: game, error: gameError } = await supabase.from("games").select("pelada_id, team_a, team_b").eq("id", gid).single();
+  if (gameError) return done(gameError);
+  if (t !== game.team_a && t !== game.team_b) return { ok: false, message: "Esse time não joga nesta partida." };
+
+  const { data: current, error: readError } = await supabase.from("game_players").select("team_no").match({ game_id: gid, athlete_id: aid }).maybeSingle();
+  if (readError) return done(readError);
+  if (current && current.team_no !== t) return { ok: false, message: "Esse jogador está no outro time nesta partida." };
+  if (current) {
+    return done((await supabase.from("game_players").update({ is_out: false }).match({ game_id: gid, athlete_id: aid })).error);
+  }
+
+  const listed = await supabase.from("pelada_players").select("athlete_id").match({ pelada_id: game.pelada_id, athlete_id: aid });
+  if (listed.error) return done(listed.error);
+  if (listed.data.length === 0) return { ok: false, message: "Esse jogador não está na lista do dia. Adicione em Editar lista antes." };
+  const { error } = await supabase.from("game_players").insert({ game_id: gid, athlete_id: aid, team_no: t, is_goalkeeper: false, is_out: false });
+  return done(error);
+}
+
+/** Marca que o jogador saiu da partida (ou voltou). Continua contando a partida para ele. */
+export async function setPlayerOutAction(gameId: string, athleteId: string, isOut: boolean): Promise<Result> {
+  const { supabase } = await gameAdmin(gameId);
+  const { error } = await supabase
+    .from("game_players")
+    .update({ is_out: z.boolean().parse(isOut) })
+    .match({ game_id: id.parse(gameId), athlete_id: id.parse(athleteId), is_goalkeeper: false });
+  return done(error);
+}
+
+/** Tira o jogador da partida de vez (entrou por engano): a partida deixa de contar para ele. */
+export async function removePlayerFromGameAction(gameId: string, athleteId: string): Promise<Result> {
+  const { supabase } = await gameAdmin(gameId);
+  const gid = id.parse(gameId);
+  const aid = id.parse(athleteId);
+  const events = await supabase.from("game_events").select("id", { count: "exact", head: true }).eq("game_id", gid).or(`athlete_id.eq.${aid},assist_id.eq.${aid}`);
+  if (events.error) return done(events.error);
+  if ((events.count ?? 0) > 0) return { ok: false, message: "Esse jogador tem gol ou assistência na partida. Corrija os lances antes." };
+  const { error } = await supabase.from("game_players").delete().match({ game_id: gid, athlete_id: aid, is_goalkeeper: false });
+  return done(error);
+}
+
 /** Coloca um goleiro em um lado que está sem. */
 export async function addGoalkeeperAction(gameId: string, teamNo: number, athleteId: string): Promise<Result> {
   const { supabase } = await gameAdmin(gameId);
@@ -496,10 +579,9 @@ export async function voteAction(peladaId: string, mvpId: string, bagreId: strin
     { category: "bagre", athlete_id: id.parse(bagreId) },
   ].map((v) => ({ ...v, pelada_id: pid, voter_id: session.userId }));
 
-  // trocar de voto = apagar e inserir de novo
-  const removed = await supabase.from("votes").delete().match({ pelada_id: pid, voter_id: session.userId });
-  if (removed.error) return done(removed.error);
+  // o voto é único e definitivo: os dois entram juntos e o banco recusa um segundo voto
   const { error } = await supabase.from("votes").insert(votes);
+  if (error?.code === "23505") return { ok: false, message: "Você já votou neste dia. O voto não pode ser trocado." };
   if (error?.code === "42501") return { ok: false, message: "A votação já fechou ou você não jogou nesse dia." };
   return done(error);
 }

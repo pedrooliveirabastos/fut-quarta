@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Chip } from "@/components/chip";
+import { FolhaConfirmacao } from "@/components/folha-confirmacao";
 import { Icone } from "@/components/icone";
 import { buttonClass, cx, FormMessage } from "@/components/ui";
 import { useAction } from "@/components/use-action";
@@ -10,22 +11,28 @@ import { voteAction } from "../actions";
 
 type Option = { id: string; name: string };
 
-export function VoteForm({ peladaId, options, initial }: { peladaId: string; options: Option[]; initial: { mvp?: string; bagre?: string } }) {
-  const [mvp, setMvp] = useState(initial.mvp);
-  const [bagre, setBagre] = useState(initial.bagre);
+/** Voto único: depois de confirmado não dá para trocar, então a folha pede a confirmação. */
+export function VoteForm({ peladaId, options, voted }: { peladaId: string; options: Option[]; voted?: { mvp: string; bagre: string } }) {
+  const [mvp, setMvp] = useState<string | undefined>();
+  const [bagre, setBagre] = useState<string | undefined>();
   const [sent, setSent] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const { run, pending, error } = useAction();
 
-  if (sent) {
+  const nameOf = (id: string | undefined) => options.find((o) => o.id === id)?.name ?? "";
+
+  if (sent || voted) {
     return (
       <div className="flex flex-col gap-4">
         <p role="status" className="tipo-tela flex items-center gap-3">
           <span className="text-musgo">
             <Icone nome="vai" tamanho={32} />
           </span>
-          Voto registrado!
+          {voted ? "Você já votou" : "Voto registrado!"}
         </p>
-        <p className="tipo-texto">O resultado aparece quando a votação fechar.</p>
+        <p className="tipo-texto">
+          {voted ? `Seu voto: MVP ${nameOf(voted.mvp)} e bagre ${nameOf(voted.bagre)}. ` : ""}O voto não pode ser trocado. O resultado aparece quando a votação fechar.
+        </p>
         <Link href={`/dias/${peladaId}`} className={cx(buttonClass("primary"), "w-full")}>
           Voltar para o dia
         </Link>
@@ -61,12 +68,38 @@ export function VoteForm({ peladaId, options, initial }: { peladaId: string; opt
           type="button"
           disabled={pending || !mvp || !bagre}
           className={cx(buttonClass("primary"), "w-full")}
-          onClick={() => run(() => voteAction(peladaId, mvp!, bagre!), () => setSent(true))}
+          onClick={() => setConfirming(true)}
         >
           {pending ? "Enviando…" : "Votar"}
         </button>
-        <p className="tipo-apoio text-center text-texto-apoio">O voto é secreto. Dá para trocar enquanto a votação estiver aberta.</p>
+        <p className="tipo-apoio text-center text-texto-apoio">O voto é secreto e só vale uma vez: depois de confirmar, não dá para trocar.</p>
       </div>
+      <FolhaConfirmacao
+        aberta={confirming}
+        onFechar={() => setConfirming(false)}
+        titulo="Confirmar o voto?"
+        texto={`MVP: ${nameOf(mvp)}. Bagre: ${nameOf(bagre)}. Depois de confirmar, não dá para trocar.`}
+      >
+        <button
+          type="button"
+          disabled={pending}
+          className={cx(buttonClass("primary"), "w-full")}
+          onClick={() =>
+            run(
+              () => voteAction(peladaId, mvp!, bagre!),
+              () => {
+                setConfirming(false);
+                setSent(true);
+              },
+            )
+          }
+        >
+          {pending ? "Enviando…" : "Confirmar voto"}
+        </button>
+        <button type="button" className={cx(buttonClass("ghost"), "w-full")} onClick={() => setConfirming(false)}>
+          Voltar e revisar
+        </button>
+      </FolhaConfirmacao>
     </div>
   );
 }

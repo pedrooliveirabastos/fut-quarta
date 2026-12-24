@@ -8,7 +8,8 @@ import { buttonClass, cx, FormMessage } from "@/components/ui";
 import { useAction } from "@/components/use-action";
 import type { Present } from "@/lib/jornada/data";
 import type { GoalkeeperMode } from "@/lib/validation/schemas";
-import { drawTeamsAction, setTeamAction, setTeamCountAction } from "./actions";
+import { SeletorDeCor } from "./seletor-de-cor";
+import { drawTeamsAction, setTeamAction, setTeamCountAction, swapTeamsAction } from "./actions";
 import { CopyTeams } from "./copy-teams";
 import { TeamPreview } from "./team-preview";
 
@@ -29,9 +30,13 @@ function tierSummary(players: Present[]) {
 
 export function TeamBuilder({ peladaId, day, teamCount, presence: saved, goalkeeperMode }: { peladaId: string; day: string; teamCount: number; presence: Present[]; goalkeeperMode: GoalkeeperMode }) {
   // o toque aparece na hora; se o servidor recusar, volta sozinho ao que estava salvo
-  const [presence, showMove] = useOptimistic(saved, (state, move: { id: string; team: number | null }) =>
-    state.map((p) => (p.athleteId === move.id ? { ...p, team: move.team } : p)),
-  );
+  const [presence, showMove] = useOptimistic(saved, (state, move: { id: string; team: number | null } | { swap: [string, string] }) => {
+    if ("swap" in move) {
+      const [a, b] = move.swap.map((id) => state.find((p) => p.athleteId === id));
+      return state.map((p) => (p === a ? { ...p, team: b?.team ?? null } : p === b ? { ...p, team: a?.team ?? null } : p));
+    }
+    return state.map((p) => (p.athleteId === move.id ? { ...p, team: move.team } : p));
+  });
   const [selected, setSelected] = useState<string | null>(null);
   const line = presence.filter((p) => !p.isGoalkeeper);
   const [mode, setMode] = useState<Mode>("sorteio");
@@ -55,8 +60,23 @@ export function TeamBuilder({ peladaId, day, teamCount, presence: saved, goalkee
     });
   }
 
+  // com um jogador escolhido, tocar no nome de outro que está em outro lugar troca os dois;
+  // no mesmo lugar (ou sem nada escolhido), só muda a escolha
+  function pickPlayer(p: Present) {
+    if (selected === p.athleteId) return setSelected(null);
+    if (chosen && chosen.team !== p.team) {
+      const a = chosen.athleteId;
+      setSelected(null);
+      return run(() => {
+        showMove({ swap: [a, p.athleteId] });
+        return swapTeamsAction(peladaId, a, p.athleteId);
+      });
+    }
+    setSelected(p.athleteId);
+  }
+
   const pick = (p: Present) => (
-    <Chip key={p.athleteId} selected={selected === p.athleteId} onClick={() => setSelected(selected === p.athleteId ? null : p.athleteId)}>
+    <Chip key={p.athleteId} selected={selected === p.athleteId} onClick={() => pickPlayer(p)}>
       {p.name}
       {p.isGoalkeeper && <span className="text-texto-apoio">goleiro</span>}
       {p.tier !== null && <span className="text-texto-apoio">T{p.tier}</span>}
@@ -69,6 +89,18 @@ export function TeamBuilder({ peladaId, day, teamCount, presence: saved, goalkee
         <h2 className="tipo-texto font-semibold">Times</h2>
         <Stepper label="número de times" value={teamCount} min={2} max={6} disabled={pending} onChange={(n) => run(() => setTeamCountAction(peladaId, n))} />
       </div>
+
+      <section aria-label="Cores dos times" className="flex flex-col gap-1">
+        {teams.map((t) => (
+          <div key={t} className="flex items-center justify-between gap-3">
+            <span className="tipo-apoio flex items-center gap-2 font-semibold">
+              <Colete team={t} />
+              {teamName(t)}
+            </span>
+            <SeletorDeCor peladaId={peladaId} team={t} />
+          </div>
+        ))}
+      </section>
 
       <div role="tablist" aria-label="Como dividir" className="grid grid-cols-2 rounded-full bg-divisoria p-1">
         {MODES.map((m) => (
@@ -92,7 +124,7 @@ export function TeamBuilder({ peladaId, day, teamCount, presence: saved, goalkee
       ) : mode === "mao" ? (
         <div className="flex flex-col gap-4">
           <p className="tipo-apoio text-texto-apoio" aria-live="polite">
-            {chosen ? `Toque no time para colocar ${chosen.name}.` : "Toque no jogador e depois no time."}
+            {chosen ? `Toque no time para colocar ${chosen.name}, ou no nome de outro jogador para trocar os dois de lugar.` : "Toque em um jogador. Depois toque no time, ou em outro jogador para trocar os dois de lugar."}
           </p>
           <section aria-label="Sem time" className="rounded-2xl border-2 border-divisoria p-3">
             <h3 className="tipo-texto font-semibold">Sem time ({without.length})</h3>

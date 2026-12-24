@@ -12,7 +12,15 @@ describe("rodízio", () => {
   it("começa com os times 1 e 2", () => expect(nextMatchup(3, [])).toEqual([1, 2]));
   it("quem ganha fica e o que estava fora entra", () => {
     expect(nextMatchup(3, [game(1, 2, 1)])).toEqual([1, 3]);
-    expect(nextMatchup(3, [game(1, 2, 1), game(1, 3, 3)])).toEqual([3, 2]);
+    expect(nextMatchup(3, [game(1, 2, 1), game(1, 3, 3)])).toEqual([2, 3]);
+  });
+  it("quem fica mantém o lado (e o goleiro fixo) da partida anterior", () => {
+    // time 3 estava no lado B e continua nele; o desafiante entra no lado A
+    expect(nextMatchup(3, [game(1, 3, 3)])).toEqual([2, 3]);
+    // se estava no lado A, continua no A
+    expect(nextMatchup(3, [game(1, 2, 1)])).toEqual([1, 3]);
+    // depois de trocar lados na partida, vale o lado em que jogou de fato
+    expect(nextMatchup(3, [game(2, 1, 1)])).toEqual([3, 1]);
   });
   it("com 4 times, quem perde vai para o fim da fila", () => {
     expect(nextMatchup(4, [game(1, 2, 1)])).toEqual([1, 3]);
@@ -20,7 +28,7 @@ describe("rodízio", () => {
     expect(nextMatchup(4, [game(1, 2, 1), game(1, 3, 1), game(1, 4, 1)])).toEqual([1, 2]);
   });
   it("os dois saem: entram os dois da fila", () => expect(nextMatchup(4, [game(1, 2, 0)])).toEqual([3, 4]));
-  it("com 2 times, continuam os mesmos", () => expect(nextMatchup(2, [game(1, 2, 2)])).toEqual([2, 1]));
+  it("com 2 times, continuam os mesmos", () => expect(nextMatchup(2, [game(1, 2, 2)])).toEqual([1, 2]));
   it("ignora time que deixou de existir", () => expect(nextMatchup(2, [game(1, 3, 3)])).toEqual([2, 1]));
 });
 

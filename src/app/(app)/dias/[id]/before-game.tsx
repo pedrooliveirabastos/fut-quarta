@@ -89,7 +89,13 @@ export async function BeforeGame({
             {goalkeeperMode === "fixed" && <GoalkeeperSection peladaId={peladaId} presence={presence} />}
             <TierSection peladaId={peladaId} presence={presence} />
             <TeamBuilder peladaId={peladaId} day={day} teamCount={teamCount} presence={presence} goalkeeperMode={goalkeeperMode} />
-            <StartButton peladaId={peladaId} label="Começar" teamCount={teamCount} suggested={nextMatchup(teamCount, [])} />
+            <StartButton
+              peladaId={peladaId}
+              label="Começar"
+              teamCount={teamCount}
+              suggested={nextMatchup(teamCount, [])}
+              sortearEntre={[...new Set(presence.flatMap((p) => (p.team === null || p.team > teamCount ? [] : [p.team])))].sort((a, b) => a - b)}
+            />
             <div className="pb-8">
               <ConfirmButton
                 label="Excluir dia"
