@@ -13,7 +13,8 @@ type Teams = [number, number];
 /**
  * Começa a próxima partida. O confronto vem sugerido (quem ganha fica, o resto segue a fila),
  * mas o admin pode trocar os dois times antes de começar: a primeira partida não precisa ser
- * Time 1 x Time 2, e a fila das seguintes parte do que for jogado.
+ * Time 1 x Time 2, e a fila das seguintes parte do que for jogado. Na primeira partida do dia
+ * também dá para sortear os dois times que começam.
  */
 export function StartButton({
   peladaId,
@@ -21,6 +22,7 @@ export function StartButton({
   teamCount,
   suggested,
   mostrarConfronto = true,
+  sortearEntre,
 }: {
   peladaId: string;
   label: string;
@@ -28,6 +30,8 @@ export function StartButton({
   suggested: Teams;
   /** false quando a tela já mostra o confronto sugerido */
   mostrarConfronto?: boolean;
+  /** Times que podem ser sorteados para a primeira partida; sem a lista, não há sorteio. */
+  sortearEntre?: number[];
 }) {
   const { run, pending, error } = useAction();
   const [chosen, setChosen] = useState<Teams | null>(null);
@@ -36,6 +40,16 @@ export function StartButton({
   const teams = chosen ?? suggested;
   const options = Array.from({ length: teamCount }, (_, i) => i + 1);
   const same = draft[0] === draft[1];
+
+  /** Sorteia os dois times que começam, com a mesma chance para todos, e mostra o confronto. */
+  function sortearConfronto() {
+    const pool = [...(sortearEntre ?? [])];
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    if (pool.length >= 2) setChosen([pool[0], pool[1]]);
+  }
 
   return (
     <div className="flex flex-col gap-2">
@@ -68,6 +82,11 @@ export function StartButton({
       >
         Alterar times em campo
       </button>
+      {sortearEntre && sortearEntre.length >= 2 && (
+        <button type="button" disabled={pending} className={cx(buttonClass("ghost"), "w-full")} onClick={sortearConfronto}>
+          {chosen ? "Sortear de novo" : "Sortear confronto"}
+        </button>
+      )}
 
       <FolhaConfirmacao
         aberta={open}
