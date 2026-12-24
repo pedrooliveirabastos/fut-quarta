@@ -8,6 +8,7 @@ import { buttonClass, cx, FormMessage } from "@/components/ui";
 import { useAction } from "@/components/use-action";
 import type { Present } from "@/lib/jornada/data";
 import type { GoalkeeperMode } from "@/lib/validation/schemas";
+import { SeletorDeCor } from "./seletor-de-cor";
 import { drawTeamsAction, setTeamAction, setTeamCountAction, swapTeamsAction } from "./actions";
 import { CopyTeams } from "./copy-teams";
 import { TeamPreview } from "./team-preview";
@@ -88,6 +89,18 @@ export function TeamBuilder({ peladaId, day, teamCount, presence: saved, goalkee
         <h2 className="tipo-texto font-semibold">Times</h2>
         <Stepper label="número de times" value={teamCount} min={2} max={6} disabled={pending} onChange={(n) => run(() => setTeamCountAction(peladaId, n))} />
       </div>
+
+      <section aria-label="Cores dos times" className="flex flex-col gap-1">
+        {teams.map((t) => (
+          <div key={t} className="flex items-center justify-between gap-3">
+            <span className="tipo-apoio flex items-center gap-2 font-semibold">
+              <Colete team={t} />
+              {teamName(t)}
+            </span>
+            <SeletorDeCor peladaId={peladaId} team={t} />
+          </div>
+        ))}
+      </section>
 
       <div role="tablist" aria-label="Como dividir" className="grid grid-cols-2 rounded-full bg-divisoria p-1">
         {MODES.map((m) => (

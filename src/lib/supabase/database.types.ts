@@ -293,14 +293,14 @@ isOneToOne: false
                   ]
                 },"peladas": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"day": string,"duration_min": number,"first_duration_min": number | null,"goalkeeper_mode": string,"first_goal_limit": number,"goal_limit": number,"group_id": string,"id": string,"status": Database["public"]['Enums']["pelada_status"],"team_count": number,"tie_rule": string,"updated_at": string,"voting_closes_at": string | null
+                    "created_at": string,"created_by": string | null,"day": string,"duration_min": number,"first_duration_min": number | null,"goalkeeper_mode": string,"first_goal_limit": number,"goal_limit": number,"group_id": string,"id": string,"status": Database["public"]['Enums']["pelada_status"],"team_colors": Json,"team_count": number,"tie_rule": string,"updated_at": string,"voting_closes_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"day": string,"duration_min"?: number,"first_duration_min"?: number | null,"goalkeeper_mode"?: string,"first_goal_limit"?: number,"goal_limit"?: number,"group_id": string,"id"?: string,"status"?: Database["public"]['Enums']["pelada_status"],"team_count"?: number,"tie_rule"?: string,"updated_at"?: string,"voting_closes_at"?: string | null
+                    "created_at"?: string,"created_by"?: string | null,"day": string,"duration_min"?: number,"first_duration_min"?: number | null,"goalkeeper_mode"?: string,"first_goal_limit"?: number,"goal_limit"?: number,"group_id": string,"id"?: string,"status"?: Database["public"]['Enums']["pelada_status"],"team_colors"?: Json,"team_count"?: number,"tie_rule"?: string,"updated_at"?: string,"voting_closes_at"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"day"?: string,"duration_min"?: number,"first_duration_min"?: number | null,"goalkeeper_mode"?: string,"first_goal_limit"?: number,"goal_limit"?: number,"group_id"?: string,"id"?: string,"status"?: Database["public"]['Enums']["pelada_status"],"team_count"?: number,"tie_rule"?: string,"updated_at"?: string,"voting_closes_at"?: string | null
+                    "created_at"?: string,"created_by"?: string | null,"day"?: string,"duration_min"?: number,"first_duration_min"?: number | null,"goalkeeper_mode"?: string,"first_goal_limit"?: number,"goal_limit"?: number,"group_id"?: string,"id"?: string,"status"?: Database["public"]['Enums']["pelada_status"],"team_colors"?: Json,"team_count"?: number,"tie_rule"?: string,"updated_at"?: string,"voting_closes_at"?: string | null
                   }
                   Relationships: [
                     {

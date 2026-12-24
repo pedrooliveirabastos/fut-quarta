@@ -11,6 +11,7 @@ import { drawByTiers, drawGoalkeepers, drawRandom } from "@/lib/jornada/draw";
 import { getGames, getPresence } from "@/lib/jornada/data";
 import { planFillIns } from "@/lib/jornada/fill-in";
 import { nextMatchup } from "@/lib/jornada/rotation";
+import { lerCores, PALETA, trocarCor } from "@/lib/jornada/cores";
 import { sendDayStarted, sendNotifications } from "@/lib/notificacoes/enviar";
 import { planPresence } from "@/lib/jornada/presenca";
 import type { Result } from "@/components/use-action";
@@ -172,6 +173,20 @@ export async function setTeamAction(peladaId: string, athleteId: string, teamNo:
     .from("pelada_players")
     .update({ team_no: teamNo === null ? null : team.parse(teamNo) })
     .match({ pelada_id: id.parse(peladaId), athlete_id: id.parse(athleteId) });
+  return done(error);
+}
+
+const colorKey = z.enum(PALETA.map((c) => c.key) as [string, ...string[]]);
+
+/** Troca a cor de um time no dia. Se outro time já usa a cor, os dois trocam. */
+export async function setTeamColorAction(peladaId: string, teamNo: number, color: string): Promise<Result> {
+  const { supabase } = await dayAdmin(peladaId);
+  const pid = id.parse(peladaId);
+  const { data, error: readError } = await supabase.from("peladas").select("team_colors").eq("id", pid).single();
+  if (readError) return done(readError);
+  const novas = trocarCor(lerCores(data.team_colors), team.parse(teamNo), colorKey.parse(color) as Parameters<typeof trocarCor>[2]);
+  const { error } = await supabase.from("peladas").update({ team_colors: novas }).eq("id", pid);
+  if (error?.code === "23514") return { ok: false, message: error.message };
   return done(error);
 }
 
