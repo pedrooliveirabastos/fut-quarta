@@ -359,14 +359,14 @@ isOneToOne: true
                   ]
                 },"profiles": {
                   Row: {
-                    "activated_at": string | null,"avatar_url": string | null,"created_at": string,"display_name": string,"id": string,"nickname": string,"updated_at": string
+                    "activated_at": string | null,"avatar_v": number | null,"created_at": string,"display_name": string,"id": string,"nickname": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "activated_at"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"display_name": string,"id"?: string,"nickname": string,"updated_at"?: string
+                    "activated_at"?: string | null,"avatar_v"?: number | null,"created_at"?: string,"display_name": string,"id"?: string,"nickname": string,"updated_at"?: string
                   }
                   Update: {
-                    "activated_at"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"display_name"?: string,"id"?: string,"nickname"?: string,"updated_at"?: string
+                    "activated_at"?: string | null,"avatar_v"?: number | null,"created_at"?: string,"display_name"?: string,"id"?: string,"nickname"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
