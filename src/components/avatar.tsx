@@ -7,8 +7,9 @@ export function iniciais(name: string) {
   return letters.toUpperCase();
 }
 
-// sm e md usam a imagem de 96 px; lg usa a de 256 px (tela de densidade 2x)
+// xs, sm e md usam a imagem de 96 px; lg usa a de 256 px (tela de densidade 2x)
 const TAMANHOS = {
+  xs: { box: "size-7", texto: "text-xs font-semibold", px: 28, arquivo: 96 },
   sm: { box: "size-10", texto: "tipo-apoio font-semibold", px: 40, arquivo: 96 },
   md: { box: "size-14", texto: "tipo-texto font-semibold", px: 56, arquivo: 96 },
   lg: { box: "size-22", texto: "tipo-time", px: 88, arquivo: 256 },

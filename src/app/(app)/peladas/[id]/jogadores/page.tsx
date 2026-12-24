@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Avatar } from "@/components/avatar";
 import { Detalhe, LinhaFolha } from "@/components/linha-folha";
 import { LinhaLista, Lista } from "@/components/lista";
 import { NewPlayerForm } from "@/components/new-player-form";
@@ -33,7 +34,7 @@ export default async function PlayersPage({ params, searchParams }: PageProps<"/
   const supabase = await createClient();
 
   const [members, phones, others] = await Promise.all([
-    supabase.from("group_members").select("user_id, role, profile:profiles!inner(display_name, nickname, activated_at)").eq("group_id", session.groupId),
+    supabase.from("group_members").select("user_id, role, profile:profiles!inner(display_name, nickname, activated_at, avatar_v)").eq("group_id", session.groupId),
     // o RLS só entrega o celular dos outros para admin
     supabase.from("profile_phones").select("user_id, phone"),
     supabase.rpc("users_to_add", { p_group_id: session.groupId, p_search: "", p_limit: ADD_MAX }),
@@ -49,6 +50,7 @@ export default async function PlayersPage({ params, searchParams }: PageProps<"/
       name: m.profile.display_name,
       nickname: m.profile.nickname,
       active: m.profile.activated_at !== null,
+      avatarV: m.profile.avatar_v,
     }))
     .sort((a, b) => a.nickname.localeCompare(b.nickname));
   // a lista de quem pode entrar vem inteira (também alimenta o aviso de "já existe"); a busca filtra aqui
@@ -105,7 +107,7 @@ export default async function PlayersPage({ params, searchParams }: PageProps<"/
                   const canManage = r.userId !== session.userId && (r.role === "player" || session.isSystemAdmin);
                   return (
                     <li key={r.userId}>
-                      <LinhaFolha titulo={r.nickname} estado={r.role === "admin" ? "admin" : r.active ? undefined : "sem conta"}>
+                      <LinhaFolha titulo={r.nickname} avatar={<Avatar userId={r.userId} version={r.avatarV} name={r.nickname} />} estado={r.role === "admin" ? "admin" : r.active ? undefined : "sem conta"}>
                         <Detalhe rotulo="Nome">{r.name}</Detalhe>
                         <Detalhe rotulo="Papel na pelada">{r.role === "admin" ? "Admin" : "Jogador"}</Detalhe>
                         <Detalhe rotulo="Conta">{r.active ? "Tem conta" : "Sem conta ainda"}</Detalhe>
