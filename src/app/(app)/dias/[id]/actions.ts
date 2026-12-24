@@ -190,6 +190,24 @@ export async function setTeamColorAction(peladaId: string, teamNo: number, color
   return done(error);
 }
 
+/** Troca de lugar dois jogadores que estão em times diferentes (ou um sem time). */
+export async function swapTeamsAction(peladaId: string, athleteA: string, athleteB: string): Promise<Result> {
+  const [{ supabase }, presence] = await Promise.all([dayAdmin(peladaId), getPresence(id.parse(peladaId))]);
+  const a = presence.find((p) => p.athleteId === id.parse(athleteA));
+  const b = presence.find((p) => p.athleteId === id.parse(athleteB));
+  if (!a || !b || a.athleteId === b.athleteId) return { ok: false, message: "Escolha dois jogadores da lista do dia." };
+  const line = presence.filter((p) => !p.isGoalkeeper);
+  if (line.some((p) => p.tier !== null) && line.some((p) => p.tier === null)) {
+    return { ok: false, message: MISSING_TIER.replace("sortear", "montar os times") };
+  }
+  const pid = id.parse(peladaId);
+  const [first, second] = await Promise.all([
+    supabase.from("pelada_players").update({ team_no: b.team }).match({ pelada_id: pid, athlete_id: a.athleteId }),
+    supabase.from("pelada_players").update({ team_no: a.team }).match({ pelada_id: pid, athlete_id: b.athleteId }),
+  ]);
+  return done(first.error ?? second.error);
+}
+
 const tierList = z.array(z.array(id).max(60)).max(20);
 
 /** Grava os tiers (cada lista em ordem do melhor para o pior), numa chamada só. */
@@ -561,10 +579,9 @@ export async function voteAction(peladaId: string, mvpId: string, bagreId: strin
     { category: "bagre", athlete_id: id.parse(bagreId) },
   ].map((v) => ({ ...v, pelada_id: pid, voter_id: session.userId }));
 
-  // trocar de voto = apagar e inserir de novo
-  const removed = await supabase.from("votes").delete().match({ pelada_id: pid, voter_id: session.userId });
-  if (removed.error) return done(removed.error);
+  // o voto é único e definitivo: os dois entram juntos e o banco recusa um segundo voto
   const { error } = await supabase.from("votes").insert(votes);
+  if (error?.code === "23505") return { ok: false, message: "Você já votou neste dia. O voto não pode ser trocado." };
   if (error?.code === "42501") return { ok: false, message: "A votação já fechou ou você não jogou nesse dia." };
   return done(error);
 }

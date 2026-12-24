@@ -16,6 +16,7 @@ import { nextMatchup } from "@/lib/jornada/rotation";
 import { PAGE_SIZE, pageNumber } from "@/lib/paginacao";
 import { createClient } from "@/lib/supabase/server";
 import { closePeladaAction, closeVotingAction, deletePeladaAction, reopenPeladaAction } from "./actions";
+import { ProgressoVotacao } from "./progresso-votacao";
 import { StartButton } from "./start-button";
 
 const AWARDS: { key: string; label: string; icon: NomeIcone }[] = [
@@ -53,11 +54,19 @@ export async function Summary({
   const iPlayed = presence.some((p) => p.userId === userId);
   const base = `/dias/${pelada.id}`;
 
-  const [stats, awards] = await Promise.all([
+  const [stats, awards, myVotes, progress] = await Promise.all([
     supabase.rpc("athlete_stats", { p_group_id: pelada.group_id, p_pelada_id: pelada.id }),
     open ? null : supabase.rpc("awards", { p_group_id: pelada.group_id, p_pelada_id: pelada.id }),
+    // cada um lê só o próprio voto; o voto é único, então ter voto = já votou
+    voting && iPlayed ? supabase.from("votes").select("category").eq("pelada_id", pelada.id) : null,
+    // o admin vê só quantos votaram, nunca quem votou em quem
+    voting && isAdmin ? supabase.rpc("voting_progress", { p_pelada_id: pelada.id }) : null,
   ]);
-  if (stats.error || awards?.error) throw new Error("Falha ao carregar o resumo", { cause: stats.error ?? awards?.error });
+  if (stats.error || awards?.error || myVotes?.error || progress?.error) {
+    throw new Error("Falha ao carregar o resumo", { cause: stats.error ?? awards?.error ?? myVotes?.error ?? progress?.error });
+  }
+  const alreadyVoted = (myVotes?.data?.length ?? 0) > 0;
+  const voteProgress = progress?.data?.[0];
   const names = new Map(presence.map((p) => [p.athleteId, p.name]));
   for (const s of stats.data) names.set(s.athlete_id, s.name);
 
@@ -90,7 +99,14 @@ export async function Summary({
       <Conteudo>
         {voting && (
           <section className="flex flex-col gap-3">
-            {iPlayed ? (
+            {iPlayed && alreadyVoted ? (
+              <p className="tipo-texto flex items-center gap-2 font-semibold">
+                <span className="text-musgo">
+                  <Icone nome="vai" />
+                </span>
+                Você já votou
+              </p>
+            ) : iPlayed ? (
               <Link href={`${base}/votar`} className={cx(buttonClass("primary"), "w-full gap-2")}>
                 <Icone nome="voto" />
                 Votar no MVP e no bagre
@@ -98,6 +114,7 @@ export async function Summary({
             ) : (
               <p className="tipo-texto font-semibold">Votação de MVP e bagre aberta para quem jogou.</p>
             )}
+            {voteProgress && <ProgressoVotacao key={`${voteProgress.voted}/${voteProgress.total}`} peladaId={pelada.id} inicial={voteProgress} />}
             <p className="tipo-apoio text-texto-apoio">Fecha em {formatDateTime(pelada.voting_closes_at!)}.</p>
           </section>
         )}
