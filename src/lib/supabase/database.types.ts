@@ -480,6 +480,11 @@ isOneToOne: false
 "close_pelada":
 { Args: { "p_pelada_id": string }; Returns: undefined
                            },
+"voting_progress":
+{ Args: { "p_pelada_id": string }; Returns: {
+              "total": number,"voted": number
+            }[]
+                           },
 "create_group":
 { Args: { "p_name": string }; Returns: string
                            },

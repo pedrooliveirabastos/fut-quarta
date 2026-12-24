@@ -222,9 +222,18 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
   await mvp.getByRole("button", { name: adminName }).click();
   await player.getByRole("group", { name: "Quem foi o bagre?" }).getByRole("button", { name: guests[1] }).click();
   await player.getByRole("button", { name: "Votar", exact: true }).click();
+  await player.getByRole("button", { name: "Confirmar voto" }).click();
   await expect(player.getByText("Voto registrado!")).toBeVisible();
   await player.goto("/");
   await expect(player.getByRole("link", { name: /Vote no MVP e no bagre/ })).toHaveCount(0);
+  // o voto é único: voltar à tela de voto mostra que já votou, sem formulário
+  await player.goto(page.url().replace(/\/dias\/([^/?]+).*/, "/dias/$1/votar"));
+  await expect(player.getByText("Você já votou")).toBeVisible();
+  await expect(player.getByRole("button", { name: "Votar", exact: true })).toHaveCount(0);
+
+  // o admin acompanha só quantos votaram
+  await page.reload();
+  await expect(page.getByRole("status").filter({ hasText: /1 de \d+ já votou/ })).toBeVisible();
 
   await page.getByRole("button", { name: "Encerrar votação" }).click();
   await page.getByRole("button", { name: "Encerrar e mostrar resultado" }).click();

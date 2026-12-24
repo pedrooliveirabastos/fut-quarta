@@ -496,10 +496,9 @@ export async function voteAction(peladaId: string, mvpId: string, bagreId: strin
     { category: "bagre", athlete_id: id.parse(bagreId) },
   ].map((v) => ({ ...v, pelada_id: pid, voter_id: session.userId }));
 
-  // trocar de voto = apagar e inserir de novo
-  const removed = await supabase.from("votes").delete().match({ pelada_id: pid, voter_id: session.userId });
-  if (removed.error) return done(removed.error);
+  // o voto é único e definitivo: os dois entram juntos e o banco recusa um segundo voto
   const { error } = await supabase.from("votes").insert(votes);
+  if (error?.code === "23505") return { ok: false, message: "Você já votou neste dia. O voto não pode ser trocado." };
   if (error?.code === "42501") return { ok: false, message: "A votação já fechou ou você não jogou nesse dia." };
   return done(error);
 }
