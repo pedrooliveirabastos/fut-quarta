@@ -6,21 +6,15 @@ import { SairButton } from "@/components/sair-button";
 import { Conteudo, MeioCampo } from "@/components/topo-campo";
 import { requireUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
+import { FotoPerfil } from "./foto-perfil";
 
 export const metadata: Metadata = { title: "Perfil" };
-
-/** "Cezar" → "CE"; "Ana Souza" → "AS" */
-function initials(name: string) {
-  const words = name.trim().split(/\s+/);
-  const letters = words.length > 1 ? words[0][0] + words[words.length - 1][0] : words[0].slice(0, 2);
-  return letters.toUpperCase();
-}
 
 export default async function ProfilePage() {
   const session = await requireUser();
   const supabase = await createClient();
   const [profile, phone] = await Promise.all([
-    supabase.from("profiles").select("nickname").eq("id", session.userId).single(),
+    supabase.from("profiles").select("nickname, avatar_v").eq("id", session.userId).single(),
     supabase.from("profile_phones").select("phone").eq("user_id", session.userId).maybeSingle(),
   ]);
   if (profile.error || phone.error) throw new Error("Falha ao carregar o perfil", { cause: profile.error ?? phone.error });
@@ -29,9 +23,7 @@ export default async function ProfilePage() {
     <>
       <div className="sobre-musgo bg-musgo pt-safe text-branco">
         <div className="mx-auto flex w-full max-w-[480px] flex-col items-start px-tela pt-6 pb-8">
-          <span className="tipo-time flex size-22 items-center justify-center rounded-full bg-branco text-musgo" aria-hidden>
-            {initials(session.displayName)}
-          </span>
+          <FotoPerfil userId={session.userId} version={profile.data.avatar_v} name={session.displayName} />
           <h1 className="tipo-abertura mt-5 break-words">{session.displayName}</h1>
           <p className="tipo-texto">{session.isSystemAdmin ? "Admin do sistema" : "Jogador"}</p>
         </div>

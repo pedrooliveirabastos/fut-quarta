@@ -35,7 +35,7 @@ export default async function VotePage({ params }: PageProps<"/dias/[id]/votar">
             peladaId={id}
             options={presence
               .filter((p) => p.athleteId !== me.athleteId)
-              .map((p) => ({ id: p.athleteId, name: p.name }))
+              .map((p) => ({ id: p.athleteId, name: p.name, userId: p.userId, avatarV: p.avatarV }))
               .sort((a, b) => a.name.localeCompare(b.name))}
             voted={voted}
           />
