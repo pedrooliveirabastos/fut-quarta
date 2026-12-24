@@ -24,8 +24,9 @@ import {
   toggleTimerAction,
 } from "../actions";
 import { GoalForm } from "../goal-form";
+import { JogadoresDoTime } from "../jogadores-do-time";
 
-type Panel = { type: "campo" } | { type: "gol"; team: number; atMs: number } | { type: "trocar" } | { type: "goleiro"; team: number };
+type Panel = { type: "campo" } | { type: "gol"; team: number; atMs: number } | { type: "trocar" } | { type: "goleiro"; team: number } | { type: "time"; team: number };
 
 // três botões lado a lado: sem o respiro lateral e com letra que encolhe em tela estreita
 const sheetButton =
@@ -106,6 +107,24 @@ export function LiveGame({
     return <Substitution game={game} bench={bench} pending={pending} error={error} onCancel={back} onConfirm={(o, i) => run(() => substituteAction(game.id, o, i), back)} />;
   }
 
+  if (panel.type === "time") {
+    return (
+      <>
+        <TopoPagina titulo={`Jogadores do ${teamName(panel.team)}`}>
+          <p className="tipo-apoio">
+            Partida {game.number}, {teamName(game.teamA)} x {teamName(game.teamB)}
+          </p>
+        </TopoPagina>
+        <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-6 px-tela pt-6 pb-8">
+          <JogadoresDoTime game={game} presence={presence} team={panel.team} isAdmin={isAdmin} onSubstitute={() => setPanel({ type: "trocar" })} />
+          <button type="button" className="tipo-texto mt-auto min-h-toque underline underline-offset-4" onClick={back}>
+            Voltar ao jogo
+          </button>
+        </div>
+      </>
+    );
+  }
+
   if (panel.type === "goleiro") {
     const keeper = onField.find((p) => p.team === panel.team && p.isGoalkeeper);
     // goleiros primeiro
@@ -174,9 +193,13 @@ export function LiveGame({
     const keeper = onField.find((p) => p.team === team && p.isGoalkeeper);
     const title = (
       <div className="flex min-h-toque flex-wrap items-center justify-center gap-x-3 text-center">
-        <h2 className="tipo-texto flex items-center gap-2 font-semibold">
-          <Colete team={team} />
-          {teamName(team)}
+        <h2 className="tipo-texto font-semibold">
+          {/* o time abre a lista de quem joga por ele (todos veem; o admin ajusta) */}
+          <button type="button" className="flex min-h-toque items-center gap-2" aria-label={`Ver os jogadores do ${teamName(team)}`} onClick={() => setPanel({ type: "time", team })}>
+            <Colete team={team} />
+            {teamName(team)}
+            <span className="tipo-apoio font-normal underline underline-offset-4">jogadores</span>
+          </button>
         </h2>
         {isAdmin ? (
           <button type="button" className="tipo-apoio min-h-toque underline underline-offset-4" onClick={() => setPanel({ type: "goleiro", team })}>
