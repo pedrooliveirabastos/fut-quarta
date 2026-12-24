@@ -10,11 +10,14 @@ import { buttonClass, cx } from "./ui";
 export function LinhaFolha({
   titulo,
   estado,
+  avatar,
   children,
 }: {
   titulo: string;
   /** Escrito à direita da linha (ex.: "admin", "sem conta"). */
   estado?: string;
+  /** <Avatar> à esquerda do nome. */
+  avatar?: ReactNode;
   /** Detalhes e ações, dentro da folha. */
   children: ReactNode;
 }) {
@@ -33,6 +36,7 @@ export function LinhaFolha({
         }}
         className="flex min-h-12 w-full items-center justify-between gap-3 py-2 text-left"
       >
+        {avatar}
         <span className="tipo-texto min-w-0 flex-1 font-semibold break-words">{titulo}</span>
         {estado && <span className="tipo-apoio shrink-0 text-texto-apoio">{estado}</span>}
         <svg viewBox="0 0 12 20" className="h-4 w-2.5 shrink-0 text-musgo" aria-hidden>

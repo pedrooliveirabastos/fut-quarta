@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { Avatar } from "@/components/avatar";
 import { chipClass } from "@/components/chip";
 
 // Passando disso, o resto fica atrás de "Ver todos" para a tela não virar uma parede de chips.
 const SHOWN = 12;
 
 /** Quem está na lista do dia: os primeiros em chips e, se houver mais, "Ver todos". */
-export function PresenceChips({ players }: { players: { id: string; name: string; isGoalkeeper: boolean }[] }) {
+export function PresenceChips({ players }: { players: { id: string; name: string; userId: string | null; avatarV: number | null; isGoalkeeper: boolean }[] }) {
   const [all, setAll] = useState(false);
   const visible = all ? players : players.slice(0, SHOWN);
 
@@ -16,6 +17,7 @@ export function PresenceChips({ players }: { players: { id: string; name: string
       <ul className="mt-3 flex flex-wrap gap-2">
         {visible.map((p) => (
           <li key={p.id} className={chipClass()}>
+            <Avatar userId={p.userId} version={p.avatarV} name={p.name} size="xs" />
             {p.name}
             {p.isGoalkeeper && <span className="text-texto-apoio">goleiro</span>}
           </li>

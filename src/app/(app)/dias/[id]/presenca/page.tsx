@@ -11,7 +11,7 @@ export default async function PresencePage({ params }: PageProps<"/dias/[id]/pre
   if (!session.isAdmin) redirect(`/dias/${id}`);
 
   const [athletes, members, presence, keepers] = await Promise.all([
-    supabase.from("athletes").select("id, name, user_id, profile:profiles!athletes_user_id_fkey(display_name, activated_at)").eq("group_id", pelada.group_id).order("name"),
+    supabase.from("athletes").select("id, name, user_id, profile:profiles!athletes_user_id_fkey(display_name, activated_at, avatar_v)").eq("group_id", pelada.group_id).order("name"),
     supabase.from("group_members").select("user_id").eq("group_id", pelada.group_id),
     getPresence(id),
     // quem já jogou de goleiro em alguma partida desta pelada
@@ -38,6 +38,8 @@ export default async function PresencePage({ params }: PageProps<"/dias/[id]/pre
         name: a.name,
         fullName: a.profile?.display_name ?? a.name,
         active: Boolean(a.profile?.activated_at),
+        userId: a.user_id,
+        avatarV: a.profile?.avatar_v ?? null,
         present: present.has(a.id),
         isGoalkeeper: present.get(a.id)?.isGoalkeeper ?? false,
         wasGoalkeeper: wasKeeper.has(a.id),

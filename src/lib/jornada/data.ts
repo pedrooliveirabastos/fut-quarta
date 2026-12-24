@@ -40,6 +40,8 @@ export type Present = {
   athleteId: string;
   name: string;
   userId: string | null;
+  /** versão da foto de quem tem conta (null = sem foto) */
+  avatarV: number | null;
   isGoalkeeper: boolean;
   gkSlot: number | null;
   tier: number | null;
@@ -52,7 +54,7 @@ export async function getPresence(peladaId: string): Promise<Present[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("pelada_players")
-    .select("athlete_id, is_goalkeeper, gk_slot, tier, tier_order, team_no, athlete:athletes!inner(name, user_id)")
+    .select("athlete_id, is_goalkeeper, gk_slot, tier, tier_order, team_no, athlete:athletes!inner(name, user_id, profile:profiles!athletes_user_id_fkey(avatar_v))")
     .eq("pelada_id", peladaId)
     .order("added_at");
   if (error) fail("a presença", error);
@@ -60,6 +62,7 @@ export async function getPresence(peladaId: string): Promise<Present[]> {
     athleteId: p.athlete_id,
     name: p.athlete.name,
     userId: p.athlete.user_id,
+    avatarV: p.athlete.profile?.avatar_v ?? null,
     isGoalkeeper: p.is_goalkeeper,
     gkSlot: p.gk_slot,
     tier: p.tier,

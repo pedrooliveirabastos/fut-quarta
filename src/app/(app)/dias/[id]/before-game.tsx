@@ -63,7 +63,7 @@ export async function BeforeGame({
               </Link>
             )}
           </div>
-          <PresenceChips players={presence.map((p) => ({ id: p.athleteId, name: p.name, isGoalkeeper: p.isGoalkeeper }))} />
+          <PresenceChips players={presence.map((p) => ({ id: p.athleteId, name: p.name, userId: p.userId, avatarV: p.avatarV, isGoalkeeper: p.isGoalkeeper }))} />
         </section>
 
         <section className="border-b border-divisoria pb-6">

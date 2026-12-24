@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { AvisoExistente } from "@/components/aviso-existente";
+import { Avatar } from "@/components/avatar";
 import { Chip } from "@/components/chip";
 import { FolhaConfirmacao } from "@/components/folha-confirmacao";
 import { PaginacaoRodape } from "@/components/paginacao-rodape";
@@ -20,6 +21,8 @@ type Person = {
   name: string;
   fullName: string;
   active: boolean;
+  userId: string | null;
+  avatarV: number | null;
   /** já jogou de goleiro em alguma partida da pelada */
   wasGoalkeeper: boolean;
 };
@@ -129,6 +132,7 @@ export function PresenceEditor({ peladaId, backHref, athletes }: { peladaId: str
                       <div className="min-w-0 flex-1">
                         <label className="tipo-texto flex min-h-toque items-center gap-3 font-semibold">
                           <input type="checkbox" className="size-5 shrink-0 accent-musgo" checked={isPicked} onChange={() => toggle(a.id)} />
+                          <Avatar userId={a.userId} version={a.avatarV} name={a.name} size="sm" />
                           <span className="break-words">{a.name}</span>
                           {a.wasGoalkeeper && (
                             <span
@@ -168,7 +172,7 @@ export function PresenceEditor({ peladaId, backHref, athletes }: { peladaId: str
                   const player = result.player;
                   if (result.ok && player) {
                     // o jogador novo aparece no topo, já marcado
-                    setPeople((prev) => (prev.some((p) => p.id === player.id) ? prev : [{ ...player, active: false, wasGoalkeeper: false }, ...prev]));
+                    setPeople((prev) => (prev.some((p) => p.id === player.id) ? prev : [{ ...player, active: false, userId: null, avatarV: null, wasGoalkeeper: false }, ...prev]));
                     setPicked((prev) => new Map(prev).set(player.id, false));
                     setSearch("");
                     setPage(1);

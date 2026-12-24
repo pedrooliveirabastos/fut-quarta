@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Avatar } from "@/components/avatar";
 import { Chip } from "@/components/chip";
 import { FolhaConfirmacao } from "@/components/folha-confirmacao";
 import { Icone } from "@/components/icone";
@@ -9,7 +10,7 @@ import { buttonClass, cx, FormMessage } from "@/components/ui";
 import { useAction } from "@/components/use-action";
 import { voteAction } from "../actions";
 
-type Option = { id: string; name: string };
+type Option = { id: string; name: string; userId: string | null; avatarV: number | null };
 
 /** Voto único: depois de confirmado não dá para trocar, então a folha pede a confirmação. */
 export function VoteForm({ peladaId, options, voted }: { peladaId: string; options: Option[]; voted?: { mvp: string; bagre: string } }) {
@@ -51,6 +52,7 @@ export function VoteForm({ peladaId, options, voted }: { peladaId: string; optio
       <div className="flex flex-wrap gap-2" role="group" aria-label={title}>
         {options.map((o) => (
           <Chip key={o.id} selected={value === o.id} onClick={() => set(o.id)}>
+            <Avatar userId={o.userId} version={o.avatarV} name={o.name} size="xs" />
             {o.name}
           </Chip>
         ))}
