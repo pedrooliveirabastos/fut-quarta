@@ -3,7 +3,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(30);
+select plan(34);
 
 -- a1 admin · b1, b2 jogadores presentes · b3 membro que NÃO foi · f1 de fora do grupo
 insert into auth.users (id, email, raw_user_meta_data, aud, role)
@@ -82,10 +82,14 @@ select pg_temp.login('b1');
 select lives_ok($$ insert into public.votes (pelada_id, voter_id, category, athlete_id) values (pg_temp.id('pelada'), auth.uid(), 'bagre', pg_temp.id('guest')) $$, 'quem jogou vota, inclusive em jogador sem conta');
 select throws_ok($$ insert into public.votes (pelada_id, voter_id, category, athlete_id) values (pg_temp.id('pelada'), auth.uid(), 'mvp', pg_temp.id('b1')) $$, '42501', null, 'não vota em si mesmo');
 select throws_ok($$ insert into public.votes (pelada_id, voter_id, category, athlete_id) values (pg_temp.id('pelada'), '10000000-0000-0000-0000-0000000000a1', 'mvp', pg_temp.id('b2')) $$, '42501', null, 'não vota em nome de outro');
+select throws_ok($$ insert into public.votes (pelada_id, voter_id, category, athlete_id) values (pg_temp.id('pelada'), auth.uid(), 'bagre', pg_temp.id('b2')) $$, '23505', null, 'o voto é único: não vota duas vezes na mesma categoria');
+select throws_ok($$ delete from public.votes $$, '42501', null, 'o voto não se apaga nem se troca');
 select pg_temp.login('b3');
 select throws_ok($$ insert into public.votes (pelada_id, voter_id, category, athlete_id) values (pg_temp.id('pelada'), auth.uid(), 'mvp', pg_temp.id('b1')) $$, '42501', null, 'quem não foi NÃO vota');
+select is((select count(*)::int from public.voting_progress(pg_temp.id('pelada'))), 0, 'quem não é admin NÃO acompanha a votação');
 select pg_temp.login('a1');
 select is((select count(*)::int from public.votes), 0, 'voto é secreto, até para o admin');
+select is((select voted from public.voting_progress(pg_temp.id('pelada'))), 1, 'admin vê quantos já votaram, só o número');
 select is((select count(*)::int from public.awards(pg_temp.id('group')) where award = 'bagre'), 0, 'resultado escondido com a votação aberta');
 update public.peladas set voting_closes_at = now() where id = pg_temp.id('pelada');
 select results_eq(
