@@ -29,7 +29,7 @@ export function VoteForm({ peladaId, options, voted }: { peladaId: string; optio
           <span className="text-musgo">
             <Icone nome="vai" tamanho={32} />
           </span>
-          {voted ? "Você já votou" : "Voto registrado!"}
+          {sent ? "Voto registrado!" : "Você já votou"}
         </p>
         <p className="tipo-texto">
           {voted ? `Seu voto: MVP ${nameOf(voted.mvp)} e bagre ${nameOf(voted.bagre)}. ` : ""}O voto não pode ser trocado. O resultado aparece quando a votação fechar.

@@ -1,5 +1,6 @@
 import { Colete, teamName } from "@/components/colete";
 import type { Present } from "@/lib/jornada/data";
+import { ordenarPorTier } from "@/lib/jornada/tiers";
 import type { GoalkeeperMode } from "@/lib/validation/schemas";
 
 /** Times lado a lado, com a cor do colete. No modo fixo, goleiro não pertence a time. */
@@ -18,14 +19,13 @@ export function TeamPreview({ presence, teamCount, goalkeeperMode = "fixed" }: {
               {teamName(t)}
             </h3>
             <ul className="tipo-texto mt-1">
-              {members
-                .filter((p) => p.team === t)
-                .map((p) => (
-                  <li key={p.athleteId} className="break-words">
-                    {p.name}
-                    {p.isGoalkeeper && <span className="tipo-apoio text-texto-apoio"> (goleiro)</span>}
-                  </li>
-                ))}
+              {ordenarPorTier(members.filter((p) => p.team === t)).map((p) => (
+                <li key={p.athleteId} className="break-words">
+                  {p.name}
+                  {p.tier !== null && <span className="tipo-apoio text-texto-apoio"> T{p.tier}</span>}
+                  {p.isGoalkeeper && <span className="tipo-apoio text-texto-apoio"> (goleiro)</span>}
+                </li>
+              ))}
             </ul>
           </div>
         ))}

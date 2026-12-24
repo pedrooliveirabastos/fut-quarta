@@ -123,6 +123,30 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
     await expect(inTeam).toBeVisible();
   }
 
+  // ---- montagem: com um jogador escolhido, tocar em outro (de outro time) troca os dois
+  const quadro = page.getByRole("region", { name: /^(Sem time|Time \d)$/ });
+  const emTime = (team: number, name: string) => page.getByRole("region", { name: `Time ${team}` }).getByRole("button", { name: new RegExp(`^${name}`) });
+  await quadro.getByRole("button", { name: new RegExp(`^${adminName}`) }).first().click();
+  await quadro.getByRole("button", { name: new RegExp(`^${playerName}`) }).first().click();
+  await expect(emTime(2, adminName)).toBeVisible();
+  await expect(emTime(1, playerName)).toBeVisible();
+  // e de volta, para seguir o roteiro
+  await quadro.getByRole("button", { name: new RegExp(`^${playerName}`) }).first().click();
+  await quadro.getByRole("button", { name: new RegExp(`^${adminName}`) }).first().click();
+  await expect(emTime(1, adminName)).toBeVisible();
+  await expect(emTime(2, playerName)).toBeVisible();
+
+  // ---- cores dos times: escolher a cor de outro time troca as duas
+  const corDoTime = (team: number) => page.getByRole("button", { name: `Trocar a cor do Time ${team}` });
+  await expect(corDoTime(1)).toContainText("Laranja");
+  await corDoTime(1).click();
+  await page.getByRole("dialog", { name: "Cor do Time 1" }).getByRole("button", { name: "Verde" }).click();
+  await expect(corDoTime(1)).toContainText("Verde");
+  await corDoTime(1).click();
+  await page.getByRole("dialog", { name: "Cor do Time 1" }).getByRole("button", { name: "Azul" }).click();
+  await expect(corDoTime(1)).toContainText("Azul");
+  await expect(corDoTime(2)).toContainText("Verde");
+
   // ---- times em campo: o confronto vem sugerido e dá para trocar antes de começar
   await expect(page.getByText("Time 1 x Time 2", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Alterar times em campo" }).click();
@@ -140,6 +164,17 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
   await folhaTimes.getByRole("button", { name: "Usar estes times" }).click();
   await expect(page.getByText("Time 1 x Time 2", { exact: true })).toBeVisible();
 
+  // sorteio dos dois times que começam (só na primeira partida do dia)
+  await page.getByRole("button", { name: "Sortear confronto" }).click();
+  await expect(page.getByText(/^Time [12] x Time [12]$/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sortear de novo" })).toBeVisible();
+  // volta ao confronto do roteiro
+  await page.getByRole("button", { name: "Alterar times em campo" }).click();
+  await folhaTimes.getByRole("group", { name: "Primeiro time" }).getByRole("button", { name: "Time 1" }).click();
+  await folhaTimes.getByRole("group", { name: "Segundo time" }).getByRole("button", { name: "Time 2" }).click();
+  await folhaTimes.getByRole("button", { name: "Usar estes times" }).click();
+  await expect(page.getByText("Time 1 x Time 2", { exact: true })).toBeVisible();
+
   // ---- partida 1: gol com assistência, desfazer, encerrar
   await page.getByRole("button", { name: "Começar" }).click();
   await expect(page).toHaveURL(/\/jogo$/);
@@ -148,6 +183,16 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
   await expect(page.getByRole("timer", { name: "Jogo parado" })).toBeVisible();
   await page.getByRole("button", { name: "Iniciar partida" }).click();
   await expect(page.getByRole("timer", { name: "Jogo rolando" })).toBeVisible();
+
+  // tocar no time mostra quem joga por ele; o admin marca quem saiu e quem voltou
+  await page.getByRole("button", { name: "Ver os jogadores do Time 1" }).click();
+  await expect(page.getByRole("heading", { name: "Jogadores do Time 1" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Em campo pelo Time 1" }).getByText(guests[0])).toBeVisible();
+  await page.getByRole("button", { name: `${guests[0]} saiu` }).click();
+  await expect(page.getByRole("region", { name: "Saíram do Time 1" }).getByText(guests[0])).toBeVisible();
+  await page.getByRole("button", { name: `${guests[0]} voltou` }).click();
+  await expect(page.getByRole("region", { name: "Saíram do Time 1" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Voltar ao jogo" }).click();
 
   const goal = async () => {
     await page.getByRole("button", { name: "Gol do Time 1" }).click();
@@ -194,6 +239,13 @@ test("uma pelada do começo ao fim", async ({ page, browser }) => {
   await expect(page.getByText("Time 2 x Time 1", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Começar próxima" }).click();
   await expect(page.getByRole("heading", { name: "Partida 2" })).toBeVisible();
+  // tirar alguém da partida e colocar de volta como "entrou para completar o time"
+  await page.getByRole("button", { name: "Ver os jogadores do Time 1" }).click();
+  await page.getByRole("button", { name: `Tirar ${guests[0]} da partida` }).click();
+  await expect(page.getByRole("region", { name: "Em campo pelo Time 1" }).getByText(guests[0])).toHaveCount(0);
+  await page.getByRole("group", { name: "Entra no Time 1" }).getByRole("button", { name: guests[0] }).click();
+  await expect(page.getByRole("region", { name: "Em campo pelo Time 1" }).getByText(guests[0])).toBeVisible();
+  await page.getByRole("button", { name: "Voltar ao jogo" }).click();
   await page.getByRole("button", { name: "Encerrar", exact: true }).click();
   await page.getByRole("button", { name: "Encerrar partida" }).click();
   await expect(page.getByRole("heading", { name: "Empate" })).toBeVisible();
