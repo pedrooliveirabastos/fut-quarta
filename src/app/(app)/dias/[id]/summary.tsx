@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AthleteCard } from "@/components/athlete-card";
+import { Avatar } from "@/components/avatar";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { renderId } from "@/lib/render-id";
 import { teamName } from "@/components/colete";
@@ -74,6 +75,12 @@ export async function Summary({
   const ranking = [...stats.data].sort((a, b) => b.goals - a.goals || b.assists - a.assists || b.wins - a.wins || a.name.localeCompare(b.name));
   const page = pageNumber(pageParam, ranking.length, PAGE_SIZE);
   const offset = (page - 1) * PAGE_SIZE;
+  // fotos só de quem aparece na página (e tem conta): uma leitura, sem consulta por jogador
+  const pageRows = ranking.slice(offset, offset + PAGE_SIZE);
+  const pageUsers = pageRows.map((s) => s.user_id).filter((u): u is string => u !== null);
+  const photos = pageUsers.length ? await supabase.from("profiles").select("id, avatar_v").in("id", pageUsers) : null;
+  if (photos?.error) throw new Error("Falha ao carregar as fotos", { cause: photos.error });
+  const photoOf = new Map((photos?.data ?? []).map((p) => [p.id, p.avatar_v]));
   const hrefPage = (n: number) => `${base}?aba=estatisticas${n > 1 ? `&p=${n}` : ""}`;
 
   const tabClass = (active: boolean) =>
@@ -192,6 +199,7 @@ export async function Summary({
                     icon="gol"
                     iconLabel="Gols"
                     value={s.goals}
+                    avatar={<Avatar userId={s.user_id} version={s.user_id ? photoOf.get(s.user_id) : null} name={s.name} />}
                   />
                 </li>
               ))}

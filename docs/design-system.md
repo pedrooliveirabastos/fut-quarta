@@ -71,6 +71,7 @@ A confirmar com o designer. Até lá, repita o mesmo desenho.
 | Escolher pessoa ou opção | `<Chip>`: folha quando escolhido |
 | Número com − e + | `<Stepper>` |
 | Time | `<Colete team={n} />` e `teamName(n)`. As cores dos coletes só aparecem no ponto e vêm de `src/lib/jornada/cores.ts` (paleta de 10, escolhida pelo admin por dia com `<SeletorDeCor>`). |
+| Foto de jogador | `<Avatar userId version name size>`: círculo com contorno divisória; foto por cima das iniciais, que valem sem foto ou se ela não carregar. Só quem tem conta tem foto. Sem sombra nem degradê. |
 | Atleta em ranking | `<AthleteCard>`: posição, nome, ícone e número. Sem ouro, prata e bronze. |
 | Ação que apaga ou encerra | `<ConfirmButton>` |
 | Placar ao vivo | Campo em musgo claro, um `tipo-placar` em cada metade, tempo no círculo central: folha com jogo rolando, musgo claro parado. |

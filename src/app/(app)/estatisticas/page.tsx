@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AthleteCard } from "@/components/athlete-card";
+import { Avatar } from "@/components/avatar";
 import { BuscaJogador } from "@/components/busca-jogador";
 import { chipClass } from "@/components/chip";
 import { FiltroSelect } from "@/components/filtro-select";
@@ -298,7 +299,7 @@ async function Ranking({
   const supabase = await createClient();
   const args = { p_group_id: groupId, p_from: cut.from, p_to: cut.to, p_pelada_id: cut.dayId };
   const [athletes, stats, days, awards] = await Promise.all([
-    supabase.from("athletes").select("id, name, user_id, profile:profiles!athletes_user_id_fkey(display_name)").eq("group_id", groupId),
+    supabase.from("athletes").select("id, name, user_id, profile:profiles!athletes_user_id_fkey(display_name, avatar_v)").eq("group_id", groupId),
     supabase.rpc("athlete_stats", args),
     supabase.rpc("athlete_days", args),
     supabase.rpc("awards", args),
@@ -312,12 +313,13 @@ async function Ranking({
 
   const byRate = metric.key === "aproveitamento";
   const ranking = athletes
-    .data!.map((a): Row & { userId: string | null } => {
+    .data!.map((a): Row & { userId: string | null; avatarV: number | null } => {
       const s = statsOf.get(a.id);
       const d = daysOf.get(a.id);
       return {
         id: a.id,
         userId: a.user_id,
+        avatarV: a.profile?.avatar_v ?? null,
         name: a.name,
         fullName: a.profile?.display_name ?? a.name,
         games: (funcao === "goleiro" ? s?.gk_games : s?.field_games) ?? 0,
@@ -376,6 +378,7 @@ async function Ranking({
                   icon={metric.icon}
                   iconLabel={metric.label}
                   value={metric.percent ? `${metric.value(r)}%` : metric.value(r)}
+                  avatar={<Avatar userId={r.userId} version={r.avatarV} name={r.name} />}
                 />
               </Link>
             </li>
