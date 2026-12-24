@@ -416,6 +416,56 @@ export async function substituteAction(gameId: string, outId: string, inId: stri
   return done(error);
 }
 
+/**
+ * Quem completa o time durante a partida (ou depois, na correção): entra por este time sem tirar
+ * ninguém e ganha a partida e o resultado nas estatísticas, mesmo sem marcar gol. Quem já tinha
+ * saído deste mesmo time volta a ficar em campo. Só entra quem está na lista do dia.
+ */
+export async function addPlayerToGameAction(gameId: string, teamNo: number, athleteId: string): Promise<Result> {
+  const { supabase } = await gameAdmin(gameId);
+  const gid = id.parse(gameId);
+  const aid = id.parse(athleteId);
+  const t = team.parse(teamNo);
+  const { data: game, error: gameError } = await supabase.from("games").select("pelada_id, team_a, team_b").eq("id", gid).single();
+  if (gameError) return done(gameError);
+  if (t !== game.team_a && t !== game.team_b) return { ok: false, message: "Esse time não joga nesta partida." };
+
+  const { data: current, error: readError } = await supabase.from("game_players").select("team_no").match({ game_id: gid, athlete_id: aid }).maybeSingle();
+  if (readError) return done(readError);
+  if (current && current.team_no !== t) return { ok: false, message: "Esse jogador está no outro time nesta partida." };
+  if (current) {
+    return done((await supabase.from("game_players").update({ is_out: false }).match({ game_id: gid, athlete_id: aid })).error);
+  }
+
+  const listed = await supabase.from("pelada_players").select("athlete_id").match({ pelada_id: game.pelada_id, athlete_id: aid });
+  if (listed.error) return done(listed.error);
+  if (listed.data.length === 0) return { ok: false, message: "Esse jogador não está na lista do dia. Adicione em Editar lista antes." };
+  const { error } = await supabase.from("game_players").insert({ game_id: gid, athlete_id: aid, team_no: t, is_goalkeeper: false, is_out: false });
+  return done(error);
+}
+
+/** Marca que o jogador saiu da partida (ou voltou). Continua contando a partida para ele. */
+export async function setPlayerOutAction(gameId: string, athleteId: string, isOut: boolean): Promise<Result> {
+  const { supabase } = await gameAdmin(gameId);
+  const { error } = await supabase
+    .from("game_players")
+    .update({ is_out: z.boolean().parse(isOut) })
+    .match({ game_id: id.parse(gameId), athlete_id: id.parse(athleteId), is_goalkeeper: false });
+  return done(error);
+}
+
+/** Tira o jogador da partida de vez (entrou por engano): a partida deixa de contar para ele. */
+export async function removePlayerFromGameAction(gameId: string, athleteId: string): Promise<Result> {
+  const { supabase } = await gameAdmin(gameId);
+  const gid = id.parse(gameId);
+  const aid = id.parse(athleteId);
+  const events = await supabase.from("game_events").select("id", { count: "exact", head: true }).eq("game_id", gid).or(`athlete_id.eq.${aid},assist_id.eq.${aid}`);
+  if (events.error) return done(events.error);
+  if ((events.count ?? 0) > 0) return { ok: false, message: "Esse jogador tem gol ou assistência na partida. Corrija os lances antes." };
+  const { error } = await supabase.from("game_players").delete().match({ game_id: gid, athlete_id: aid, is_goalkeeper: false });
+  return done(error);
+}
+
 /** Coloca um goleiro em um lado que está sem. */
 export async function addGoalkeeperAction(gameId: string, teamNo: number, athleteId: string): Promise<Result> {
   const { supabase } = await gameAdmin(gameId);
